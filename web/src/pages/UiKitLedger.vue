@@ -360,7 +360,6 @@ function startEdit(op: Op) {
 }
 .nav a[aria-current] {
   color: var(--fg);
-  background: var(--surface);
   font-weight: 500;
 }
 .period {
@@ -405,11 +404,10 @@ h3 {
   cursor: pointer;
 }
 .accounts li:hover {
-  background: var(--surface);
+  background: var(--hover);
 }
 .accounts li.active {
-  background: var(--accent-soft);
-  box-shadow: inset 2px 0 0 var(--accent);
+  font-weight: 500;
 }
 .accounts .name {
   overflow: hidden;
@@ -428,29 +426,25 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--surface);
 }
 .segmented {
   display: flex;
-  gap: 2px;
+  gap: var(--space-4);
 }
 .segmented button {
-  height: 26px;
-  padding: 0 var(--space-3);
+  height: 24px;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius);
   background: none;
   color: var(--muted);
   cursor: pointer;
 }
+.segmented button:hover {
+  color: var(--fg);
+}
 .segmented button[aria-pressed="true"] {
-  background: var(--bg);
   color: var(--fg);
   font-weight: 500;
-  box-shadow: 0 0 0 1px var(--rule-strong);
 }
 .entry-fields,
 .edit-fields {
@@ -484,7 +478,7 @@ h3 {
   cursor: pointer;
 }
 .op:hover {
-  background: var(--surface);
+  background: var(--hover);
 }
 .desc {
   display: flex;
@@ -507,21 +501,15 @@ h3 {
 }
 .badge {
   margin-left: var(--space-2);
-  padding: 0 var(--space-1);
-  border: 1px solid var(--rule-strong);
-  border-radius: 3px;
   color: var(--muted);
   font-size: var(--text-sm);
 }
 .tags {
   display: flex;
-  gap: var(--space-1);
+  gap: var(--space-2);
   overflow: hidden;
 }
 .tag {
-  padding: 0 6px;
-  border-radius: 3px;
-  background: var(--surface);
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -556,10 +544,8 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-2);
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--rule);
-  background: var(--accent-soft);
-  box-shadow: inset 2px 0 0 var(--accent);
 }
 .edit-actions {
   display: flex;

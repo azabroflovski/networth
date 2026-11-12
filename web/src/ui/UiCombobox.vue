@@ -121,7 +121,7 @@ function label(value: unknown) {
   cursor: default;
 }
 .content .item[data-highlighted] {
-  background: var(--accent-soft);
+  background: var(--hover);
 }
 .content .item[data-state="checked"] {
   font-weight: 600;

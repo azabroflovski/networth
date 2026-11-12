@@ -21,44 +21,43 @@ withDefaults(
   gap: var(--space-2);
   height: var(--control-h);
   padding: 0 var(--space-3);
-  border: 1px solid var(--rule-strong);
+  border: 0;
   border-radius: var(--radius);
-  background: var(--bg);
+  background: none;
   cursor: pointer;
   white-space: nowrap;
 }
 .btn:hover {
-  background: var(--surface);
+  background: var(--hover);
 }
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.4;
   cursor: default;
+  background: none;
 }
 .btn :slotted(kbd) {
-  border-color: currentColor;
+  border: 0;
   background: none;
   color: inherit;
-  opacity: 0.7;
+  opacity: 0.6;
+  padding: 0;
 }
 .primary {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-fg);
+  font-weight: 500;
 }
 .primary:hover {
   background: var(--accent);
-  filter: brightness(1.1);
+  filter: brightness(1.08);
 }
 .danger {
   color: var(--danger);
 }
 .quiet {
-  border-color: transparent;
-  background: none;
   color: var(--muted);
 }
 .quiet:hover {
   color: var(--fg);
-  background: var(--surface);
 }
 </style>

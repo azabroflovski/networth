@@ -130,10 +130,6 @@ h2 {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 140px;
   gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
 }
 .row {
   display: flex;
