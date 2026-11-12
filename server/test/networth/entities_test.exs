@@ -62,7 +62,7 @@ defmodule Networth.EntitiesTest do
     assert [%Budget{}] = Budgets.list(scope)
 
     assert {:ok, %Transaction{entries: [%Entry{} | _], exchange: %Exchange{}}} =
-             Ledger.post(scope, %{
+             Ledger.create(scope, %{
                "type" => "exchange",
                "from_account_id" => usd.id,
                "from_amount" => "1",

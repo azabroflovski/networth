@@ -68,7 +68,7 @@ defmodule Networth.CategoriesTagsTest do
                Categories.update(scope, food, %{"archived" => true})
 
       assert {:error, {:invalid, %{"category_id" => %{code: :archived}}}} =
-               Ledger.post(scope, %{
+               Ledger.create(scope, %{
                  "type" => "expense",
                  "account_id" => cash.id,
                  "amount" => "1",

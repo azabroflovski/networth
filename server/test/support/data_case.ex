@@ -82,7 +82,7 @@ defmodule Networth.DataCase do
   end
 
   def post!(scope, attrs) do
-    {:ok, transaction} = Ledger.post(scope, attrs)
+    {:ok, transaction} = Ledger.create(scope, attrs)
     transaction
   end
 

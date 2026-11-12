@@ -81,7 +81,7 @@ defmodule Networth.Ledger.PostingTest do
       usd: usd
     } do
       assert {:error, {:invalid, %{"to_account_id" => %{code: :same_account}}}} =
-               Ledger.post(scope, %{
+               Ledger.create(scope, %{
                  "type" => "transfer",
                  "from_account_id" => cash.id,
                  "to_account_id" => cash.id,
@@ -89,7 +89,7 @@ defmodule Networth.Ledger.PostingTest do
                })
 
       assert {:error, {:invalid, %{"to_account_id" => %{code: :currency_mismatch}}}} =
-               Ledger.post(scope, %{
+               Ledger.create(scope, %{
                  "type" => "transfer",
                  "from_account_id" => usd.id,
                  "to_account_id" => cash.id,
@@ -175,7 +175,7 @@ defmodule Networth.Ledger.PostingTest do
              "fee_category_id"},
             {%{"fee" => "1", "fee_category_id" => missing_id()}, "fee_category_id"}
           ] do
-        assert {:error, {:invalid, errors}} = Ledger.post(scope, Map.merge(base, params))
+        assert {:error, {:invalid, errors}} = Ledger.create(scope, Map.merge(base, params))
 
         assert Map.has_key?(errors, field),
                "expected #{field} for #{inspect(params)}, got #{inspect(errors)}"
@@ -190,7 +190,7 @@ defmodule Networth.Ledger.PostingTest do
       card: card
     } do
       assert {:error, {:invalid, %{"to_account_id" => _}}} =
-               Ledger.post(scope, %{
+               Ledger.create(scope, %{
                  "type" => "exchange",
                  "from_account_id" => cash.id,
                  "from_amount" => "1",
@@ -210,7 +210,11 @@ defmodule Networth.Ledger.PostingTest do
       assert balance(scope, dinar.id) == 1255
 
       assert {:error, {:invalid, %{"amount" => %{code: :too_many_decimals}}}} =
-               Ledger.post(scope, %{"type" => "income", "account_id" => yen.id, "amount" => "1.5"})
+               Ledger.create(scope, %{
+                 "type" => "income",
+                 "account_id" => yen.id,
+                 "amount" => "1.5"
+               })
     end
 
     test "rejects invalid operations", %{scope: scope, cash: cash} do
@@ -227,7 +231,7 @@ defmodule Networth.Ledger.PostingTest do
             {%{"occurred_on" => "yesterday"}, "occurred_on"},
             {%{"tag_ids" => [missing_id()]}, "tag_ids"}
           ] do
-        assert {:error, {:invalid, errors}} = Ledger.post(scope, Map.merge(base, override))
+        assert {:error, {:invalid, errors}} = Ledger.create(scope, Map.merge(base, override))
         assert Map.has_key?(errors, field), "expected error on #{field} for #{inspect(override)}"
       end
 
@@ -350,7 +354,7 @@ defmodule Networth.Ledger.PostingTest do
 
     test "reports errors of every line at once", %{scope: scope, cash: cash} do
       assert {:error, {:invalid, errors}} =
-               Ledger.post(scope, %{
+               Ledger.create(scope, %{
                  "type" => "expense",
                  "account_id" => cash.id,
                  "occurred_on" => "nope",
@@ -365,7 +369,7 @@ defmodule Networth.Ledger.PostingTest do
       assert Map.keys(errors) == ["occurred_on"]
 
       assert {:error, {:invalid, errors}} =
-               Ledger.post(scope, %{
+               Ledger.create(scope, %{
                  "type" => "expense",
                  "account_id" => cash.id,
                  "lines" => [
@@ -401,7 +405,7 @@ defmodule Networth.Ledger.PostingTest do
             {%{"lines" => List.duplicate(%{"amount" => "1"}, 51)}, "lines"},
             {%{"lines" => List.duplicate(%{"amount" => "90000000000000000.00"}, 2)}, "lines"}
           ] do
-        assert {:error, {:invalid, errors}} = Ledger.post(scope, Map.merge(base, params))
+        assert {:error, {:invalid, errors}} = Ledger.create(scope, Map.merge(base, params))
 
         assert Map.has_key?(errors, field),
                "expected #{field} for #{inspect(params)}, got #{inspect(errors)}"
@@ -432,12 +436,14 @@ defmodule Networth.Ledger.PostingTest do
       params = %{"type" => "expense", "account_id" => cash.id, "amount" => "1", "id" => @v7}
       post!(scope, params)
 
-      assert Ledger.post(scope, params) == {:error, :id_taken}
+      assert Ledger.create(scope, params) == {:error, :id_taken}
       assert balance(scope, cash.id) == 99_999_900
 
       %{scope: other} = register!()
       other_cash = account!(other)
-      assert Ledger.post(other, %{params | "account_id" => other_cash.id}) == {:error, :id_taken}
+
+      assert Ledger.create(other, %{params | "account_id" => other_cash.id}) ==
+               {:error, :id_taken}
     end
 
     test "with an idempotency key, a retry with the same id returns the transaction", %{
@@ -471,7 +477,7 @@ defmodule Networth.Ledger.PostingTest do
 
       results =
         1..6
-        |> Enum.map(fn _ -> Task.async(fn -> Ledger.post(scope, params) end) end)
+        |> Enum.map(fn _ -> Task.async(fn -> Ledger.create(scope, params) end) end)
         |> Enum.map(&Task.await/1)
 
       assert [{:ok, %{id: @v7}}] = Enum.uniq(results)
@@ -481,7 +487,7 @@ defmodule Networth.Ledger.PostingTest do
     test "only UUIDv7 ids are accepted", %{scope: scope, cash: cash} do
       for id <- ["019a6c2e-7d3e-4b21-9f4a-1c2d3e4f5a6b", "42", 42] do
         assert {:error, {:invalid, %{"id" => %{code: :invalid_uuid_v7}}}} =
-                 Ledger.post(scope, %{
+                 Ledger.create(scope, %{
                    "type" => "expense",
                    "account_id" => cash.id,
                    "amount" => "1",
@@ -495,7 +501,7 @@ defmodule Networth.Ledger.PostingTest do
 
       results =
         1..6
-        |> Enum.map(fn _ -> Task.async(fn -> Ledger.post(scope, params) end) end)
+        |> Enum.map(fn _ -> Task.async(fn -> Ledger.create(scope, params) end) end)
         |> Enum.map(&Task.await/1)
 
       assert Enum.count(results, &match?({:ok, _}, &1)) == 1
@@ -533,7 +539,9 @@ defmodule Networth.Ledger.PostingTest do
 
       post!(scope, params)
 
-      assert Ledger.post(scope, %{params | "amount" => "11"}) == {:error, :idempotency_key_reused}
+      assert Ledger.create(scope, %{params | "amount" => "11"}) ==
+               {:error, :idempotency_key_reused}
+
       assert balance(scope, cash.id) == 99_999_000
     end
 
@@ -591,7 +599,7 @@ defmodule Networth.Ledger.PostingTest do
       # Tag ids are validated after the system expense account is created
       # inside the transaction; the whole transaction must roll back.
       assert {:error, {:invalid, _}} =
-               Ledger.post(scope, %{
+               Ledger.create(scope, %{
                  "type" => "expense",
                  "account_id" => cash.id,
                  "amount" => "1",

@@ -40,7 +40,7 @@ defmodule Networth.Ledger.EditingTest do
       assert updated.version == tx.version + 1
       assert updated.entries == tx.entries
 
-      assert [%{action: "transaction.posted"}, event] = events(scope, tx.id)
+      assert [%{action: "transaction.created"}, event] = events(scope, tx.id)
       assert event.action == "transaction.updated"
       assert event.actor_id == user.id
       assert event.changes["description"] == ["Prodcuts", "Products"]
@@ -53,7 +53,7 @@ defmodule Networth.Ledger.EditingTest do
       assert {:ok, ^tx} =
                Ledger.update(scope, tx.id, %{"version" => tx.version, "description" => "Prodcuts"})
 
-      assert [%{action: "transaction.posted"}] = events(scope, tx.id)
+      assert [%{action: "transaction.created"}] = events(scope, tx.id)
     end
 
     test "with type the money is replaced, the type may change and balances follow",

@@ -19,7 +19,7 @@ CREATE TABLE budgets (
 
 -- Workspace activity log: who did what to which object, written in the same
 -- database transaction as the change itself.
---   action       resource.verb, e.g. account.updated, transaction.posted
+--   action       resource.verb, e.g. account.updated, transaction.created
 --   changes      {field: [old, new]} for updates
 --   data         snapshot for rendering the event without loading the subject
 --   xact_id      the database transaction that wrote the event

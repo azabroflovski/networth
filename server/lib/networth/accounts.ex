@@ -2,9 +2,9 @@ defmodule Networth.Accounts do
   @moduledoc """
   Financial accounts of a workspace.
 
-  User accounts are assets (cash, bank, card, deposit, savings, receivable)
-  or liabilities (credit_card, loan, payable). Personal debts are receivable
-  (owed to me) and payable (I owe) accounts named after the counterparty. System accounts (income, expense, opening_balance,
+  User accounts are assets (cash, bank, card, deposit, savings, lent)
+  or liabilities (credit_card, loan, borrowed). Personal debts are lent
+  (owed to me) and borrowed (I owe) accounts named after the counterparty. System accounts (income, expense, opening_balance,
   exchange) are created on demand, one per workspace and currency, and act as
   the other side of every ledger posting.
 
@@ -15,7 +15,7 @@ defmodule Networth.Accounts do
   alias Networth.{Activity, DB, Ledger, Money, Params, Scope, Workspaces}
   alias Networth.Accounts.Account
 
-  @user_types ~w(cash bank card deposit savings receivable credit_card loan payable)
+  @user_types ~w(cash bank card deposit savings lent credit_card loan borrowed)
 
   # Debit-normal kinds: their balance is the sum of their entries; for the
   # other kinds it is the negated sum (what is owed, earned or invested).
@@ -110,9 +110,13 @@ defmodule Networth.Accounts do
             |> DB.query([scope.workspace_id, name, type, currency, key, hash])
             |> handle_write() || DB.rollback(:duplicate)
 
-          if opening_balance not in [nil, 0] do
-            {:ok, _} = Ledger.post_opening_balance(scope, account, opening_balance, opened_on)
-          end
+          opening =
+            if opening_balance not in [nil, 0] do
+              {:ok, opening} =
+                Ledger.post_opening_balance(scope, account, opening_balance, opened_on)
+
+              opening
+            end
 
           {:ok, account} = get(scope, account.id)
 
@@ -121,7 +125,8 @@ defmodule Networth.Accounts do
               "name" => account.name,
               "type" => account.type,
               "currency" => account.currency,
-              "opening_balance" => Money.format(account.balance, account.currency)
+              "opening_balance" => Money.format(account.balance, account.currency),
+              "transaction_id" => opening && opening.id
             }
           )
 

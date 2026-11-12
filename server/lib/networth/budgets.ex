@@ -61,7 +61,7 @@ defmodule Networth.Budgets do
         {:ok, category} = Categories.get(scope, category_id)
         format = &(&1 && Money.format(&1, currency))
 
-        Activity.record(scope, "budget.set", "category", category_id,
+        Activity.record(scope, "budget.updated", "category", category_id,
           changes: %{"limit" => [format.(previous), format.(amount)]},
           data: %{
             "category_name" => category.name,

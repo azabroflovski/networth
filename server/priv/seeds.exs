@@ -74,7 +74,7 @@ seed = fn ->
       "opening_balance" => "1200000"
     })
 
-  sasha = account.(s, %{"name" => "Саша", "type" => "receivable", "currency" => "UZS"})
+  sasha = account.(s, %{"name" => "Саша", "type" => "lent", "currency" => "UZS"})
 
   food = category.(s, "Food")
   cafe = ok!.(Categories.create(s, %{"name" => "Cafe", "parent_id" => food})).id
@@ -84,7 +84,7 @@ seed = fn ->
   # Operations dated after today are skipped, so the current month is partial.
   post = fn scope, date, attrs ->
     if Date.compare(date, today) != :gt do
-      ok!.(Ledger.post(scope, Map.put(attrs, "occurred_on", iso.(date))))
+      ok!.(Ledger.create(scope, Map.put(attrs, "occurred_on", iso.(date))))
     end
   end
 

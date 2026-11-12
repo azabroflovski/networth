@@ -13,7 +13,7 @@ defmodule Networth.Ledger do
   Categories are carried by the entries on income/expense accounts, one entry
   per line, so an expense can be split across several categories.
 
-  `post/2` is the single entry point for creating operations from any input
+  `create/2` is the single entry point for creating operations from any input
   channel (HTTP today, other adapters later). It accepts string-keyed params
   with amounts as decimal strings in major units.
   """
@@ -38,7 +38,7 @@ defmodule Networth.Ledger do
   posted transaction; reusing the key with different params returns
   `{:error, :idempotency_key_reused}`.
   """
-  defdelegate post(scope, params), to: Posting
+  defdelegate create(scope, params), to: Posting
 
   @doc false
   # Used by Accounts.create/2. `amount` is in the account's natural sign.
@@ -58,7 +58,7 @@ defmodule Networth.Ledger do
   Edits a transaction. `version` is required; a concurrent edit returns
   `{:error, :stale}`. Without `type` only description, occurred_on and
   tag_ids change; with `type` the money is replaced as well, its fields given
-  as for `post/2`. Archived accounts and categories already in the operation
+  as for `create/2`. Archived accounts and categories already in the operation
   may stay. Opening balances and reconciliations keep their money.
   """
   defdelegate update(scope, id, params), to: Editing

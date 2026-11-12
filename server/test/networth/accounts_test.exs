@@ -94,7 +94,11 @@ defmodule Networth.AccountsTest do
              Accounts.update(scope, account.id, %{"archived" => true})
 
     assert {:error, {:invalid, %{"account_id" => %{code: :archived}}}} =
-             Ledger.post(scope, %{"type" => "income", "account_id" => account.id, "amount" => "1"})
+             Ledger.create(scope, %{
+               "type" => "income",
+               "account_id" => account.id,
+               "amount" => "1"
+             })
 
     assert {:ok, %{archived_at: nil}} = Accounts.update(scope, account.id, %{"archived" => false})
   end
@@ -162,7 +166,7 @@ defmodule Networth.AccountsTest do
       scope: scope,
       cash: cash
     } do
-      sasha = account!(scope, %{"name" => "Sasha", "type" => "receivable", "currency" => "USD"})
+      sasha = account!(scope, %{"name" => "Sasha", "type" => "lent", "currency" => "USD"})
       assert sasha.kind == "asset"
 
       post!(scope, %{
@@ -196,7 +200,7 @@ defmodule Networth.AccountsTest do
     end
 
     test "money borrowed is a liability that grows and is paid back", %{scope: scope, cash: cash} do
-      mom = account!(scope, %{"name" => "Mom", "type" => "payable", "currency" => "USD"})
+      mom = account!(scope, %{"name" => "Mom", "type" => "borrowed", "currency" => "USD"})
       assert mom.kind == "liability"
 
       post!(scope, %{
@@ -223,7 +227,7 @@ defmodule Networth.AccountsTest do
       bank =
         account!(scope, %{
           "name" => "Friend",
-          "type" => "payable",
+          "type" => "borrowed",
           "currency" => "USD",
           "opening_balance" => "250"
         })
@@ -233,8 +237,8 @@ defmodule Networth.AccountsTest do
     end
 
     test "debts count in net worth", %{scope: scope, cash: cash} do
-      sasha = account!(scope, %{"name" => "Sasha", "type" => "receivable", "currency" => "USD"})
-      mom = account!(scope, %{"name" => "Mom", "type" => "payable", "currency" => "USD"})
+      sasha = account!(scope, %{"name" => "Sasha", "type" => "lent", "currency" => "USD"})
+      mom = account!(scope, %{"name" => "Mom", "type" => "borrowed", "currency" => "USD"})
 
       post!(scope, %{
         "type" => "transfer",

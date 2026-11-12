@@ -23,8 +23,8 @@ INSERT INTO currencies (code, exponent, name) VALUES
   ('BHD', 3, 'Bahraini Dinar');
 
 -- User accounts hold or owe money: assets (cash, bank, card, deposit,
--- savings, receivable — money owed to me) and liabilities (credit_card, loan,
--- payable — money I owe). Personal debts are receivable/payable accounts
+-- savings, lent — money owed to me) and liabilities (credit_card, loan,
+-- borrowed — money I owe). Personal debts are lent/borrowed accounts
 -- named after the counterparty. System accounts (income, expense,
 -- opening_balance, exchange, adjustment) are the counterparts that keep every
 -- transaction balanced; there is at most one per workspace, type and currency.
@@ -35,13 +35,13 @@ CREATE TABLE accounts (
   workspace_id uuid NOT NULL REFERENCES workspaces,
   name text NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
   type text NOT NULL CHECK (type IN (
-    'cash', 'bank', 'card', 'deposit', 'savings', 'receivable', 'credit_card', 'loan', 'payable',
+    'cash', 'bank', 'card', 'deposit', 'savings', 'lent', 'credit_card', 'loan', 'borrowed',
     'income', 'expense', 'opening_balance', 'exchange', 'adjustment'
   )),
   kind text NOT NULL GENERATED ALWAYS AS (
     CASE
-      WHEN type IN ('cash', 'bank', 'card', 'deposit', 'savings', 'receivable') THEN 'asset'
-      WHEN type IN ('credit_card', 'loan', 'payable') THEN 'liability'
+      WHEN type IN ('cash', 'bank', 'card', 'deposit', 'savings', 'lent') THEN 'asset'
+      WHEN type IN ('credit_card', 'loan', 'borrowed') THEN 'liability'
       WHEN type = 'income' THEN 'income'
       WHEN type = 'expense' THEN 'expense'
       ELSE 'equity'

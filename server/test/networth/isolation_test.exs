@@ -51,14 +51,14 @@ defmodule Networth.IsolationTest do
     s = ctx.alice.scope
 
     assert {:error, {:invalid, %{"account_id" => %{code: :not_found}}}} =
-             Ledger.post(s, %{
+             Ledger.create(s, %{
                "type" => "expense",
                "account_id" => ctx.bob_cash.id,
                "amount" => "1"
              })
 
     assert {:error, {:invalid, %{"to_account_id" => %{code: :not_found}}}} =
-             Ledger.post(s, %{
+             Ledger.create(s, %{
                "type" => "transfer",
                "from_account_id" => ctx.alice_cash.id,
                "to_account_id" => ctx.bob_cash.id,
@@ -66,7 +66,7 @@ defmodule Networth.IsolationTest do
              })
 
     assert {:error, {:invalid, %{"category_id" => %{code: :not_found}}}} =
-             Ledger.post(s, %{
+             Ledger.create(s, %{
                "type" => "expense",
                "account_id" => ctx.alice_cash.id,
                "amount" => "1",
@@ -74,7 +74,7 @@ defmodule Networth.IsolationTest do
              })
 
     assert {:error, {:invalid, %{"tag_ids" => _}}} =
-             Ledger.post(s, %{
+             Ledger.create(s, %{
                "type" => "expense",
                "account_id" => ctx.alice_cash.id,
                "amount" => "1",

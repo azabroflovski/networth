@@ -74,10 +74,11 @@ defmodule Networth.ActivityTest do
 
     assert actions(s) == ~w(
              workspace.created workspace.updated invitation.created invitation.created
-             invitation.revoked member.joined member.role_changed account.created account.updated
-             category.created category.updated tag.created tag.updated transaction.posted
-             transaction.updated transaction.updated transaction.deleted
-             account.balance_adjusted tag.deleted budget.set
+             invitation.revoked member.joined member.role_changed transaction.created
+             account.created account.updated
+             category.created category.updated tag.created tag.updated transaction.created
+             transaction.updated transaction.updated transaction.deleted transaction.created
+             account.balance_adjusted tag.deleted budget.updated
              workspace.deletion_scheduled workspace.deletion_cancelled member.left
            )
   end
@@ -91,12 +92,15 @@ defmodule Networth.ActivityTest do
 
     assert actor == ctx.owner.user.id
 
-    assert data == %{
+    assert %{
              "name" => "Cash",
              "type" => "cash",
              "currency" => "UZS",
-             "opening_balance" => "1000.00"
-           }
+             "opening_balance" => "1000.00",
+             "transaction_id" => opening_id
+           } = data
+
+    assert {:ok, %{type: "opening_balance"}} = Ledger.get(s, opening_id)
 
     {:ok, _} = Accounts.update(s, cash.id, %{"name" => "Wallet", "archived" => true})
     assert %{changes: %{"name" => ["Cash", "Wallet"], "archived" => [false, true]}} = last(s)
@@ -143,7 +147,7 @@ defmodule Networth.ActivityTest do
       })
 
     assert %{
-             action: "budget.set",
+             action: "budget.updated",
              changes: %{"limit" => ["500.00", "700.00"]},
              data: %{"category_name" => "Food"}
            } =
@@ -156,7 +160,7 @@ defmodule Networth.ActivityTest do
     before = actions(s)
 
     assert {:error, _} =
-             Ledger.post(s, %{"type" => "expense", "account_id" => cash.id, "amount" => "0"})
+             Ledger.create(s, %{"type" => "expense", "account_id" => cash.id, "amount" => "0"})
 
     assert {:error, _} = Categories.create(s, %{"name" => "Food", "kind" => "expense"})
     assert {:error, _} = Tags.update(s, missing_id(), %{"name" => "x"})

@@ -140,7 +140,7 @@ defmodule Networth.Web.WorkspaceRouter do
   post "/transactions" do
     send_result(
       conn,
-      Ledger.post(scope(conn), conn.body_params),
+      Ledger.create(scope(conn), conn.body_params),
       :transaction,
       &Serializer.transaction/1,
       201

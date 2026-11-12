@@ -15,21 +15,13 @@ defmodule Networth.Ledger.Posting do
   @doc "Operation types a client can post and edit."
   def postable_types, do: @postable_types
 
-  def post(%Scope{} = scope, params) do
+  def create(%Scope{} = scope, params) do
     with {:ok, %{type: type, attrs: attrs}} <-
            Params.all(
              type: Params.one_of(params, "type", @postable_types, required: true),
              attrs: common_attrs(scope, params)
            ) do
-      DB.transaction(fn ->
-        transaction = post_new(scope, type, attrs, params)
-
-        Activity.record(scope, "transaction.posted", "transaction", transaction.id,
-          data: History.summary(transaction)
-        )
-
-        transaction
-      end)
+      DB.transaction(fn -> post_new(scope, type, attrs, params) end)
       |> replay_on_conflict(scope, attrs)
     end
   end
@@ -335,8 +327,9 @@ defmodule Networth.Ledger.Posting do
   end
 
   @doc """
-  Writes a transaction, its entries, exchange details and tags; returns the
-  loaded transaction. Must run in a transaction: a duplicate key or a taken
+  Writes a transaction, its entries, exchange details and tags, and the
+  `transaction.created` event; returns the loaded transaction. Every new
+  operation goes through here, opening balances and reconciliations too. Must run in a transaction: a duplicate key or a taken
   client id rolls it back with `:duplicate` / `:id_taken`.
   """
   def insert(scope, attrs) do
@@ -381,6 +374,11 @@ defmodule Networth.Ledger.Posting do
     insert_tags(scope, id, attrs[:tag_ids] || [])
 
     {:ok, transaction} = History.get(scope, id)
+
+    Activity.record(scope, "transaction.created", "transaction", transaction.id,
+      data: History.summary(transaction)
+    )
+
     transaction
   end
 

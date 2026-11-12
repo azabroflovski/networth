@@ -98,7 +98,7 @@ defmodule Networth.WorkspaceDeletionTest do
     assert DateTime.diff(at, DateTime.utc_now(), :day) in 6..7
 
     assert {:ok, _} =
-             Ledger.post(ctx.scope, %{
+             Ledger.create(ctx.scope, %{
                "type" => "income",
                "account_id" => account!(ctx.scope).id,
                "amount" => "1"

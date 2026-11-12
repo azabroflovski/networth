@@ -1225,10 +1225,10 @@
                       "card",
                       "deposit",
                       "savings",
-                      "receivable",
+                      "lent",
                       "credit_card",
                       "loan",
-                      "payable"
+                      "borrowed"
                     ]
                   },
                   "currency": {
@@ -3086,10 +3086,10 @@
               "card",
               "deposit",
               "savings",
-              "receivable",
+              "lent",
               "credit_card",
               "loan",
-              "payable"
+              "borrowed"
             ]
           },
           "kind": {

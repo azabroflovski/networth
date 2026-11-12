@@ -16,7 +16,7 @@ defmodule Networth.Ledger.Editing do
 
   @doc """
   Without `type` only description, occurred_on and tag_ids change. With `type`
-  the money is replaced as a whole, its fields given as for `post/2`.
+  the money is replaced as a whole, its fields given as for `create/2`.
   Description, occurred_on and tag_ids not given keep their current values.
   """
   def update(%Scope{} = scope, id, params) do
