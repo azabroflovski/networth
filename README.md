@@ -8,12 +8,11 @@
 
 ```
 server/              JSON API на Elixir — запуск, API, код: server/README.md
+web/                 веб-клиент на Vue — запуск и скрипты: web/README.md
 docs/                общая документация продукта
 docker-compose.yml   PostgreSQL 18 для разработки
 AGENTS.md            правила работы в репозитории (CLAUDE.md импортирует его)
 ```
-
-Веб-клиент появится рядом, в `web/`.
 
 ## Документация
 
