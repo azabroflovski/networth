@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { t } from "@/i18n";
 import { exponentOf, post, store } from "@/sample";
 import UiAmountField from "@/ui/UiAmountField.vue";
@@ -31,10 +31,40 @@ watch(
   (id) => id && (account.value = id),
 );
 
+const open = ref(false);
+
 function focus() {
   root.value?.querySelector("input")?.focus();
 }
-defineExpose({ focus });
+
+async function start() {
+  open.value = true;
+  await nextTick();
+  focus();
+}
+
+function close() {
+  open.value = false;
+  description.value = "";
+  category.value = null;
+  toAccount.value = null;
+  amount.value = null;
+  submitted.value = false;
+}
+
+function onFormKey(event: KeyboardEvent) {
+  if (event.key === "Escape" && !event.defaultPrevented) close();
+}
+
+function onWindowKey(event: KeyboardEvent) {
+  if (event.key !== "n" && event.key !== "т") return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if ((event.target as HTMLElement).closest("input, textarea, [contenteditable]")) return;
+  event.preventDefault();
+  start();
+}
+onMounted(() => window.addEventListener("keydown", onWindowKey));
+onUnmounted(() => window.removeEventListener("keydown", onWindowKey));
 
 function submit() {
   submitted.value = true;
@@ -65,7 +95,17 @@ function submit() {
 </script>
 
 <template>
-  <form ref="root" class="entry" autocomplete="off" @submit.prevent="submit">
+  <div v-if="!open" class="closed">
+    <UiButton @click="start">+ {{ t("entry.new") }} <kbd>N</kbd></UiButton>
+  </div>
+  <form
+    v-else
+    ref="root"
+    class="entry"
+    autocomplete="off"
+    @submit.prevent="submit"
+    @keydown="onFormKey"
+  >
     <div class="types" role="group">
       <button
         v-for="k in types"
@@ -114,11 +154,15 @@ function submit() {
         placeholder="0"
       />
       <UiButton type="submit" variant="primary">{{ t("entry.submit") }}</UiButton>
+      <UiButton variant="quiet" @click="close">{{ t("dialog.close") }} <kbd>Esc</kbd></UiButton>
     </div>
   </form>
 </template>
 
 <style scoped>
+.closed {
+  margin-left: calc(-1 * var(--space-3));
+}
 .entry {
   display: flex;
   flex-direction: column;
@@ -145,7 +189,7 @@ function submit() {
 }
 .fields {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 150px auto;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 150px auto auto;
   gap: var(--space-2);
 }
 </style>

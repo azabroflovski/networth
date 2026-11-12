@@ -39,6 +39,7 @@ export const en: Messages = {
   "entry.account": "Account",
   "entry.from": "From",
   "entry.to": "To",
+  "entry.new": "New transaction",
   "entry.submit": "Add",
   "entry.focus_hint": "Go to entry",
 

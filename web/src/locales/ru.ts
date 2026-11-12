@@ -5,7 +5,7 @@ export const ru = {
   "nav.report": "Отчёт",
   "nav.settings": "Настройки",
 
-  "sidebar.net_worth": "Капитал",
+  "sidebar.net_worth": "Нетворс",
   "sidebar.accounts": "Счета",
   "sidebar.debts": "Долги",
 
@@ -37,6 +37,7 @@ export const ru = {
   "entry.account": "Счёт",
   "entry.from": "Откуда",
   "entry.to": "Куда",
+  "entry.new": "Новая операция",
   "entry.submit": "Записать",
   "entry.focus_hint": "Перейти к вводу",
 
