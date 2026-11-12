@@ -66,6 +66,21 @@ defmodule Networth.DataCase do
   @doc "A well-formed UUID that no row has."
   def missing_id, do: "00000000-0000-7000-8000-000000000000"
 
+  def person!(scope, name) do
+    {:ok, person} = Networth.People.create(scope, %{"name" => name})
+    person
+  end
+
+  @doc "A debt account (`lent` or `borrowed`) of a new or given person."
+  def debt!(scope, type, currency, person \\ nil, attrs \\ %{}) do
+    person = person || person!(scope, "Person #{System.unique_integer([:positive])}")
+
+    account!(
+      scope,
+      Map.merge(%{"type" => type, "currency" => currency, "person_id" => person.id}, attrs)
+    )
+  end
+
   def account!(scope, attrs \\ %{}) do
     attrs =
       Map.merge(

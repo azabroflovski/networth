@@ -22,10 +22,23 @@ INSERT INTO currencies (code, exponent, name) VALUES
   ('KWD', 3, 'Kuwaiti Dinar'),
   ('BHD', 3, 'Bahraini Dinar');
 
+-- A person the user lends to or borrows from. Their debts are accounts of
+-- type lent/borrowed, one per kind and currency (see accounts).
+CREATE TABLE people (
+  id uuid PRIMARY KEY DEFAULT uuidv7(),
+  workspace_id uuid NOT NULL REFERENCES workspaces,
+  name text NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
+  description text CHECK (length(description) <= 500),
+  inserted_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (workspace_id, id)
+);
+
+CREATE UNIQUE INDEX people_name_index ON people (workspace_id, lower(name));
+
 -- User accounts hold or owe money: assets (cash, bank, card, deposit,
 -- savings, lent — money owed to me) and liabilities (credit_card, loan,
--- borrowed — money I owe). Personal debts are lent/borrowed accounts
--- named after the counterparty. System accounts (income, expense,
+-- borrowed — money I owe). Personal debts are lent/borrowed accounts of a
+-- person; their name is the person's, kept by accounts_person_name. System accounts (income, expense,
 -- opening_balance, exchange, adjustment) are the counterparts that keep every
 -- transaction balanced; there is at most one per workspace, type and currency.
 -- idempotency_key/hash: a client key against duplicate creation on retry and
@@ -51,31 +64,61 @@ CREATE TABLE accounts (
     type IN ('income', 'expense', 'opening_balance', 'exchange', 'adjustment')
   ) STORED,
   currency text NOT NULL REFERENCES currencies,
+  person_id uuid,
+  description text CHECK (length(description) <= 500),
   archived_at timestamptz,
   idempotency_key text CHECK (length(idempotency_key) BETWEEN 1 AND 100),
   idempotency_hash bytea,
   inserted_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (workspace_id, id, currency),
   UNIQUE (workspace_id, id, currency, kind),
+  FOREIGN KEY (workspace_id, person_id) REFERENCES people (workspace_id, id),
+  CHECK ((type IN ('lent', 'borrowed')) = (person_id IS NOT NULL)),
   CHECK ((idempotency_key IS NULL) = (idempotency_hash IS NULL))
 );
 
 CREATE INDEX accounts_workspace_id_index ON accounts (workspace_id);
 CREATE UNIQUE INDEX accounts_system_index ON accounts (workspace_id, type, currency) WHERE system;
 CREATE UNIQUE INDEX accounts_name_index
-  ON accounts (workspace_id, lower(name)) WHERE NOT system AND archived_at IS NULL;
+  ON accounts (workspace_id, lower(name)) WHERE NOT system AND person_id IS NULL AND archived_at IS NULL;
+-- A person has at most one open debt account per kind and currency.
+CREATE UNIQUE INDEX accounts_person_index
+  ON accounts (person_id, type, currency) WHERE person_id IS NOT NULL AND archived_at IS NULL;
 CREATE UNIQUE INDEX accounts_idempotency_key_index ON accounts (workspace_id, idempotency_key);
 
 CREATE FUNCTION accounts_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF (NEW.workspace_id, NEW.type, NEW.currency) IS DISTINCT FROM (OLD.workspace_id, OLD.type, OLD.currency) THEN
-    RAISE EXCEPTION 'account workspace, type and currency are immutable' USING ERRCODE = 'check_violation';
+  IF (NEW.workspace_id, NEW.type, NEW.currency, NEW.person_id)
+     IS DISTINCT FROM (OLD.workspace_id, OLD.type, OLD.currency, OLD.person_id) THEN
+    RAISE EXCEPTION 'account workspace, type, currency and person are immutable' USING ERRCODE = 'check_violation';
   END IF;
   RETURN NEW;
 END $$;
 
 CREATE TRIGGER accounts_guard BEFORE UPDATE ON accounts
   FOR EACH ROW EXECUTE FUNCTION accounts_guard();
+
+-- A debt account is named after its person: the name is copied on every
+-- write, and renaming the person renames their accounts.
+CREATE FUNCTION accounts_person_name() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.person_id IS NOT NULL THEN
+    NEW.name := (SELECT name FROM people WHERE id = NEW.person_id);
+  END IF;
+  RETURN NEW;
+END $$;
+
+CREATE TRIGGER accounts_person_name BEFORE INSERT OR UPDATE ON accounts
+  FOR EACH ROW EXECUTE FUNCTION accounts_person_name();
+
+CREATE FUNCTION people_rename_accounts() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE accounts SET name = NEW.name WHERE person_id = NEW.id;
+  RETURN NULL;
+END $$;
+
+CREATE TRIGGER people_rename_accounts AFTER UPDATE OF name ON people
+  FOR EACH ROW EXECUTE FUNCTION people_rename_accounts();
 
 -- Two levels at most: a category or a subcategory of a top-level category.
 -- A subcategory has the same kind as its parent (enforced by the composite FK).

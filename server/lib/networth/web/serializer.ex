@@ -20,9 +20,21 @@ defmodule Networth.Web.Serializer do
 
   def account(a) do
     a
-    |> Map.take([:id, :name, :type, :kind, :currency, :archived_at, :inserted_at])
+    |> Map.take([
+      :id,
+      :name,
+      :type,
+      :kind,
+      :currency,
+      :person_id,
+      :description,
+      :archived_at,
+      :inserted_at
+    ])
     |> Map.put(:balance, Money.format(a.balance, a.currency))
   end
+
+  def person(p), do: Map.take(p, [:id, :name, :description, :inserted_at])
 
   def category(c),
     do: Map.take(c, [:id, :parent_id, :kind, :name, :system, :archived_at, :inserted_at])

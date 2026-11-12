@@ -3,7 +3,8 @@ defmodule Networth.Accounts.Account do
   A financial account. `kind` follows from `type` (asset, liability, or a
   system kind). `balance` is computed from ledger entries, in minor units and
   in the account's natural sign; it is nil where an account is loaded for
-  posting rather than for display.
+  posting rather than for display. Debt accounts (`lent`, `borrowed`) belong
+  to a person (`person_id`) and carry the person's name.
   """
 
   @type t :: %__MODULE__{
@@ -13,6 +14,8 @@ defmodule Networth.Accounts.Account do
           type: String.t(),
           kind: String.t(),
           currency: String.t(),
+          person_id: String.t() | nil,
+          description: String.t() | nil,
           archived_at: DateTime.t() | nil,
           inserted_at: DateTime.t() | nil,
           balance: integer() | nil
@@ -25,6 +28,8 @@ defmodule Networth.Accounts.Account do
     :type,
     :kind,
     :currency,
+    :person_id,
+    :description,
     :archived_at,
     :inserted_at,
     :balance

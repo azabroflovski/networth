@@ -58,6 +58,7 @@ defmodule Networth.Web.ErrorMessages do
 
   def text(:requires_fee, _), do: "requires a fee"
   def text(:immutable, _), do: "cannot be changed"
+  def text(:managed_by_person, _), do: "a debt account takes its person's name; rename the person"
   def text(:wrong_password, _), do: "is not the current password"
   def text(:requires_type, _), do: "requires type: money fields are replaced as a whole"
 

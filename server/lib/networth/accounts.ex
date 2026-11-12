@@ -38,7 +38,8 @@ defmodule Networth.Accounts do
         else: "ledger_entries e WHERE e.account_id = a.id"
 
     """
-    SELECT a.id, a.workspace_id, a.name, a.type, a.kind, a.currency, a.archived_at, a.inserted_at,
+    SELECT a.id, a.workspace_id, a.name, a.type, a.kind, a.currency, a.person_id, a.description,
+      a.archived_at, a.inserted_at,
       (CASE WHEN a.kind IN (#{Enum.map_join(@debit_normal, ", ", &"'#{&1}'")}) THEN 1 ELSE -1 END)
         * coalesce((SELECT sum(e.amount) FROM #{entries}), 0)::bigint AS balance
     FROM accounts a
@@ -82,64 +83,128 @@ defmodule Networth.Accounts do
   string) is posted as an opening_balance transaction dated `opened_on`
   (default today in the workspace timezone).
 
+  A debt account (`lent`, `borrowed`) belongs to `person_id` and takes the
+  person's name; a person has one open account per kind and currency, so
+  asking for it again returns the existing one.
+
   With an `idempotency_key`, a retried request returns the account created
   by the first one; the same key with other params is
   `{:error, :idempotency_key_reused}`.
   """
   def create(%Scope{} = scope, params) do
-    with {:ok, %{name: name, type: type, currency: currency, opened_on: opened_on, key: key}} <-
+    with {:ok,
+          %{
+            type: type,
+            currency: currency,
+            opened_on: opened_on,
+            key: key,
+            owner: %{name: name, person_id: person_id}
+          } = attrs} <-
            Params.all(
-             name: Params.string(params, "name", required: true),
              type: Params.one_of(params, "type", @user_types, required: true),
              currency: Params.currency(params, "currency"),
              opened_on: Params.date(params, "opened_on", fn -> Workspaces.today(scope) end),
-             key: Params.string(params, "idempotency_key")
+             description: Params.string(params, "description", max: 500),
+             key: Params.string(params, "idempotency_key"),
+             owner: owner(scope, params["type"], params)
            ),
          {:ok, opening_balance} <- Params.amount(params, "opening_balance", currency) do
-      hash = key && Params.request_hash(params)
-
-      result =
-        DB.transaction(fn ->
-          account =
-            """
-            INSERT INTO accounts (workspace_id, name, type, currency, idempotency_key, idempotency_hash)
-            VALUES ($1, $2, $3, $4, $5, $6)
-            ON CONFLICT (workspace_id, idempotency_key) DO NOTHING
-            RETURNING *
-            """
-            |> DB.query([scope.workspace_id, name, type, currency, key, hash])
-            |> handle_write() || DB.rollback(:duplicate)
-
-          opening =
-            if opening_balance not in [nil, 0] do
-              {:ok, opening} =
-                Ledger.post_opening_balance(scope, account, opening_balance, opened_on)
-
-              opening
-            end
-
-          {:ok, account} = get(scope, account.id)
-
-          Activity.record(scope, "account.created", "account", account.id,
-            data: %{
-              "name" => account.name,
-              "type" => account.type,
-              "currency" => account.currency,
-              "opening_balance" => Money.format(account.balance, account.currency),
-              "transaction_id" => opening && opening.id
-            }
-          )
-
-          account
-        end)
-
-      # ON CONFLICT only covers the key's index. A concurrent retry can collide
-      # on the name index first, so a name conflict is a retry if the key exists.
-      case result do
-        {:error, :duplicate} -> replay(scope, key, hash, result)
-        {:error, {:invalid, %{"name" => _}}} when key != nil -> replay(scope, key, hash, result)
-        other -> other
+      case person_id && open_debt_account(scope, person_id, type, currency) do
+        %{id: id} -> get(scope, id)
+        nil -> insert(scope, params, attrs, name, person_id, opening_balance, opened_on, key)
       end
+    end
+  end
+
+  @debt_types ~w(lent borrowed)
+
+  # A debt account belongs to a person and is named after them; any other
+  # account has its own name and no person.
+  defp owner(scope, type, params) when type in @debt_types do
+    with {:ok, person_id} <- Params.id(params, "person_id", required: true),
+         {:ok, _} <-
+           (case Networth.People.get(scope, person_id) do
+              {:ok, person} -> {:ok, person}
+              {:error, :not_found} -> Params.invalid("person_id", :not_found)
+            end) do
+      {:ok, %{name: nil, person_id: person_id}}
+    end
+  end
+
+  defp owner(_scope, _type, params) do
+    with {:ok, name} <- Params.string(params, "name", required: true) do
+      {:ok, %{name: name, person_id: nil}}
+    end
+  end
+
+  defp open_debt_account(scope, person_id, type, currency) do
+    DB.one(
+      """
+      SELECT id FROM accounts
+      WHERE workspace_id = $1 AND person_id = $2 AND type = $3 AND currency = $4
+        AND archived_at IS NULL
+      """,
+      [scope.workspace_id, person_id, type, currency]
+    )
+  end
+
+  defp insert(scope, params, attrs, name, person_id, opening_balance, opened_on, key) do
+    %{type: type, currency: currency, description: description} = attrs
+    hash = key && Params.request_hash(params)
+
+    result =
+      DB.transaction(fn ->
+        account =
+          """
+          INSERT INTO accounts
+            (workspace_id, name, type, currency, person_id, description, idempotency_key,
+             idempotency_hash)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+          ON CONFLICT (workspace_id, idempotency_key) DO NOTHING
+          RETURNING *
+          """
+          |> DB.query([
+            scope.workspace_id,
+            name,
+            type,
+            currency,
+            person_id,
+            description,
+            key,
+            hash
+          ])
+          |> handle_write() || DB.rollback(:duplicate)
+
+        opening =
+          if opening_balance not in [nil, 0] do
+            {:ok, opening} =
+              Ledger.post_opening_balance(scope, account, opening_balance, opened_on)
+
+            opening
+          end
+
+        {:ok, account} = get(scope, account.id)
+
+        Activity.record(scope, "account.created", "account", account.id,
+          data: %{
+            "name" => account.name,
+            "person_id" => account.person_id,
+            "type" => account.type,
+            "currency" => account.currency,
+            "opening_balance" => Money.format(account.balance, account.currency),
+            "transaction_id" => opening && opening.id
+          }
+        )
+
+        account
+      end)
+
+    # ON CONFLICT only covers the key's index. A concurrent retry can collide
+    # on the name index first, so a name conflict is a retry if the key exists.
+    case result do
+      {:error, :duplicate} -> replay(scope, key, hash, result)
+      {:error, {:invalid, %{"name" => _}}} when key != nil -> replay(scope, key, hash, result)
+      other -> other
     end
   end
 
@@ -157,26 +222,41 @@ defmodule Networth.Accounts do
     end
   end
 
-  @doc "Renames and/or archives (`\"archived\" => true`) an account."
+  @doc """
+  Renames, describes and/or archives (`"archived" => true`) an account. A
+  debt account is renamed through its person.
+  """
   def update(%Scope{} = scope, id, params) do
     with {:ok, account} <- get(scope, id),
-         {:ok, %{name: name, archived: archived}} <-
+         {:ok, %{name: name, archived: archived, description: description}} <-
            Params.all(
              name: Params.string(params, "name", default: account.name),
-             archived: Params.boolean(params, "archived")
+             archived: Params.boolean(params, "archived"),
+             description:
+               if(Map.has_key?(params, "description"),
+                 do: Params.string(params, "description", max: 500),
+                 else: {:ok, account.description}
+               )
+           ),
+         :ok <-
+           if(account.person_id && name != account.name,
+             do: Params.invalid("name", :managed_by_person),
+             else: :ok
            ) do
       DB.transaction(fn ->
         """
-        UPDATE accounts SET name = $3,
+        UPDATE accounts SET name = $3, description = $5,
           archived_at = CASE WHEN $4::boolean IS NULL THEN archived_at
                              WHEN $4 THEN coalesce(archived_at, now()) END
         WHERE id = $1 AND workspace_id = $2
         """
-        |> DB.query([account.id, scope.workspace_id, name, archived])
+        |> DB.query([account.id, scope.workspace_id, name, archived, description])
         |> handle_write()
 
         {:ok, updated} = get(scope, account.id)
-        changes = Activity.diff(editable(account), editable(updated), [:name, :archived])
+
+        changes =
+          Activity.diff(editable(account), editable(updated), [:name, :archived, :description])
 
         if changes != %{} do
           Activity.record(scope, "account.updated", "account", account.id,
@@ -190,7 +270,12 @@ defmodule Networth.Accounts do
     end
   end
 
-  defp editable(account), do: %{name: account.name, archived: account.archived_at != nil}
+  defp editable(account),
+    do: %{
+      name: account.name,
+      archived: account.archived_at != nil,
+      description: account.description
+    }
 
   @doc """
   Loads a user account for posting and locks it against concurrent archiving.
@@ -239,6 +324,10 @@ defmodule Networth.Accounts do
     case DB.constraint_violation(error) do
       {:unique_violation, "accounts_name_index"} ->
         DB.rollback({:invalid, %{"name" => %{code: :already_exists}}})
+
+      # A concurrent request opened the same debt account first.
+      {:unique_violation, "accounts_person_index"} ->
+        DB.rollback({:invalid, %{"person_id" => %{code: :already_exists}}})
 
       _ ->
         raise error

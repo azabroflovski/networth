@@ -74,7 +74,8 @@ seed = fn ->
       "opening_balance" => "1200000"
     })
 
-  sasha = account.(s, %{"name" => "Саша", "type" => "lent", "currency" => "UZS"})
+  sasha_person = ok!.(Networth.People.create(s, %{"name" => "Саша"}))
+  sasha = account.(s, %{"type" => "lent", "currency" => "UZS", "person_id" => sasha_person.id})
 
   food = category.(s, "Food")
   cafe = ok!.(Categories.create(s, %{"name" => "Cafe", "parent_id" => food})).id

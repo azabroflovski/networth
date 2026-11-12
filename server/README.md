@@ -51,6 +51,7 @@ lib/networth/
   users.ex              регистрация, вход, токены (rate_limit.ex — попытки входа)
   workspaces.ex, workspaces/   workspace, участники, приглашения, удаление
   accounts.ex           счета, системные счета, балансы
+  people.ex             люди и их счета-долги
   ledger.ex, ledger/    проведение, правка и удаление, сверка, история
   categories.ex, tags.ex, budgets.ex, reports.ex, activity.ex
   maintenance.ex        ежечасно: просроченные токены, удаление workspace

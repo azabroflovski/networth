@@ -9,7 +9,18 @@ defmodule Networth.Web.WorkspaceRouter do
 
   import Networth.Web.{Auth, Response}
 
-  alias Networth.{Accounts, Activity, Budgets, Categories, Ledger, Reports, Tags, Workspaces}
+  alias Networth.{
+    Accounts,
+    Activity,
+    Budgets,
+    Categories,
+    Ledger,
+    People,
+    Reports,
+    Tags,
+    Workspaces
+  }
+
   alias Networth.Web.Serializer
 
   plug :authorize_workspace
@@ -86,6 +97,22 @@ defmodule Networth.Web.WorkspaceRouter do
   end
 
   # Accounts
+
+  # People
+
+  get "/people" do
+    send_list(conn, People.list(scope(conn)), :people, &Serializer.person/1)
+  end
+
+  post "/people" do
+    result = People.create(scope(conn), conn.body_params)
+    send_result(conn, result, :person, &Serializer.person/1, 201)
+  end
+
+  patch "/people/:id" do
+    result = People.update(scope(conn), id, conn.body_params)
+    send_result(conn, result, :person, &Serializer.person/1)
+  end
 
   get "/accounts" do
     send_list(conn, Accounts.list(scope(conn)), :accounts, &Serializer.account/1)

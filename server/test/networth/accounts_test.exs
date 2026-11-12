@@ -166,8 +166,9 @@ defmodule Networth.AccountsTest do
       scope: scope,
       cash: cash
     } do
-      sasha = account!(scope, %{"name" => "Sasha", "type" => "lent", "currency" => "USD"})
+      sasha = debt!(scope, "lent", "USD", person!(scope, "Sasha"))
       assert sasha.kind == "asset"
+      assert sasha.name == "Sasha"
 
       post!(scope, %{
         "type" => "transfer",
@@ -200,7 +201,7 @@ defmodule Networth.AccountsTest do
     end
 
     test "money borrowed is a liability that grows and is paid back", %{scope: scope, cash: cash} do
-      mom = account!(scope, %{"name" => "Mom", "type" => "borrowed", "currency" => "USD"})
+      mom = debt!(scope, "borrowed", "USD")
       assert mom.kind == "liability"
 
       post!(scope, %{
@@ -224,21 +225,15 @@ defmodule Networth.AccountsTest do
     end
 
     test "an existing debt can be entered as an opening balance", %{scope: scope} do
-      bank =
-        account!(scope, %{
-          "name" => "Friend",
-          "type" => "borrowed",
-          "currency" => "USD",
-          "opening_balance" => "250"
-        })
+      bank = debt!(scope, "borrowed", "USD", nil, %{"opening_balance" => "250"})
 
       assert bank.balance == 25_000
       assert ledger_totals(scope) == [%{currency: "USD", total: 0}]
     end
 
     test "debts count in net worth", %{scope: scope, cash: cash} do
-      sasha = account!(scope, %{"name" => "Sasha", "type" => "lent", "currency" => "USD"})
-      mom = account!(scope, %{"name" => "Mom", "type" => "borrowed", "currency" => "USD"})
+      sasha = debt!(scope, "lent", "USD")
+      mom = debt!(scope, "borrowed", "USD")
 
       post!(scope, %{
         "type" => "transfer",
