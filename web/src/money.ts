@@ -24,13 +24,32 @@ export function toDecimal(minor: bigint, exponent: number): string {
 }
 
 export function formatAmount(decimal: string, exponent: number, locale: string): string {
+  const { whole, fraction } = formatAmountParts(decimal, exponent, locale);
+  return whole + fraction;
+}
+
+export function formatAmountParts(
+  decimal: string,
+  exponent: number,
+  locale: string,
+): { whole: string; fraction: string } {
   const format = new Intl.NumberFormat(locale, {
     minimumFractionDigits: exponent,
     maximumFractionDigits: exponent,
   });
   const negative = decimal.startsWith("-");
-  const digits = format.format(
-    (negative ? decimal.slice(1) : decimal) as Intl.StringNumericLiteral,
-  );
-  return negative ? `\u2212${digits}` : digits;
+  const parts = format
+    .formatToParts((negative ? decimal.slice(1) : decimal) as Intl.StringNumericLiteral)
+    .map((part) => [part.type, part.value] as const);
+  const split = parts.findIndex(([type]) => type === "decimal");
+  const text = (from: number, to?: number) =>
+    parts
+      .slice(from, to)
+      .map(([, value]) => value)
+      .join("");
+  const whole = split === -1 ? text(0) : text(0, split);
+  return {
+    whole: negative ? `\u2212${whole}` : whole,
+    fraction: split === -1 ? "" : text(split),
+  };
 }

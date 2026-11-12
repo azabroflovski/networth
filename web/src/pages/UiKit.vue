@@ -1,8 +1,17 @@
 <script setup lang="ts">
-import { onUnmounted, ref, watchEffect } from "vue";
+import { onUnmounted, reactive, ref, watchEffect } from "vue";
 import { locale } from "@/i18n";
 import UiKitLedger from "./UiKitLedger.vue";
 import "./ui-variants.css";
+import "@fontsource/onest/400.css";
+import "@fontsource/onest/500.css";
+import "@fontsource/onest/600.css";
+import "@fontsource/golos-text/400.css";
+import "@fontsource/golos-text/500.css";
+import "@fontsource/golos-text/600.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
@@ -30,29 +39,52 @@ const amount = ref<string | null>(null);
 const jpy = ref<string | null>(null);
 const dialog = ref(false);
 
-const variants = [
-  ["system", "Системный"],
-  ["mono", "Монохром"],
-  ["panels", "Панели"],
+const switches = [
+  {
+    key: "font",
+    options: [
+      ["system", "Системный"],
+      ["onest", "Onest"],
+      ["golos", "Golos"],
+      ["plex", "Plex"],
+    ],
+  },
+  {
+    key: "accent",
+    options: [
+      ["blue", "Синий"],
+      ["petrol", "Петроль"],
+      ["cobalt", "Кобальт"],
+      ["ochre", "Охра"],
+    ],
+  },
+  {
+    key: "fraction",
+    options: [
+      ["dim", "Копейки тише"],
+      ["plain", "Копейки обычные"],
+    ],
+  },
 ] as const;
-const densities = [
-  ["regular", "Обычная"],
-  ["compact", "Компактная"],
-] as const;
+
 const query = new URLSearchParams(location.search);
-const variant = ref(query.get("variant") ?? localStorage.getItem("ui.variant") ?? "system");
-const density = ref(query.get("density") ?? localStorage.getItem("ui.density") ?? "regular");
+const chosen = reactive(
+  Object.fromEntries(
+    switches.map(({ key, options }) => [
+      key,
+      query.get(key) ?? localStorage.getItem(`ui.${key}`) ?? options[0][0],
+    ]),
+  ) as Record<string, string>,
+);
 
 watchEffect(() => {
-  const root = document.documentElement;
-  root.dataset.variant = variant.value;
-  root.dataset.density = density.value;
-  localStorage.setItem("ui.variant", variant.value);
-  localStorage.setItem("ui.density", density.value);
+  for (const { key } of switches) {
+    document.documentElement.dataset[key] = chosen[key];
+    localStorage.setItem(`ui.${key}`, chosen[key] ?? "");
+  }
 });
 onUnmounted(() => {
-  delete document.documentElement.dataset.variant;
-  delete document.documentElement.dataset.density;
+  for (const { key } of switches) delete document.documentElement.dataset[key];
 });
 </script>
 
@@ -60,24 +92,13 @@ onUnmounted(() => {
   <main class="kit">
     <header class="kit-head">
       <h1>UI</h1>
-      <div class="switch" role="group" aria-label="Вариант">
+      <div v-for="{ key, options } in switches" :key="key" class="switch" role="group">
         <button
-          v-for="[k, label] in variants"
-          :key="k"
+          v-for="[value, label] in options"
+          :key="value"
           type="button"
-          :aria-pressed="variant === k"
-          @click="variant = k"
-        >
-          {{ label }}
-        </button>
-      </div>
-      <div class="switch" role="group" aria-label="Плотность">
-        <button
-          v-for="[k, label] in densities"
-          :key="k"
-          type="button"
-          :aria-pressed="density === k"
-          @click="density = k"
+          :aria-pressed="chosen[key] === value"
+          @click="chosen[key] = value"
         >
           {{ label }}
         </button>
@@ -155,8 +176,9 @@ onUnmounted(() => {
 }
 .kit-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 .kit-head h1 {
   margin-right: auto;
@@ -171,7 +193,7 @@ onUnmounted(() => {
   height: var(--control-h);
   padding: 0 var(--space-3);
   border: 0;
-  background: var(--panel);
+  background: var(--bg);
   cursor: pointer;
 }
 .switch button + button {

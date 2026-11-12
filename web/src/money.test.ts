@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatAmount, parseAmount, toDecimal } from "./money";
+import { formatAmount, formatAmountParts, parseAmount, toDecimal } from "./money";
 
 describe("parseAmount", () => {
   test("accepts spaces, comma and missing fraction", () => {
@@ -43,4 +43,9 @@ test("formatAmount keeps every digit", () => {
   expect(formatAmount("90071992547409.94", 2, "en")).toBe("90,071,992,547,409.94");
   expect(formatAmount("1250.50", 2, "en")).toBe("1,250.50");
   expect(formatAmount("-1250.50", 2, "en")).toBe("\u22121,250.50");
+});
+
+test("formatAmountParts splits the fraction for display", () => {
+  expect(formatAmountParts("-1250.50", 2, "en")).toEqual({ whole: "\u22121,250", fraction: ".50" });
+  expect(formatAmountParts("1500", 0, "en")).toEqual({ whole: "1,500", fraction: "" });
 });

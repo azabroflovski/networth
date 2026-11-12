@@ -5,6 +5,7 @@ import { formatAmount } from "@/money";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
+import UiMoney from "@/ui/UiMoney.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 
 type Op = {
@@ -196,15 +197,15 @@ function startEdit(op: Op) {
       <aside class="side">
         <section>
           <h3>Капитал</h3>
-          <p class="worth num">{{ money("48230500.00") }} <small>UZS</small></p>
-          <p class="worth num">{{ money("1240.00") }} <small>USD</small></p>
+          <p class="worth"><UiMoney value="48230500.00" currency="UZS" /></p>
+          <p class="worth"><UiMoney value="1240.00" currency="USD" /></p>
         </section>
         <section>
           <h3>Счета</h3>
           <ul class="accounts">
             <li v-for="a in accounts" :key="a.name" :class="{ active: a.name === 'Карта Uzcard' }">
               <span class="name">{{ a.name }}</span>
-              <span class="num">{{ money(a.balance) }}</span>
+              <UiMoney :value="a.balance" />
             </li>
           </ul>
         </section>
@@ -213,9 +214,7 @@ function startEdit(op: Op) {
           <ul class="accounts">
             <li v-for="a in debts" :key="a.name">
               <span class="name">{{ a.name }}</span>
-              <span class="num" :class="{ negative: a.balance.startsWith('-') }">{{
-                money(a.balance)
-              }}</span>
+              <UiMoney :value="a.balance" :class="{ negative: a.balance.startsWith('-') }" />
             </li>
           </ul>
           <UiButton variant="quiet">+ Счёт</UiButton>
@@ -255,7 +254,7 @@ function startEdit(op: Op) {
         <section v-for="day in days" :key="day.title" class="day">
           <header class="day-head">
             <span>{{ day.title }}</span>
-            <span v-if="day.spent" class="num">−{{ money(day.spent) }}</span>
+            <UiMoney v-if="day.spent" :value="`-${day.spent}`" />
           </header>
           <template v-for="op in day.ops" :key="op.id">
             <div v-if="editing === op.id" class="edit">
@@ -294,11 +293,13 @@ function startEdit(op: Op) {
               <span class="tags"
                 ><span v-for="tag in op.tags" :key="tag" class="tag">{{ tag }}</span></span
               >
-              <span class="amount num" :class="op.kind">
-                {{ op.kind === "income" ? "+" : op.kind === "expense" ? "−" : ""
-                }}{{ money(op.amount) }}
-                <small>{{ op.currency }}</small>
-                <small v-if="op.note" class="note">{{ op.note }}</small>
+              <span class="amount" :class="op.kind">
+                <UiMoney
+                  :value="op.kind === 'expense' ? `-${op.amount}` : op.amount"
+                  :currency="op.currency"
+                  :signed="op.kind === 'income'"
+                />
+                <small v-if="op.note" class="note num">{{ op.note }}</small>
               </span>
             </div>
             <div
@@ -307,7 +308,7 @@ function startEdit(op: Op) {
               class="line"
             >
               <span>{{ category }}</span>
-              <span class="num">−{{ money(amount) }}</span>
+              <UiMoney :value="`-${amount}`" />
             </div>
           </template>
         </section>
@@ -331,7 +332,7 @@ function startEdit(op: Op) {
   height: 48px;
   padding: 0 var(--space-4);
   border-bottom: 1px solid var(--rule);
-  background: var(--panel);
+  background: var(--bg);
 }
 .nav {
   display: flex;
@@ -358,18 +359,14 @@ function startEdit(op: Op) {
 .body {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
-  gap: var(--space-3);
   min-height: 560px;
-}
-:root:not([data-variant="panels"]) .body {
-  gap: 0;
 }
 .side {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   padding: var(--space-4);
-  background: var(--panel);
+  background: var(--bg);
   border-right: 1px solid var(--rule);
 }
 h3 {
@@ -382,11 +379,6 @@ h3 {
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 600;
-}
-.worth small {
-  font-size: var(--text-sm);
-  font-weight: 400;
-  color: var(--muted);
 }
 .accounts {
   margin: 0 calc(-1 * var(--space-2));
@@ -406,6 +398,7 @@ h3 {
 }
 .accounts li.active {
   background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 .accounts .name {
   overflow: hidden;
@@ -418,16 +411,7 @@ h3 {
 .main {
   min-width: 0;
   padding: var(--space-4) var(--space-5) var(--space-6);
-  background: var(--panel);
-}
-:root[data-variant="panels"] .side,
-:root[data-variant="panels"] .main {
-  margin: var(--space-3) 0 var(--space-3) var(--space-3);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-}
-:root[data-variant="panels"] .main {
-  margin: var(--space-3) var(--space-3) var(--space-3) 0;
+  background: var(--bg);
 }
 .entry {
   display: flex;
@@ -452,7 +436,7 @@ h3 {
   cursor: pointer;
 }
 .segmented button[aria-pressed="true"] {
-  background: var(--panel);
+  background: var(--bg);
   color: var(--fg);
   font-weight: 500;
   box-shadow: 0 0 0 1px var(--rule-strong);
@@ -535,7 +519,6 @@ h3 {
   font-weight: 500;
 }
 .amount small {
-  margin-left: 2px;
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 400;
@@ -565,6 +548,7 @@ h3 {
   padding: var(--space-2);
   border-bottom: 1px solid var(--rule);
   background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 .edit-actions {
   display: flex;

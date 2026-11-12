@@ -41,5 +41,5 @@ kbd {
   border-bottom-width: 2px;
   border-radius: 3px;
   padding: 0 var(--space-1);
-  background: var(--panel);
+  background: var(--bg);
 }

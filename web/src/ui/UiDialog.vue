@@ -49,7 +49,7 @@ const open = defineModel<boolean>("open", { default: false });
   padding: var(--space-4) var(--space-5) var(--space-5);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: var(--bg);
   color: var(--fg);
 }
 .dialog-head {

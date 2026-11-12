@@ -1,71 +1,48 @@
-/* Dev-only alternatives for /ui. The chosen one moves into tokens.css, this file goes away. */
-:root[data-density="compact"] {
-  --text-sm: 11px;
-  --text: 13px;
-  --text-lg: 15px;
-  --control-h: 28px;
-  --row-h: 32px;
+/* Dev-only alternatives for /ui. The chosen ones move into tokens.css, this file goes away. */
+:root[data-font="onest"] {
+  --font: "Onest", system-ui, sans-serif;
+}
+:root[data-font="golos"] {
+  --font: "Golos Text", system-ui, sans-serif;
+}
+:root[data-font="plex"] {
+  --font: "IBM Plex Sans", system-ui, sans-serif;
 }
 
-:root[data-variant="mono"] {
-  --bg: #ffffff;
-  --panel: #ffffff;
-  --surface: #f4f4f4;
-  --fg: #111111;
-  --muted: #666666;
-  --rule: #ebebeb;
-  --rule-strong: #d4d4d4;
-  --accent: #111111;
-  --accent-fg: #ffffff;
-  --accent-soft: #efefef;
-  --income: #0f7b3f;
-  --danger: #c4302b;
-  --radius: 3px;
+:root[data-fraction="dim"] {
+  --money-fraction-opacity: 0.5;
 }
 
-:root[data-variant="panels"] {
-  --bg: #eef0f3;
-  --panel: #ffffff;
-  --surface: #f5f6f8;
-  --fg: #16181d;
-  --muted: #646a75;
-  --rule: #e6e8ec;
-  --rule-strong: #d3d7de;
-  --accent: #2563d9;
+:root[data-accent="petrol"] {
+  --accent: #0e6b73;
   --accent-fg: #ffffff;
-  --accent-soft: #eaf0fd;
-  --income: #17803d;
-  --danger: #c73a2e;
-  --radius: 8px;
+  --accent-soft: #e3f1f2;
+}
+:root[data-accent="cobalt"] {
+  --accent: #0047ab;
+  --accent-fg: #ffffff;
+  --accent-soft: #e5ecf7;
+}
+:root[data-accent="ochre"] {
+  --accent: #965800;
+  --accent-fg: #ffffff;
+  --accent-soft: #f7eedf;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root[data-variant="mono"] {
-    --bg: #111111;
-    --panel: #111111;
-    --surface: #1d1d1d;
-    --fg: #f0f0f0;
-    --muted: #9a9a9a;
-    --rule: #262626;
-    --rule-strong: #3a3a3a;
-    --accent: #f0f0f0;
-    --accent-fg: #111111;
-    --accent-soft: #242424;
-    --income: #4cc27a;
-    --danger: #ff6b5e;
+  :root[data-accent="petrol"] {
+    --accent: #4fb8c0;
+    --accent-fg: #0b1a1c;
+    --accent-soft: #173235;
   }
-  :root[data-variant="panels"] {
-    --bg: #0f1114;
-    --panel: #181b20;
-    --surface: #20242a;
-    --fg: #eceef2;
-    --muted: #959ba6;
-    --rule: #262a31;
-    --rule-strong: #343942;
-    --accent: #5b8ef0;
-    --accent-fg: #0b1220;
-    --accent-soft: #1b2639;
-    --income: #4cc27a;
-    --danger: #ff7a6b;
+  :root[data-accent="cobalt"] {
+    --accent: #6f9be0;
+    --accent-fg: #0b1320;
+    --accent-soft: #1a2740;
+  }
+  :root[data-accent="ochre"] {
+    --accent: #e0a443;
+    --accent-fg: #1c1408;
+    --accent-soft: #33281a;
   }
 }

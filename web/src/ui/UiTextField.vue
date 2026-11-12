@@ -15,7 +15,7 @@ const model = defineModel<string>({ default: "" });
   padding: 0 var(--space-2);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: var(--bg);
 }
 .field:hover {
   border-color: var(--rule-strong);

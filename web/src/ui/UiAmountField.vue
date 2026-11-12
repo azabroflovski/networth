@@ -50,7 +50,7 @@ function onBlur() {
   padding: 0 var(--space-2);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
-  background: var(--panel);
+  background: var(--bg);
   text-align: right;
 }
 .amount:hover {
