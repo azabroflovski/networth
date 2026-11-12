@@ -76,6 +76,18 @@ defmodule Networth.Web.Router do
     })
   end
 
+  patch "/api/me" do
+    result = Users.update_profile(conn.assigns.current_user, conn.body_params)
+    send_result(conn, result, :user, &Serializer.user/1)
+  end
+
+  post "/api/me/password" do
+    result =
+      Users.change_password(conn.assigns.current_user, conn.assigns.token, conn.body_params)
+
+    send_empty(conn, result)
+  end
+
   get "/api/workspaces" do
     send_list(
       conn,

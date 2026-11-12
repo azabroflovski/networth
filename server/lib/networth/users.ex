@@ -107,6 +107,59 @@ defmodule Networth.Users do
 
   def authenticate(_email, _password), do: {:error, :invalid_credentials}
 
+  @doc "Changes the user's name."
+  def update_profile(%User{} = user, params) do
+    with {:ok, name} <- Params.string(params, "name", required: true) do
+      {:ok,
+       DB.one(
+         "UPDATE users SET name = $2 WHERE id = $1 RETURNING #{@user_columns}",
+         [user.id, name],
+         User
+       )}
+    end
+  end
+
+  @doc """
+  Changes the password after checking the current one (`current_password`).
+  Every other session of the user ends; `keep_token` stays valid.
+  """
+  def change_password(%User{} = user, keep_token, params) do
+    with {:ok, %{current: current, new: new}} <-
+           Params.all(current: current_password(params), new: password(params)),
+         {:ok, _} <- check_current(user, current) do
+      {:ok, :ok} =
+        DB.transaction(fn ->
+          DB.query!("UPDATE users SET password_hash = $2 WHERE id = $1", [
+            user.id,
+            hash_password(new)
+          ])
+
+          DB.query!("DELETE FROM user_tokens WHERE user_id = $1 AND token_hash <> $2", [
+            user.id,
+            token_hash(keep_token)
+          ])
+
+          :ok
+        end)
+
+      :ok
+    end
+  end
+
+  defp current_password(params) do
+    case Map.get(params, "current_password") do
+      p when is_binary(p) and p != "" -> {:ok, p}
+      _ -> Params.invalid("current_password", :required)
+    end
+  end
+
+  defp check_current(user, password) do
+    case authenticate(user.email, password) do
+      {:ok, _} = ok -> ok
+      {:error, :invalid_credentials} -> Params.invalid("current_password", :wrong_password)
+    end
+  end
+
   @doc "Creates a bearer token. Only its hash is stored."
   def create_token(user_id) do
     token = :crypto.strong_rand_bytes(32) |> Base.url_encode64(padding: false)

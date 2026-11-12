@@ -96,6 +96,54 @@ defmodule Networth.Web.AuthTest do
     assert login.resp_cookies["networth_session"].value
   end
 
+  test "profile: name and password; a new password ends other sessions" do
+    {token, _ws} = register("profile@example.com")
+
+    {200, %{"token" => other}} =
+      request(:post, "/api/login", %{email: "profile@example.com", password: "password123"})
+
+    assert {200, %{"user" => %{"name" => "Анна"}}} =
+             request(:patch, "/api/me", %{name: "  Анна "}, token)
+
+    assert {422, %{"errors" => %{"name" => %{"code" => "required"}}}} =
+             request(:patch, "/api/me", %{}, token)
+
+    password = "/api/me/password"
+
+    assert {422, %{"errors" => %{"current_password" => %{"code" => "wrong_password"}}}} =
+             request(
+               :post,
+               password,
+               %{current_password: "nope", password: "new-password"},
+               token
+             )
+
+    assert {422, %{"errors" => %{"password" => %{"code" => "invalid_length"}}}} =
+             request(
+               :post,
+               password,
+               %{current_password: "password123", password: "short"},
+               token
+             )
+
+    assert {204, nil} =
+             request(
+               :post,
+               password,
+               %{current_password: "password123", password: "new-password"},
+               token
+             )
+
+    assert {200, _} = request(:get, "/api/me", nil, token)
+    assert {401, _} = request(:get, "/api/me", nil, other)
+
+    assert {200, _} =
+             request(:post, "/api/login", %{
+               email: "profile@example.com",
+               password: "new-password"
+             })
+  end
+
   test "every path requires a token except the public ones" do
     {token, ws} = register("paths@example.com")
 
