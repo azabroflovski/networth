@@ -23,7 +23,7 @@ withDefaults(
   padding: 0 var(--space-3);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--panel);
   cursor: pointer;
   white-space: nowrap;
 }

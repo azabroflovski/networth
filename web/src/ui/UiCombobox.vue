@@ -67,7 +67,7 @@ function label(value: unknown) {
   height: var(--control-h);
   border: 1px solid var(--rule);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--panel);
 }
 .anchor:hover {
   border-color: var(--rule-strong);
@@ -100,7 +100,7 @@ function label(value: unknown) {
   overflow: auto;
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--panel);
   color: var(--fg);
   font-size: var(--text);
 }

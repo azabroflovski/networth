@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onUnmounted, ref, watchEffect } from "vue";
 import { locale } from "@/i18n";
+import UiKitLedger from "./UiKitLedger.vue";
+import "./ui-variants.css";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
@@ -27,16 +29,68 @@ const account = ref<string | null>("card");
 const amount = ref<string | null>(null);
 const jpy = ref<string | null>(null);
 const dialog = ref(false);
+
+const variants = [
+  ["system", "Системный"],
+  ["mono", "Монохром"],
+  ["panels", "Панели"],
+] as const;
+const densities = [
+  ["regular", "Обычная"],
+  ["compact", "Компактная"],
+] as const;
+const query = new URLSearchParams(location.search);
+const variant = ref(query.get("variant") ?? localStorage.getItem("ui.variant") ?? "system");
+const density = ref(query.get("density") ?? localStorage.getItem("ui.density") ?? "regular");
+
+watchEffect(() => {
+  const root = document.documentElement;
+  root.dataset.variant = variant.value;
+  root.dataset.density = density.value;
+  localStorage.setItem("ui.variant", variant.value);
+  localStorage.setItem("ui.density", density.value);
+});
+onUnmounted(() => {
+  delete document.documentElement.dataset.variant;
+  delete document.documentElement.dataset.density;
+});
 </script>
 
 <template>
   <main class="kit">
     <header class="kit-head">
       <h1>UI</h1>
+      <div class="switch" role="group" aria-label="Вариант">
+        <button
+          v-for="[k, label] in variants"
+          :key="k"
+          type="button"
+          :aria-pressed="variant === k"
+          @click="variant = k"
+        >
+          {{ label }}
+        </button>
+      </div>
+      <div class="switch" role="group" aria-label="Плотность">
+        <button
+          v-for="[k, label] in densities"
+          :key="k"
+          type="button"
+          :aria-pressed="density === k"
+          @click="density = k"
+        >
+          {{ label }}
+        </button>
+      </div>
       <UiButton variant="quiet" @click="locale = locale === 'ru' ? 'en' : 'ru'">
         {{ locale }}
       </UiButton>
     </header>
+
+    <section>
+      <h2>Главный экран</h2>
+      <UiKitLedger />
+    </section>
 
     <section>
       <h2>Строка ввода</h2>
@@ -92,7 +146,7 @@ const dialog = ref(false);
 
 <style scoped>
 .kit {
-  max-width: 960px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: var(--space-5) var(--space-4);
   display: flex;
@@ -101,8 +155,31 @@ const dialog = ref(false);
 }
 .kit-head {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: var(--space-4);
+}
+.kit-head h1 {
+  margin-right: auto;
+}
+.switch {
+  display: flex;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.switch button {
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: var(--panel);
+  cursor: pointer;
+}
+.switch button + button {
+  border-left: 1px solid var(--rule-strong);
+}
+.switch button[aria-pressed="true"] {
+  background: var(--fg);
+  color: var(--bg);
 }
 h1 {
   margin: 0;

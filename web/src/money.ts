@@ -28,5 +28,9 @@ export function formatAmount(decimal: string, exponent: number, locale: string):
     minimumFractionDigits: exponent,
     maximumFractionDigits: exponent,
   });
-  return format.format(decimal as Intl.StringNumericLiteral);
+  const negative = decimal.startsWith("-");
+  const digits = format.format(
+    (negative ? decimal.slice(1) : decimal) as Intl.StringNumericLiteral,
+  );
+  return negative ? `\u2212${digits}` : digits;
 }

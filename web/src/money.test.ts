@@ -42,4 +42,5 @@ test("toDecimal", () => {
 test("formatAmount keeps every digit", () => {
   expect(formatAmount("90071992547409.94", 2, "en")).toBe("90,071,992,547,409.94");
   expect(formatAmount("1250.50", 2, "en")).toBe("1,250.50");
+  expect(formatAmount("-1250.50", 2, "en")).toBe("\u22121,250.50");
 });
