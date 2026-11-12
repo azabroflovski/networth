@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# API and web client together; Ctrl+C stops both.
+# PostgreSQL comes from docker compose unless something already listens on the port.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+port=${POSTGRES_PORT:-5432}
+if ! (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+  docker compose up -d --wait
+fi
+
+(cd server && mix deps.get >/dev/null && mix db.setup)
+[ -d web/node_modules ] || (cd web && bun install)
+
+# Each process in its own group, so stopping takes its children (BEAM, node) too.
+set -m
+(cd server && exec mix run --no-halt) &
+api=$!
+(cd web && exec bun run dev) &
+web=$!
+trap 'kill -- -"$api" -"$web" 2>/dev/null || true' EXIT
+trap 'exit 130' INT TERM
+wait
