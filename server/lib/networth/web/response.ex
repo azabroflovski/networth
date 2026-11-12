@@ -62,7 +62,7 @@ defmodule Networth.Web.Response do
         :invalid_credentials -> 401
         :forbidden -> 403
         :not_found -> 404
-        :already_reversed -> 409
+        :stale -> 409
         :id_taken -> 409
         :last_owner -> 409
         :idempotency_key_reused -> 409

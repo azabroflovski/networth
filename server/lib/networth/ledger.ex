@@ -1,14 +1,14 @@
 defmodule Networth.Ledger do
   @moduledoc """
-  Double-entry ledger: posting financial operations, correcting them and
-  reading their history. This module is the public API; the work is done by
-  the modules in `ledger/`.
+  Double-entry ledger: posting financial operations, editing and deleting
+  them, and reading their history. This module is the public API; the work is
+  done by the modules in `ledger/`.
 
   A transaction is one user-level operation (an expense, a transfer, ...).
-  Posting it writes balanced ledger entries: in every currency the debits
-  (positive amounts) equal the credits (negative amounts). Transactions and
-  entries are never updated or deleted; a mistake is corrected by reversing
-  the transaction and posting a new one.
+  It is stored as balanced ledger entries: in every currency the debits
+  (positive amounts) equal the credits (negative amounts). Editing replaces
+  the entries; every edit and deletion writes an activity event, which the
+  database requires.
 
   Categories are carried by the entries on income/expense accounts, one entry
   per line, so an expense can be split across several categories.
@@ -18,7 +18,7 @@ defmodule Networth.Ledger do
   with amounts as decimal strings in major units.
   """
 
-  alias Networth.Ledger.{Adjustment, Correction, Editing, History, Posting, Reversal}
+  alias Networth.Ledger.{Adjustment, Editing, History, Posting}
 
   @doc """
   Posts a new operation. Params by type:
@@ -45,29 +45,6 @@ defmodule Networth.Ledger do
   defdelegate post_opening_balance(scope, account, amount, occurred_on), to: Posting
 
   @doc """
-  Reverses a posted transaction: posts a `reversal` transaction with every
-  entry (including its category) negated, dated like the original unless
-  occurred_on is given.
-
-  Reversing an already reversed transaction returns the existing reversal,
-  so a retried request is harmless. Reversals themselves cannot be reversed
-  (post the operation again instead).
-  """
-  defdelegate reverse(scope, id, params \\ %{}), to: Reversal
-
-  @doc """
-  Corrects a posted operation: reverses it and posts the new version in one
-  database transaction. The new transaction's `replaces_id` points to the
-  original. Params are those of `post/2`; occurred_on, description and
-  tag_ids default to the original's.
-
-  The original must be an expense, income, transfer or exchange that is not
-  reversed yet (`{:error, :already_reversed}` otherwise). With an
-  idempotency_key a retried correction returns the posted one.
-  """
-  defdelegate correct(scope, id, params), to: Correction
-
-  @doc """
   Reconciles an account with its real balance: posts an `adjustment` for the
   difference between `balance` (natural sign, decimal string) and the
   recorded balance at the end of `occurred_on` (default today in the
@@ -78,22 +55,22 @@ defmodule Networth.Ledger do
   defdelegate adjust_balance(scope, account_id, params), to: Adjustment
 
   @doc """
-  Edits a posted transaction. Only the description can change, and the
-  database records every change in the activity log. Amounts, accounts,
-  categories and dates are changed by `correct/3`.
+  Edits a transaction. `version` is required; a concurrent edit returns
+  `{:error, :stale}`. Without `type` only description, occurred_on and
+  tag_ids change; with `type` the money is replaced as well, its fields given
+  as for `post/2`. Archived accounts and categories already in the operation
+  may stay. Opening balances and reconciliations keep their money.
   """
   defdelegate update(scope, id, params), to: Editing
 
-  @doc "Replaces the tags of a transaction. Tags are not part of the ledger."
-  defdelegate set_tags(scope, id, params), to: Editing
+  @doc "Deletes a transaction (`version` required); the activity event keeps a snapshot."
+  defdelegate delete(scope, id, params), to: Editing
 
   @doc "A transaction with its entries, tag ids and exchange details."
   defdelegate get(scope, id), to: History
 
   @doc """
-  Lists transactions, newest first (by occurred_on, then id). Reversed
-  transactions and their reversals (deleted or corrected operations) are
-  hidden unless `include_reversed` is true. Filters: account_id,
+  Lists transactions, newest first (by occurred_on, then id). Filters: account_id,
   category_id (any line in it or its subcategories), tag_id, type, from, to.
   Paginated by `limit` and `cursor`: pass the returned `next_cursor` to get
   the next page; it is nil on the last page.

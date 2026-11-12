@@ -5,9 +5,8 @@ defmodule Networth.Ledger.History do
   alias Networth.Ledger.{Entry, Exchange, Posting, Transaction}
 
   @select """
-  SELECT t.id, t.workspace_id, t.type, t.occurred_on, t.description, t.reverses_id, t.replaces_id,
-    (SELECT r.id FROM transactions r WHERE r.reverses_id = t.id) AS reversed_by_id,
-    t.idempotency_key, t.created_by, t.inserted_at
+  SELECT t.id, t.workspace_id, t.type, t.occurred_on, t.description, t.version,
+    t.idempotency_key, t.created_by, t.inserted_at, t.updated_at
   FROM transactions t
   """
 
@@ -25,8 +24,6 @@ defmodule Networth.Ledger.History do
     end
   end
 
-  @not_reversed "t.type <> 'reversal' AND NOT EXISTS (SELECT 1 FROM transactions r WHERE r.reverses_id = t.id)"
-
   def list(%Scope{} = scope, params \\ %{}) do
     with {:ok, f} <-
            Params.all(
@@ -37,18 +34,15 @@ defmodule Networth.Ledger.History do
                Params.one_of(
                  params,
                  "type",
-                 Posting.postable_types() ++ ~w(opening_balance adjustment reversal)
+                 Posting.postable_types() ++ ~w(opening_balance adjustment)
                ),
              from: Params.date(params, "from", nil),
              to: Params.date(params, "to", nil),
              limit: Params.integer(params, "limit", 50, 1, 200),
              cursor: decode_cursor(params["cursor"])
            ) do
-      include_reversed = params["include_reversed"] in [true, "true"]
-
       {conditions, args} =
-        {["t.workspace_id = $1" | if(include_reversed, do: [], else: [@not_reversed])],
-         [scope.workspace_id]}
+        {["t.workspace_id = $1"], [scope.workspace_id]}
         |> DB.where(
           f.account_id,
           &"EXISTS (SELECT 1 FROM ledger_entries e WHERE e.transaction_id = t.id AND e.account_id = #{&1})"
@@ -140,23 +134,56 @@ defmodule Networth.Ledger.History do
   @system_account_types ~w(income expense opening_balance exchange adjustment)
 
   @doc """
-  What the activity log keeps about an operation: amounts on the user's
-  accounts, not the system counterparts.
+  What the activity log keeps about an operation: everything needed to show
+  it and to restore it after deletion. Amounts are decimal strings with their
+  currency; `lines` are the categorized income/expense lines.
   """
   def summary(transaction) do
+    {user, lines} =
+      Enum.split_with(transaction.entries, &(&1.account_type not in @system_account_types))
+
     %{
       "type" => transaction.type,
       "occurred_on" => Date.to_iso8601(transaction.occurred_on),
       "description" => transaction.description,
+      "tag_ids" => transaction.tag_ids,
       "amounts" =>
-        for e <- transaction.entries, e.account_type not in @system_account_types do
+        for e <- user do
           %{
             "account_id" => e.account_id,
             "account_name" => e.account_name,
             "currency" => e.currency,
             "amount" => Money.format(e.amount, e.currency)
           }
+        end,
+      "lines" =>
+        for e <- lines, e.account_type in ~w(income expense) do
+          %{
+            "category_id" => e.category_id,
+            "currency" => e.currency,
+            "amount" => Money.format(e.amount, e.currency)
+          }
         end
     }
+  end
+
+  @doc "The full operation for a deletion event: its summary plus every entry."
+  def snapshot(transaction) do
+    transaction
+    |> summary()
+    |> Map.put(
+      "entries",
+      for e <- transaction.entries do
+        %{
+          "account_id" => e.account_id,
+          "account_type" => e.account_type,
+          "currency" => e.currency,
+          "amount" => Money.format(e.amount, e.currency),
+          "category_id" => e.category_id
+        }
+      end
+    )
+    |> Map.put("created_by", transaction.created_by)
+    |> Map.put("inserted_at", DateTime.to_iso8601(transaction.inserted_at))
   end
 end

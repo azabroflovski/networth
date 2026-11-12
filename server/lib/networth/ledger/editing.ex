@@ -1,76 +1,220 @@
 defmodule Networth.Ledger.Editing do
   @moduledoc """
-  Changes to a posted transaction that do not touch money: its description
-  (recorded by the database in the activity log) and its tags.
+  Editing and deleting a posted transaction.
+
+  Every change names the version it applies to and writes an activity event
+  in the same database transaction; the database rejects a change of a
+  transaction without one (`require_transaction_event`).
   """
 
   alias Networth.{Activity, DB, Params, Scope, Tags}
   alias Networth.Ledger.{History, Posting}
 
-  @ledger_fields ~w(type account_id from_account_id to_account_id amount from_amount to_amount
-                    lines category_id occurred_on)
+  @money_fields ~w(account_id from_account_id to_account_id amount from_amount to_amount lines
+                   category_id fee fee_category_id)
+  @max_version 2_147_483_647
 
+  @doc """
+  Without `type` only description, occurred_on and tag_ids change. With `type`
+  the money is replaced as a whole, its fields given as for `post/2`.
+  Description, occurred_on and tag_ids not given keep their current values.
+  """
   def update(%Scope{} = scope, id, params) do
-    with {:ok, transaction} <- History.get(scope, id),
-         :ok <- reject_ledger_fields(params),
-         {:ok, description} <- new_description(params) do
-      if description == transaction.description do
-        {:ok, transaction}
-      else
-        DB.transaction(fn ->
-          # The transactions_guard trigger records the edit with this author.
-          DB.query!("SELECT set_config('networth.user_id', $1, true)", [scope.user_id])
+    with {:ok, current} <- History.get(scope, id),
+         {:ok, version} <- version(params),
+         {:ok, attrs} <- attrs(scope, current, params),
+         {:ok, money} <- money(scope, current, params) do
+      DB.transaction(fn ->
+        lock(scope, current.id, version)
+        changed = apply_changes(scope, current, attrs, money)
 
-          DB.query!(
-            "UPDATE transactions SET description = $3 WHERE id = $1 AND workspace_id = $2",
-            [
-              transaction.id,
-              scope.workspace_id,
-              description
-            ]
+        if changed do
+          {:ok, updated} = History.get(scope, current.id)
+          before = History.summary(current)
+          after_ = History.summary(updated)
+
+          Activity.record(scope, "transaction.updated", "transaction", current.id,
+            changes: Activity.diff(before, after_, Map.keys(after_)),
+            data: after_
           )
 
-          {:ok, transaction} = History.get(scope, transaction.id)
-          transaction
-        end)
+          updated
+        else
+          current
+        end
+      end)
+    end
+  end
+
+  @doc "Deletes a transaction; the event keeps a snapshot to restore it from."
+  def delete(%Scope{} = scope, id, params) do
+    with {:ok, current} <- History.get(scope, id),
+         {:ok, version} <- version(params) do
+      DB.transaction(fn ->
+        lock(scope, current.id, version)
+
+        Activity.record(scope, "transaction.deleted", "transaction", current.id,
+          data: History.snapshot(current)
+        )
+
+        for table <- ~w(transaction_tags exchanges ledger_entries) do
+          DB.query!("DELETE FROM #{table} WHERE transaction_id = $1", [current.id])
+        end
+
+        DB.query!("DELETE FROM transactions WHERE id = $1", [current.id])
+        :ok
+      end)
+      |> case do
+        {:ok, :ok} -> :ok
+        error -> error
       end
     end
   end
 
-  defp reject_ledger_fields(params) do
-    case Enum.find(@ledger_fields, &Map.has_key?(params, &1)) do
-      nil ->
-        :ok
+  defp version(params) do
+    if Map.has_key?(params, "version"),
+      do: Params.integer(params, "version", nil, 1, @max_version),
+      else: Params.invalid("version", :required)
+  end
 
-      field ->
-        Params.invalid(field, :immutable)
+  # A concurrent edit bumped the version: the client must reload.
+  defp lock(scope, id, version) do
+    row =
+      DB.one(
+        "SELECT version FROM transactions WHERE id = $1 AND workspace_id = $2 FOR UPDATE",
+        [id, scope.workspace_id]
+      )
+
+    cond do
+      is_nil(row) -> DB.rollback(:not_found)
+      row.version != version -> DB.rollback(:stale)
+      true -> :ok
+    end
+  end
+
+  defp attrs(scope, current, params) do
+    with {:ok, attrs} <-
+           Params.all(
+             occurred_on: Params.date(params, "occurred_on", current.occurred_on),
+             description: description(params, current),
+             tag_ids: tag_ids(params, current)
+           ),
+         :ok <- Tags.validate_ids(scope, attrs.tag_ids) do
+      {:ok, attrs}
     end
   end
 
   # An explicit null or blank string clears the description.
-  defp new_description(params) do
+  defp description(params, current) do
     if Map.has_key?(params, "description"),
       do: Params.string(params, "description", max: 500),
-      else: Params.invalid("description", :required)
+      else: {:ok, current.description}
   end
 
-  def set_tags(%Scope{} = scope, id, params) do
-    with {:ok, transaction} <- History.get(scope, id),
-         {:ok, tag_ids} <- Params.ids(params, "tag_ids"),
-         :ok <- Tags.validate_ids(scope, tag_ids) do
-      DB.transaction(fn ->
-        DB.query!("DELETE FROM transaction_tags WHERE transaction_id = $1", [transaction.id])
-        Posting.insert_tags(scope, transaction.id, tag_ids)
-        {:ok, updated} = History.get(scope, transaction.id)
+  defp tag_ids(params, current) do
+    if Map.has_key?(params, "tag_ids"),
+      do: Params.ids(params, "tag_ids"),
+      else: {:ok, current.tag_ids}
+  end
 
-        if updated.tag_ids != transaction.tag_ids do
-          Activity.record(scope, "transaction.tags_changed", "transaction", transaction.id,
-            changes: Activity.diff(transaction, updated, [:tag_ids])
-          )
+  # nil keeps the current entries; otherwise the new entries and exchange.
+  defp money(scope, current, params) do
+    cond do
+      Map.has_key?(params, "type") ->
+        with {:ok, type} <-
+               Params.one_of(params, "type", Posting.postable_types(), required: true),
+             :ok <- editable_type(current) do
+          keep =
+            MapSet.new(
+              Enum.map(current.entries, & &1.account_id) ++
+                Enum.flat_map(current.entries, &List.wrap(&1.category_id))
+            )
+
+          with {:ok, built} <- Posting.build(type, scope, params, keep) do
+            {:ok, Map.put(built, :type, type)}
+          end
         end
 
-        updated
-      end)
+      field = Enum.find(@money_fields, &Map.has_key?(params, &1)) ->
+        Params.invalid(field, :requires_type)
+
+      true ->
+        {:ok, nil}
     end
   end
+
+  # Opening balances and reconciliations keep their money; a new
+  # reconciliation corrects a balance.
+  defp editable_type(current) do
+    if current.type in Posting.postable_types(),
+      do: :ok,
+      else: Params.invalid("type", :immutable)
+  end
+
+  # Writes what differs; returns whether anything did.
+  defp apply_changes(scope, current, attrs, money) do
+    money_changed = money != nil and money_changed?(current, money)
+
+    fields_changed =
+      attrs.occurred_on != current.occurred_on or attrs.description != current.description or
+        (money_changed and money.type != current.type)
+
+    tags_changed = Enum.sort(attrs.tag_ids) != Enum.sort(current.tag_ids)
+
+    if money_changed do
+      DB.query!("DELETE FROM exchanges WHERE transaction_id = $1", [current.id])
+      DB.query!("DELETE FROM ledger_entries WHERE transaction_id = $1", [current.id])
+      Posting.insert_money(scope, current.id, money)
+    end
+
+    if tags_changed do
+      DB.query!("DELETE FROM transaction_tags WHERE transaction_id = $1", [current.id])
+      Posting.insert_tags(scope, current.id, attrs.tag_ids)
+    end
+
+    changed = money_changed or fields_changed or tags_changed
+
+    if changed do
+      DB.query!(
+        """
+        UPDATE transactions
+        SET type = $2, occurred_on = $3, description = $4, version = version + 1,
+          updated_at = now()
+        WHERE id = $1
+        """,
+        [
+          current.id,
+          if(money_changed, do: money.type, else: current.type),
+          attrs.occurred_on,
+          attrs.description
+        ]
+      )
+    end
+
+    changed
+  end
+
+  defp money_changed?(current, money) do
+    old =
+      current.entries
+      |> Enum.map(&{&1.account_id, &1.amount, &1.category_id})
+      |> Enum.sort()
+
+    new =
+      money.entries
+      |> Enum.map(&{&1.account_id, &1.amount, &1.category_id})
+      |> Enum.sort()
+
+    money.type != current.type or old != new or
+      exchange_changed?(current.exchange, money[:exchange])
+  end
+
+  defp exchange_changed?(nil, nil), do: false
+
+  defp exchange_changed?(%{} = old, %{} = new) do
+    {old.from_account_id, old.from_amount, old.to_account_id, old.to_amount, old.fee_amount} !=
+      {new.from.id, new.from_amount, new.to.id, new.to_amount, new.fee_amount}
+  end
+
+  defp exchange_changed?(_, _), do: true
 end

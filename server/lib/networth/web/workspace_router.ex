@@ -156,23 +156,11 @@ defmodule Networth.Web.WorkspaceRouter do
     send_result(conn, result, :transaction, &Serializer.transaction/1)
   end
 
-  post "/transactions/:id/correct" do
-    result = Ledger.correct(scope(conn), id, conn.body_params)
-    send_result(conn, result, :transaction, &Serializer.transaction/1, 201)
-  end
-
+  # The version may come in the body or, for clients that send no body with
+  # DELETE, in the query string.
   delete "/transactions/:id" do
-    send_empty(conn, Ledger.reverse(scope(conn), id))
-  end
-
-  post "/transactions/:id/reverse" do
-    result = Ledger.reverse(scope(conn), id, conn.body_params)
-    send_result(conn, result, :transaction, &Serializer.transaction/1, 201)
-  end
-
-  put "/transactions/:id/tags" do
-    result = Ledger.set_tags(scope(conn), id, conn.body_params)
-    send_result(conn, result, :transaction, &Serializer.transaction/1)
+    params = Map.merge(conn.query_params, conn.body_params)
+    send_empty(conn, Ledger.delete(scope(conn), id, params))
   end
 
   # Categories and tags

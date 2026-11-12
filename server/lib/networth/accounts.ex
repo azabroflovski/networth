@@ -191,7 +191,7 @@ defmodule Networth.Accounts do
   Loads a user account for posting and locks it against concurrent archiving.
   Must run inside a transaction.
   """
-  def fetch_for_posting(%Scope{} = scope, field, id) do
+  def fetch_for_posting(%Scope{} = scope, field, id, allow_archived \\ false) do
     account =
       DB.one(
         """
@@ -205,7 +205,7 @@ defmodule Networth.Accounts do
 
     cond do
       is_nil(account) -> Params.invalid(field, :not_found)
-      account.archived_at -> Params.invalid(field, :archived)
+      account.archived_at && not allow_archived -> Params.invalid(field, :archived)
       true -> {:ok, account}
     end
   end

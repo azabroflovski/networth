@@ -153,7 +153,7 @@ defmodule Networth.Ledger.PostingTest do
 
       assert ledger_totals(scope) == [%{currency: "USD", total: 0}, %{currency: "UZS", total: 0}]
 
-      {:ok, _} = Ledger.reverse(scope, tx.id)
+      :ok = Ledger.delete(scope, tx.id, %{"version" => tx.version})
       assert balance(scope, usd.id) == 50_000
     end
 
@@ -316,8 +316,7 @@ defmodule Networth.Ledger.PostingTest do
       assert balance(scope, card.id) == 15_000
     end
 
-    test "reversal negates every line with its category, so per-category totals net to zero",
-         %{scope: scope, cash: cash} do
+    test "editing a split replaces every line", %{scope: scope, cash: cash} do
       food = category_id(scope, "Food")
       transport = category_id(scope, "Transport")
 
@@ -331,7 +330,13 @@ defmodule Networth.Ledger.PostingTest do
           ]
         })
 
-      {:ok, _} = Ledger.reverse(scope, tx.id)
+      {:ok, _} =
+        Ledger.update(scope, tx.id, %{
+          "version" => tx.version,
+          "type" => "expense",
+          "account_id" => cash.id,
+          "lines" => [%{"amount" => "7", "category_id" => food}]
+        })
 
       totals =
         DB.all(
@@ -339,8 +344,8 @@ defmodule Networth.Ledger.PostingTest do
           [scope.workspace_id]
         )
 
-      assert Enum.sort(Enum.map(totals, &{&1.category_id, &1.total})) ==
-               Enum.sort([{food, 0}, {transport, 0}])
+      assert Enum.map(totals, &{&1.category_id, &1.total}) == [{food, 700}]
+      assert Enum.all?(ledger_totals(scope), &(&1.total == 0))
     end
 
     test "reports errors of every line at once", %{scope: scope, cash: cash} do
@@ -608,16 +613,68 @@ defmodule Networth.Ledger.PostingTest do
       %{tx: post!(scope, %{"type" => "expense", "account_id" => cash.id, "amount" => "1"})}
     end
 
-    test "posted transactions and entries cannot be updated or deleted", %{tx: tx} do
-      for sql <- [
-            "UPDATE ledger_entries SET amount = amount * 2 WHERE transaction_id = $1",
-            "DELETE FROM ledger_entries WHERE transaction_id = $1",
-            "UPDATE transactions SET occurred_on = '2000-01-01' WHERE id = $1",
-            "DELETE FROM transactions WHERE id = $1"
-          ] do
-        assert {:error, %Postgrex.Error{postgres: %{message: message}}} = DB.query(sql, [tx.id])
-        assert message =~ "append-only"
+    test "entries are replaced, never updated", %{tx: tx} do
+      assert {:error, %Postgrex.Error{postgres: %{message: message}}} =
+               DB.query(
+                 "UPDATE ledger_entries SET amount = amount * 2 WHERE transaction_id = $1",
+                 [
+                   tx.id
+                 ]
+               )
+
+      assert message =~ "replaced, not updated"
+    end
+
+    test "a change of a transaction without an activity event is rejected at commit",
+         %{scope: scope, cash: cash, tx: tx} do
+      expense = Accounts.system_account(scope.workspace_id, "expense", "UZS")
+
+      changes = [
+        fn ->
+          DB.query!("UPDATE transactions SET occurred_on = '2000-01-01' WHERE id = $1", [tx.id])
+        end,
+        fn ->
+          for table <- ~w(ledger_entries transactions) do
+            column = if table == "transactions", do: "id", else: "transaction_id"
+            DB.query!("DELETE FROM #{table} WHERE #{column} = $1", [tx.id])
+          end
+        end,
+        # Balanced entries added to an old transaction.
+        fn ->
+          DB.query!(
+            "INSERT INTO ledger_entries (workspace_id, transaction_id, account_id, currency, account_kind, amount) VALUES ($1, $2, $3, 'UZS', 'expense', 1), ($1, $2, $4, 'UZS', 'asset', -1)",
+            [scope.workspace_id, tx.id, expense.id, cash.id]
+          )
+        end
+      ]
+
+      for change <- changes do
+        assert_raise Postgrex.Error, ~r/has no activity event/, fn -> DB.transaction(change) end
       end
+
+      assert {:ok, %{occurred_on: occurred_on, entries: [_, _]}} = Ledger.get(scope, tx.id)
+      assert occurred_on == tx.occurred_on
+    end
+
+    test "with an event in the same transaction the change goes through", %{scope: scope, tx: tx} do
+      {:ok, _} =
+        DB.transaction(fn ->
+          Networth.Activity.record(scope, "transaction.updated", "transaction", tx.id)
+          DB.query!("UPDATE transactions SET occurred_on = '2000-01-01' WHERE id = $1", [tx.id])
+        end)
+
+      assert {:ok, %{occurred_on: ~D[2000-01-01]}} = Ledger.get(scope, tx.id)
+    end
+
+    test "the identity of a transaction never changes", %{scope: scope, tx: tx} do
+      %{user_id: other} = register!().scope
+
+      assert {:error, %Postgrex.Error{postgres: %{message: message}}} =
+               DB.query("UPDATE transactions SET created_by = $2 WHERE id = $1", [tx.id, other])
+
+      assert message =~ "identity of a transaction cannot change"
+      assert {:ok, %{created_by: created_by}} = Ledger.get(scope, tx.id)
+      assert created_by == scope.user_id
     end
 
     test "unbalanced entries are rejected at commit", %{scope: scope, cash: cash} do

@@ -50,10 +50,12 @@ defmodule Networth.WorkspaceDeletionTest do
       "fee" => "1"
     })
 
-    {:ok, _} = Ledger.update(scope, expense.id, %{"description" => "Lunch"})
+    {:ok, expense} =
+      Ledger.update(scope, expense.id, %{"version" => expense.version, "description" => "Lunch"})
 
     {:ok, _} =
-      Ledger.correct(scope, expense.id, %{
+      Ledger.update(scope, expense.id, %{
+        "version" => expense.version,
         "type" => "expense",
         "account_id" => uzs.id,
         "amount" => "12"
@@ -149,11 +151,15 @@ defmodule Networth.WorkspaceDeletionTest do
     assert [%{name: "Family"}] = Workspaces.list_for_user(ctx.owner.user.id)
   end
 
-  test "ledger rows still cannot be deleted outside a purge of their workspace", ctx do
-    assert {:error, %Postgrex.Error{postgres: %{message: message}}} =
-             DB.query("DELETE FROM ledger_entries WHERE workspace_id = $1", [ctx.family.id])
+  @tag capture_log: true
+  test "outside a purge, ledger rows go only with an event and the log stays", ctx do
+    delete_all = fn ->
+      for table <- ~w(transaction_tags exchanges ledger_entries transactions) do
+        DB.query!("DELETE FROM #{table} WHERE workspace_id = $1", [ctx.family.id])
+      end
+    end
 
-    assert message =~ "append-only"
+    assert_raise Postgrex.Error, ~r/has no activity event/, fn -> DB.transaction(delete_all) end
 
     # The purge setting only unlocks the workspace it names.
     result =
@@ -162,7 +168,7 @@ defmodule Networth.WorkspaceDeletionTest do
           ctx.stranger.workspace.id
         ])
 
-        DB.rollback(DB.query("DELETE FROM transactions WHERE workspace_id = $1", [ctx.family.id]))
+        DB.rollback(DB.query("DELETE FROM activity_log WHERE workspace_id = $1", [ctx.family.id]))
       end)
 
     assert {:error, {:error, %Postgrex.Error{postgres: %{message: message}}}} = result

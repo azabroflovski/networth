@@ -37,12 +37,11 @@ defmodule Networth.Web.Serializer do
       :occurred_on,
       :description,
       :tag_ids,
-      :reverses_id,
-      :reversed_by_id,
-      :replaces_id,
+      :version,
       :idempotency_key,
       :created_by,
-      :inserted_at
+      :inserted_at,
+      :updated_at
     ])
     |> Map.put(:entries, Enum.map(t.entries, &entry/1))
     |> Map.put(:exchange, t.exchange && exchange(t.exchange))

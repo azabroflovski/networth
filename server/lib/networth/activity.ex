@@ -3,9 +3,9 @@ defmodule Networth.Activity do
   Workspace activity log: who did what to which object.
 
   Domain functions call `record/5` inside the database transaction of the
-  change, so an event exists exactly when the change committed. Edits of a
-  transaction description are recorded by the database itself
-  (`transactions_guard`), so they cannot happen without a trace.
+  change, so an event exists exactly when the change committed. For
+  transactions the database enforces it: an edit or deletion without an event
+  in the same database transaction is rejected (`require_transaction_event`).
 
   An event is `actor · action (resource.verb) · subject · changes · data`:
   `changes` holds `%{field => [old, new]}` for updates, `data` a snapshot

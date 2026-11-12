@@ -12,7 +12,7 @@ defmodule Networth.Ledger.Posting do
   @max_lines 50
   @max_minor 9_223_372_036_854_775_807
 
-  @doc "Operation types a client can post (and correct)."
+  @doc "Operation types a client can post and edit."
   def postable_types, do: @postable_types
 
   def post(%Scope{} = scope, params) do
@@ -98,9 +98,16 @@ defmodule Networth.Ledger.Posting do
     end
   end
 
-  defp build(type, scope, params) when type in ["expense", "income"] do
-    with {:ok, account} <- account(scope, params, "account_id"),
-         {:ok, lines} <- lines(scope, params, type, account.currency) do
+  @doc """
+  Validates params of `type` and builds its entries (and exchange details).
+  Archived accounts and categories are rejected unless their id is in `keep`:
+  an edit may keep what the operation already references.
+  """
+  def build(type, scope, params, keep \\ MapSet.new())
+
+  def build(type, scope, params, keep) when type in ["expense", "income"] do
+    with {:ok, account} <- account(scope, params, "account_id", keep),
+         {:ok, lines} <- lines(scope, params, type, account.currency, keep) do
       other = Accounts.system_account(scope.workspace_id, type, account.currency)
       total = lines |> Enum.map(& &1.amount) |> Enum.sum()
 
@@ -117,8 +124,8 @@ defmodule Networth.Ledger.Posting do
     end
   end
 
-  defp build("transfer", scope, params) do
-    with {:ok, %{from: from, to: to}} <- accounts(scope, params),
+  def build("transfer", scope, params, keep) do
+    with {:ok, %{from: from, to: to}} <- accounts(scope, params, keep),
          :ok <- distinct_accounts(from, to),
          :ok <- same_currency(from, to),
          {:ok, amount} <-
@@ -127,8 +134,8 @@ defmodule Networth.Ledger.Posting do
     end
   end
 
-  defp build("exchange", scope, params) do
-    with {:ok, %{from: from, to: to}} <- accounts(scope, params),
+  def build("exchange", scope, params, keep) do
+    with {:ok, %{from: from, to: to}} <- accounts(scope, params, keep),
          :ok <-
            if(from.currency == to.currency,
              do: Params.invalid("to_account_id", :same_currency),
@@ -140,7 +147,7 @@ defmodule Networth.Ledger.Posting do
                Params.amount(params, "from_amount", from.currency, required: true, positive: true),
              to_amount:
                Params.amount(params, "to_amount", to.currency, required: true, positive: true),
-             fee: exchange_fee(scope, params, from.currency)
+             fee: exchange_fee(scope, params, from.currency, keep)
            ) do
       from_exchange = Accounts.system_account(scope.workspace_id, "exchange", from.currency)
       to_exchange = Accounts.system_account(scope.workspace_id, "exchange", to.currency)
@@ -184,7 +191,7 @@ defmodule Networth.Ledger.Posting do
 
   # The fee is taken from the source account in its currency, on top of
   # from_amount, and booked as an expense line (optionally categorized).
-  defp exchange_fee(scope, params, currency) do
+  defp exchange_fee(scope, params, currency, keep) do
     with {:ok, amount} <- Params.amount(params, "fee", currency) do
       cond do
         amount in [nil, 0] and Map.get(params, "fee_category_id") != nil ->
@@ -197,7 +204,7 @@ defmodule Networth.Ledger.Posting do
           Params.invalid("fee", :negative)
 
         true ->
-          case category(scope, %{"category_id" => params["fee_category_id"]}, "expense") do
+          case category(scope, %{"category_id" => params["fee_category_id"]}, "expense", keep) do
             {:ok, category_id} ->
               {:ok, %{amount: amount, category_id: category_id}}
 
@@ -221,10 +228,10 @@ defmodule Networth.Ledger.Posting do
 
   # A plain expense/income is a single line built from the top-level
   # amount and category_id; a split passes "lines" instead.
-  defp lines(scope, params, kind, currency) do
+  defp lines(scope, params, kind, currency, keep) do
     case Map.fetch(params, "lines") do
       :error ->
-        with {:ok, line} <- line(scope, params, kind, currency, ""), do: {:ok, [line]}
+        with {:ok, line} <- line(scope, params, kind, currency, "", keep), do: {:ok, [line]}
 
       {:ok, lines} when is_list(lines) and lines != [] and length(lines) <= @max_lines ->
         cond do
@@ -239,7 +246,7 @@ defmodule Networth.Ledger.Posting do
               lines
               |> Enum.with_index()
               |> Enum.map(fn {line, i} ->
-                {i, line(scope, line, kind, currency, "lines.#{i}.")}
+                {i, line(scope, line, kind, currency, "lines.#{i}.", keep)}
               end)
 
             with {:ok, by_index} <- Params.all(checks) do
@@ -252,10 +259,10 @@ defmodule Networth.Ledger.Posting do
     end
   end
 
-  defp line(scope, params, kind, currency, prefix) do
+  defp line(scope, params, kind, currency, prefix, keep) do
     Params.all(
       amount: Params.amount(params, "amount", currency, required: true, positive: true),
-      category_id: category(scope, params, kind)
+      category_id: category(scope, params, kind, keep)
     )
     |> prefix_error(prefix)
   end
@@ -272,16 +279,16 @@ defmodule Networth.Ledger.Posting do
 
   defp prefix_error(result, _prefix), do: result
 
-  defp accounts(scope, params) do
+  defp accounts(scope, params, keep) do
     Params.all(
-      from: account(scope, params, "from_account_id"),
-      to: account(scope, params, "to_account_id")
+      from: account(scope, params, "from_account_id", keep),
+      to: account(scope, params, "to_account_id", keep)
     )
   end
 
-  defp account(scope, params, field) do
+  defp account(scope, params, field, keep) do
     with {:ok, id} <- Params.id(params, field, required: true) do
-      Accounts.fetch_for_posting(scope, field, id)
+      Accounts.fetch_for_posting(scope, field, id, MapSet.member?(keep, id))
     end
   end
 
@@ -297,13 +304,19 @@ defmodule Networth.Ledger.Posting do
       else: Params.invalid("to_account_id", :currency_mismatch)
   end
 
-  defp category(scope, params, kind) do
+  defp category(scope, params, kind, keep) do
     with {:ok, id} when not is_nil(id) <- Params.id(params, "category_id") do
       case Categories.get(scope, id) do
-        {:ok, %{kind: ^kind, archived_at: nil}} -> {:ok, id}
-        {:ok, %{kind: ^kind}} -> Params.invalid("category_id", :archived)
-        {:ok, _} -> Params.invalid("category_id", :wrong_kind, %{expected: kind})
-        {:error, :not_found} -> Params.invalid("category_id", :not_found)
+        {:ok, %{kind: ^kind, archived_at: archived}} ->
+          if is_nil(archived) or MapSet.member?(keep, id),
+            do: {:ok, id},
+            else: Params.invalid("category_id", :archived)
+
+        {:ok, _} ->
+          Params.invalid("category_id", :wrong_kind, %{expected: kind})
+
+        {:error, :not_found} ->
+          Params.invalid("category_id", :not_found)
       end
     end
   end
@@ -331,9 +344,9 @@ defmodule Networth.Ledger.Posting do
       DB.query(
         """
         INSERT INTO transactions
-          (id, workspace_id, type, occurred_on, description, reverses_id, replaces_id,
-           idempotency_key, idempotency_hash, created_by)
-        VALUES (coalesce($1, uuidv7()), $2, $3, $4, $5, $6, $7, $8, $9, $10)
+          (id, workspace_id, type, occurred_on, description, idempotency_key, idempotency_hash,
+           created_by)
+        VALUES (coalesce($1, uuidv7()), $2, $3, $4, $5, $6, $7, $8)
         ON CONFLICT (workspace_id, idempotency_key) DO NOTHING
         RETURNING id
         """,
@@ -343,8 +356,6 @@ defmodule Networth.Ledger.Posting do
           attrs.type,
           attrs.occurred_on,
           attrs[:description],
-          attrs[:reverses_id],
-          attrs[:replaces_id],
           attrs[:idempotency_key],
           attrs[:idempotency_hash],
           scope.user_id
@@ -366,6 +377,15 @@ defmodule Networth.Ledger.Posting do
           end
       end
 
+    insert_money(scope, id, attrs)
+    insert_tags(scope, id, attrs[:tag_ids] || [])
+
+    {:ok, transaction} = History.get(scope, id)
+    transaction
+  end
+
+  @doc "Writes the entries and exchange details of transaction `id`."
+  def insert_money(scope, id, attrs) do
     entries = attrs.entries
 
     DB.query!(
@@ -410,10 +430,7 @@ defmodule Networth.Ledger.Posting do
       )
     end
 
-    insert_tags(scope, id, attrs[:tag_ids] || [])
-
-    {:ok, transaction} = History.get(scope, id)
-    transaction
+    :ok
   end
 
   def insert_tags(_scope, _id, []), do: :ok

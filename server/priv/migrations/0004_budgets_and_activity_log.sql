@@ -22,6 +22,7 @@ CREATE TABLE budgets (
 --   action       resource.verb, e.g. account.updated, transaction.posted
 --   changes      {field: [old, new]} for updates
 --   data         snapshot for rendering the event without loading the subject
+--   xact_id      the database transaction that wrote the event
 CREATE TABLE activity_log (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   workspace_id uuid NOT NULL REFERENCES workspaces,
@@ -31,6 +32,7 @@ CREATE TABLE activity_log (
   subject_id uuid,
   changes jsonb NOT NULL DEFAULT '{}',
   data jsonb NOT NULL DEFAULT '{}',
+  xact_id xid8 NOT NULL DEFAULT pg_current_xact_id(),
   inserted_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -39,3 +41,50 @@ CREATE INDEX activity_log_subject_id_index ON activity_log (subject_id) WHERE su
 
 CREATE TRIGGER activity_log_append_only BEFORE UPDATE OR DELETE ON activity_log
   FOR EACH ROW EXECUTE FUNCTION forbid_change();
+
+-- Checked at commit: editing or deleting a transaction, its entries or its
+-- exchange details requires an activity event about that transaction in the
+-- same database transaction, so the journal cannot be bypassed by code or SQL.
+-- Entries inserted with a new transaction are covered by posting itself.
+CREATE FUNCTION require_transaction_event() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  tx_id uuid;
+  ws_id uuid;
+BEGIN
+  IF TG_TABLE_NAME = 'transactions' THEN
+    tx_id := OLD.id;
+    ws_id := OLD.workspace_id;
+  ELSIF TG_OP = 'DELETE' THEN
+    tx_id := OLD.transaction_id;
+    ws_id := OLD.workspace_id;
+  ELSE
+    tx_id := NEW.transaction_id;
+    ws_id := NEW.workspace_id;
+  END IF;
+
+  IF ws_id::text = current_setting('networth.purge_workspace', true) THEN
+    RETURN NULL;
+  END IF;
+
+  IF TG_OP = 'INSERT' AND EXISTS (
+    SELECT 1 FROM transactions WHERE id = tx_id AND created_xact = pg_current_xact_id()
+  ) THEN
+    RETURN NULL;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM activity_log WHERE subject_id = tx_id AND xact_id = pg_current_xact_id()
+  ) THEN
+    RAISE EXCEPTION 'change of transaction % has no activity event', tx_id
+      USING ERRCODE = 'check_violation', CONSTRAINT = 'transaction_logged';
+  END IF;
+
+  RETURN NULL;
+END $$;
+
+CREATE CONSTRAINT TRIGGER transactions_logged AFTER UPDATE OR DELETE ON transactions
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION require_transaction_event();
+CREATE CONSTRAINT TRIGGER ledger_entries_logged AFTER INSERT OR DELETE ON ledger_entries
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION require_transaction_event();
+CREATE CONSTRAINT TRIGGER exchanges_logged AFTER INSERT OR DELETE ON exchanges
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION require_transaction_event();

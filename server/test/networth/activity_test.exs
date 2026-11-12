@@ -39,13 +39,23 @@ defmodule Networth.ActivityTest do
     {:ok, _} = Tags.update(s, tag.id, %{"color" => "#00aa00"})
 
     tx = post!(s, %{"type" => "expense", "account_id" => cash.id, "amount" => "100"})
-    {:ok, _} = Ledger.update(s, tx.id, %{"description" => "Groceries"})
-    {:ok, _} = Ledger.set_tags(s, tx.id, %{"tag_ids" => [tag.id]})
 
-    {:ok, fixed} =
-      Ledger.correct(s, tx.id, %{"type" => "expense", "account_id" => cash.id, "amount" => "80"})
+    {:ok, tx} =
+      Ledger.update(s, tx.id, %{
+        "version" => tx.version,
+        "description" => "Groceries",
+        "tag_ids" => [tag.id]
+      })
 
-    {:ok, _} = Ledger.reverse(s, fixed.id)
+    {:ok, tx} =
+      Ledger.update(s, tx.id, %{
+        "version" => tx.version,
+        "type" => "expense",
+        "account_id" => cash.id,
+        "amount" => "80"
+      })
+
+    :ok = Ledger.delete(s, tx.id, %{"version" => tx.version})
     {:ok, _} = Ledger.adjust_balance(s, cash.id, %{"balance" => "950"})
     :ok = Tags.delete(s, tag.id)
 
@@ -66,8 +76,8 @@ defmodule Networth.ActivityTest do
              workspace.created workspace.updated invitation.created invitation.created
              invitation.revoked member.joined member.role_changed account.created account.updated
              category.created category.updated tag.created tag.updated transaction.posted
-             transaction.description_changed transaction.tags_changed transaction.corrected
-             transaction.reversed account.balance_adjusted tag.deleted budget.set
+             transaction.updated transaction.updated transaction.deleted
+             account.balance_adjusted tag.deleted budget.set
              workspace.deletion_scheduled workspace.deletion_cancelled member.left
            )
   end
@@ -101,10 +111,15 @@ defmodule Networth.ActivityTest do
       })
 
     {:ok, _} =
-      Ledger.correct(s, tx.id, %{"type" => "expense", "account_id" => cash.id, "amount" => "90"})
+      Ledger.update(s, tx.id, %{
+        "version" => tx.version,
+        "type" => "expense",
+        "account_id" => cash.id,
+        "amount" => "90"
+      })
 
     assert %{
-             action: "transaction.corrected",
+             action: "transaction.updated",
              data: data,
              changes: %{"amounts" => [before, after_]}
            } = last(s)

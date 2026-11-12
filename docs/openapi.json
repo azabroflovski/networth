@@ -1658,8 +1658,7 @@
                 "transfer",
                 "exchange",
                 "opening_balance",
-                "adjustment",
-                "reversal"
+                "adjustment"
               ]
             }
           },
@@ -1677,14 +1676,6 @@
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/Date"
-            }
-          },
-          {
-            "name": "include_reversed",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean"
             }
           },
           {
@@ -1824,7 +1815,7 @@
         ]
       },
       "patch": {
-        "summary": "Change the description (money changes: correct)",
+        "summary": "Edit a transaction; the activity log records the change",
         "responses": {
           "200": {
             "description": "OK",
@@ -1852,6 +1843,9 @@
           },
           "404": {
             "$ref": "#/components/responses/404"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
           }
         },
         "requestBody": {
@@ -1860,20 +1854,88 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "description": "Without type only description, occurred_on and tag_ids change. With type the money is replaced: its fields as in TransactionInput. Opening balances and reconciliations keep their money.",
                 "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The version being changed; a newer one gives 409 stale"
+                  },
+                  "type": {
+                    "enum": [
+                      "expense",
+                      "income",
+                      "transfer",
+                      "exchange"
+                    ]
+                  },
+                  "occurred_on": {
+                    "$ref": "#/components/schemas/Date"
+                  },
                   "description": {
                     "oneOf": [
                       {
-                        "type": "string"
+                        "type": "string",
+                        "maxLength": 500
                       },
                       {
                         "type": "null"
                       }
                     ]
+                  },
+                  "tag_ids": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Id"
+                    }
+                  },
+                  "account_id": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "amount": {
+                    "$ref": "#/components/schemas/Money"
+                  },
+                  "category_id": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "$ref": "#/components/schemas/Money"
+                        },
+                        "category_id": {
+                          "$ref": "#/components/schemas/Id"
+                        }
+                      },
+                      "required": [
+                        "amount"
+                      ]
+                    }
+                  },
+                  "from_account_id": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "to_account_id": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "from_amount": {
+                    "$ref": "#/components/schemas/Money"
+                  },
+                  "to_amount": {
+                    "$ref": "#/components/schemas/Money"
+                  },
+                  "fee": {
+                    "$ref": "#/components/schemas/Money"
+                  },
+                  "fee_category_id": {
+                    "$ref": "#/components/schemas/Id"
                   }
                 },
                 "required": [
-                  "description"
+                  "version"
                 ]
               }
             }
@@ -1903,7 +1965,7 @@
         ]
       },
       "delete": {
-        "summary": "Delete = reverse",
+        "summary": "Delete a transaction; the activity log keeps a snapshot",
         "responses": {
           "204": {
             "description": "No content"
@@ -1913,75 +1975,12 @@
           },
           "404": {
             "$ref": "#/components/responses/404"
-          }
-        },
-        "tags": [
-          "transactions"
-        ],
-        "parameters": [
-          {
-            "name": "wid",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Id"
-            },
-            "description": "Workspace id; non-members get 404"
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Id"
-            }
-          }
-        ]
-      }
-    },
-    "/api/workspaces/{wid}/transactions/{id}/correct": {
-      "post": {
-        "summary": "Reverse and post the new version; date, description, tags default to the original's",
-        "responses": {
-          "201": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "transaction": {
-                      "$ref": "#/components/schemas/Transaction"
-                    }
-                  },
-                  "required": [
-                    "transaction"
-                  ]
-                }
-              }
-            }
           },
           "409": {
             "$ref": "#/components/responses/409"
           },
           "422": {
             "$ref": "#/components/responses/422"
-          },
-          "401": {
-            "$ref": "#/components/responses/401"
-          },
-          "404": {
-            "$ref": "#/components/responses/404"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TransactionInput"
-              }
-            }
           }
         },
         "tags": [
@@ -2004,159 +2003,35 @@
             "schema": {
               "$ref": "#/components/schemas/Id"
             }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Or in the body"
           }
-        ]
-      }
-    },
-    "/api/workspaces/{wid}/transactions/{id}/reverse": {
-      "post": {
-        "summary": "Reverse; repeating returns the same reversal",
-        "responses": {
-          "201": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "transaction": {
-                      "$ref": "#/components/schemas/Transaction"
-                    }
-                  },
-                  "required": [
-                    "transaction"
-                  ]
-                }
-              }
-            }
-          },
-          "422": {
-            "$ref": "#/components/responses/422"
-          },
-          "401": {
-            "$ref": "#/components/responses/401"
-          },
-          "404": {
-            "$ref": "#/components/responses/404"
-          }
-        },
+        ],
         "requestBody": {
-          "required": true,
+          "required": false,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
                 "properties": {
-                  "occurred_on": {
-                    "$ref": "#/components/schemas/Date"
-                  },
-                  "description": {
-                    "type": "string"
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The version being changed; a newer one gives 409 stale"
                   }
                 }
               }
             }
           }
-        },
-        "tags": [
-          "transactions"
-        ],
-        "parameters": [
-          {
-            "name": "wid",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Id"
-            },
-            "description": "Workspace id; non-members get 404"
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Id"
-            }
-          }
-        ]
-      }
-    },
-    "/api/workspaces/{wid}/transactions/{id}/tags": {
-      "put": {
-        "summary": "Replace tags",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "transaction": {
-                      "$ref": "#/components/schemas/Transaction"
-                    }
-                  },
-                  "required": [
-                    "transaction"
-                  ]
-                }
-              }
-            }
-          },
-          "422": {
-            "$ref": "#/components/responses/422"
-          },
-          "401": {
-            "$ref": "#/components/responses/401"
-          },
-          "404": {
-            "$ref": "#/components/responses/404"
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "tag_ids": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/Id"
-                    }
-                  }
-                },
-                "required": [
-                  "tag_ids"
-                ]
-              }
-            }
-          }
-        },
-        "tags": [
-          "transactions"
-        ],
-        "parameters": [
-          {
-            "name": "wid",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Id"
-            },
-            "description": "Workspace id; non-members get 404"
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Id"
-            }
-          }
-        ]
+        }
       }
     },
     "/api/workspaces/{wid}/categories": {
@@ -2993,7 +2868,7 @@
         "properties": {
           "error": {
             "type": "string",
-            "description": "Domain error code: unauthorized, forbidden, not_found, already_reversed, id_taken, last_owner, idempotency_key_reused, rate_limited, invalid_credentials, malformed_json, unsupported_media_type, internal_error"
+            "description": "Domain error code: unauthorized, forbidden, not_found, stale, id_taken, last_owner, idempotency_key_reused, rate_limited, invalid_credentials, malformed_json, unsupported_media_type, internal_error"
           }
         },
         "required": [
@@ -3426,8 +3301,7 @@
               "transfer",
               "exchange",
               "opening_balance",
-              "adjustment",
-              "reversal"
+              "adjustment"
             ]
           },
           "occurred_on": {
@@ -3443,41 +3317,16 @@
               }
             ]
           },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Grows with every edit"
+          },
           "tag_ids": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Id"
             }
-          },
-          "reverses_id": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Id"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "reversed_by_id": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Id"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "replaces_id": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Id"
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "idempotency_key": {
             "oneOf": [
@@ -3510,6 +3359,16 @@
                 "type": "null"
               }
             ]
+          },
+          "updated_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3519,7 +3378,8 @@
           "entries",
           "tag_ids",
           "created_by",
-          "inserted_at"
+          "inserted_at",
+          "version"
         ]
       },
       "ActivityEvent": {
@@ -4073,7 +3933,7 @@
         }
       },
       "409": {
-        "description": "already_reversed, id_taken, last_owner or idempotency_key_reused",
+        "description": "stale, id_taken, last_owner or idempotency_key_reused",
         "content": {
           "application/json": {
             "schema": {

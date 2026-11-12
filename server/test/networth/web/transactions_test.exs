@@ -1,5 +1,5 @@
 defmodule Networth.Web.TransactionsTest do
-  @moduledoc "Posting, correcting and reading operations over HTTP."
+  @moduledoc "Posting, editing, deleting and reading operations over HTTP."
   use Networth.ConnCase
 
   test "end-to-end: register, create accounts, post operations, read balances" do
@@ -40,27 +40,37 @@ defmodule Networth.Web.TransactionsTest do
     {200, %{"account" => %{"balance" => "800000.00"}}} =
       request(:get, "/api/workspaces/#{ws}/accounts/#{cash["id"]}", nil, token)
 
-    {201, %{"transaction" => reversal}} =
-      request(:post, "/api/workspaces/#{ws}/transactions/#{tx["id"]}/reverse", %{}, token)
+    path = "/api/workspaces/#{ws}/transactions/#{tx["id"]}"
 
-    assert reversal["reverses_id"] == tx["id"]
-
-    assert {201, %{"transaction" => ^reversal}} =
-             request(:post, "/api/workspaces/#{ws}/transactions/#{tx["id"]}/reverse", %{}, token)
-
-    {200, %{"transactions" => list, "next_cursor" => nil}} =
+    {200, %{"transaction" => edited}} =
       request(
-        :get,
-        "/api/workspaces/#{ws}/transactions?type=expense&include_reversed=true",
-        nil,
+        :patch,
+        path,
+        %{
+          version: tx["version"],
+          type: "expense",
+          account_id: cash["id"],
+          amount: "150000",
+          category_id: food
+        },
         token
       )
 
-    assert [%{"id" => id, "reversed_by_id" => rid}] = list
-    assert {id, rid} == {tx["id"], reversal["id"]}
+    assert edited["version"] == tx["version"] + 1
+    assert edited["description"] == "Groceries"
+    assert edited["updated_at"]
+
+    {200, %{"account" => %{"balance" => "850000.00"}}} =
+      request(:get, "/api/workspaces/#{ws}/accounts/#{cash["id"]}", nil, token)
+
+    {200, %{"transactions" => [listed], "next_cursor" => nil}} =
+      request(:get, "/api/workspaces/#{ws}/transactions?type=expense", nil, token)
+
+    assert listed["id"] == tx["id"]
+    refute Map.has_key?(listed, "reverses_id")
   end
 
-  test "correct, delete and adjust over HTTP" do
+  test "stale edits, delete and adjust over HTTP" do
     {token, ws} = register("ux@example.com")
 
     {201, %{"account" => cash}} =
@@ -72,19 +82,21 @@ defmodule Networth.Web.TransactionsTest do
       )
 
     txs = "/api/workspaces/#{ws}/transactions"
-    expense = %{type: "expense", account_id: cash["id"], amount: "30"}
-    {201, %{"transaction" => tx}} = request(:post, txs, expense, token)
 
-    assert {201, %{"transaction" => %{"replaces_id" => replaces, "id" => fixed}}} =
-             request(:post, "#{txs}/#{tx["id"]}/correct", %{expense | amount: "20"}, token)
+    {201, %{"transaction" => tx}} =
+      request(:post, txs, %{type: "expense", account_id: cash["id"], amount: "30"}, token)
 
-    assert replaces == tx["id"]
+    path = "#{txs}/#{tx["id"]}"
+    assert {200, _} = request(:patch, path, %{version: tx["version"], description: "a"}, token)
 
-    assert {409, %{"error" => "already_reversed"}} =
-             request(:post, "#{txs}/#{tx["id"]}/correct", expense, token)
+    assert {409, %{"error" => "stale"}} =
+             request(:patch, path, %{version: tx["version"], description: "b"}, token)
 
-    assert {204, nil} = request(:delete, "#{txs}/#{fixed}", nil, token)
-    assert {204, nil} = request(:delete, "#{txs}/#{fixed}", nil, token)
+    assert {409, %{"error" => "stale"}} =
+             request(:delete, "#{path}?version=#{tx["version"]}", nil, token)
+
+    assert {204, nil} = request(:delete, path, %{version: tx["version"] + 1}, token)
+    assert {404, _} = request(:delete, path, %{version: tx["version"] + 1}, token)
 
     assert {200, %{"transactions" => [%{"type" => "opening_balance"}]}} =
              request(:get, txs, nil, token)
@@ -122,14 +134,15 @@ defmodule Networth.Web.TransactionsTest do
     path = "/api/workspaces/#{ws}/transactions/#{tx["id"]}"
 
     assert {200, %{"transaction" => %{"description" => "Coffee"}}} =
-             request(:patch, path, %{description: "Coffee"}, token)
+             request(:patch, path, %{version: tx["version"], description: "Coffee"}, token)
 
-    assert {422, %{"errors" => %{"amount" => _}}} = request(:patch, path, %{amount: "6"}, token)
+    assert {422, %{"errors" => %{"amount" => %{"code" => "requires_type"}}}} =
+             request(:patch, path, %{version: tx["version"] + 1, amount: "6"}, token)
 
     assert {200,
             %{
               "events" => [
-                %{"action" => "transaction.description_changed", "changes" => changes} | _
+                %{"action" => "transaction.updated", "changes" => changes} | _
               ]
             }} =
              request(:get, "/api/workspaces/#{ws}/activity?subject_id=#{tx["id"]}", nil, token)

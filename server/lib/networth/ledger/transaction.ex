@@ -2,9 +2,9 @@ defmodule Networth.Ledger.Transaction do
   @moduledoc """
   A financial operation as the user sees it, with its ledger entries.
 
-  `reverses_id` is set on a reversal, `reversed_by_id` on a reversed
-  operation, `replaces_id` on a correction. `exchange` holds the details of
-  a currency exchange, nil for other types.
+  `version` grows with every edit; an edit or deletion names the version it
+  applies to. `exchange` holds the details of a currency exchange, nil for
+  other types.
   """
 
   alias Networth.Ledger.{Entry, Exchange}
@@ -15,12 +15,11 @@ defmodule Networth.Ledger.Transaction do
           type: String.t(),
           occurred_on: Date.t(),
           description: String.t() | nil,
-          reverses_id: String.t() | nil,
-          reversed_by_id: String.t() | nil,
-          replaces_id: String.t() | nil,
+          version: pos_integer(),
           idempotency_key: String.t() | nil,
           created_by: String.t(),
           inserted_at: DateTime.t(),
+          updated_at: DateTime.t() | nil,
           entries: [Entry.t()],
           tag_ids: [String.t()],
           exchange: Exchange.t() | nil
@@ -32,12 +31,11 @@ defmodule Networth.Ledger.Transaction do
     :type,
     :occurred_on,
     :description,
-    :reverses_id,
-    :reversed_by_id,
-    :replaces_id,
+    :version,
     :idempotency_key,
     :created_by,
     :inserted_at,
+    :updated_at,
     :exchange,
     entries: [],
     tag_ids: []

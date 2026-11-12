@@ -81,8 +81,12 @@ defmodule Networth.IsolationTest do
                "tag_ids" => [ctx.bob_tag.id]
              })
 
-    assert Ledger.reverse(s, ctx.bob_tx.id) == {:error, :not_found}
-    assert Ledger.set_tags(s, ctx.bob_tx.id, %{"tag_ids" => []}) == {:error, :not_found}
+    bob_version = %{"version" => ctx.bob_tx.version}
+    assert Ledger.delete(s, ctx.bob_tx.id, bob_version) == {:error, :not_found}
+
+    assert Ledger.update(s, ctx.bob_tx.id, Map.put(bob_version, "tag_ids", [])) ==
+             {:error, :not_found}
+
     assert Accounts.update(s, ctx.bob_cash.id, %{"name" => "Mine"}) == {:error, :not_found}
     assert Tags.delete(s, ctx.bob_tag.id) == {:error, :not_found}
 

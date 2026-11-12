@@ -200,7 +200,8 @@ seed = fn ->
     })
 
   ok!.(
-    Ledger.correct(s, typo.id, %{
+    Ledger.update(s, typo.id, %{
+      "version" => typo.version,
       "type" => "expense",
       "account_id" => card.id,
       "amount" => "100000",

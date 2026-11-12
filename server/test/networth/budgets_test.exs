@@ -123,10 +123,10 @@ defmodule Networth.BudgetsTest do
     assert [%{currency: "USD", spent: 500, limit: 2_000}] = Map.values(report(ctx, "2026-11"))
   end
 
-  test "reversed spending does not count", ctx do
+  test "deleted spending does not count", ctx do
     set!(ctx, %{"category_id" => ctx.food, "amount" => "500", "month" => "2026-11"})
     tx = spend(ctx, ctx.uzs, "100", ctx.food, "2026-11-03")
-    {:ok, _} = Ledger.reverse(ctx.scope, tx.id)
+    :ok = Ledger.delete(ctx.scope, tx.id, %{"version" => tx.version})
 
     assert [%{spent: 0, percent: 0}] = Map.values(report(ctx, "2026-11"))
   end

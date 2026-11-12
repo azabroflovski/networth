@@ -51,7 +51,7 @@ lib/networth/
   users.ex              регистрация, вход, токены (rate_limit.ex — попытки входа)
   workspaces.ex, workspaces/   workspace, участники, приглашения, удаление
   accounts.ex           счета, системные счета, балансы
-  ledger.ex, ledger/    проведение, сторно, исправление, сверка, правка, история
+  ledger.ex, ledger/    проведение, правка и удаление, сверка, история
   categories.ex, tags.ex, budgets.ex, reports.ex, activity.ex
   maintenance.ex        ежечасно: просроченные токены, удаление workspace
   web/
@@ -71,7 +71,7 @@ lib/networth/
 | `{:error, {:invalid, %{"field" => %{code: …}}}}` | 422 |
 | `{:error, :not_found}` (и чужой workspace) | 404 |
 | `{:error, :forbidden}` | 403 |
-| `{:error, :idempotency_key_reused \| :id_taken \| :last_owner \| :already_reversed}` | 409 |
+| `{:error, :idempotency_key_reused \| :id_taken \| :last_owner \| :stale}` | 409 |
 | `{:error, {:rate_limited, s}}` | 429, `retry-after` |
 | нет токена | 401 |
 

@@ -57,11 +57,8 @@ defmodule Networth.Web.ErrorMessages do
     do: "cannot be combined with #{Enum.join(fields, ", ")}"
 
   def text(:requires_fee, _), do: "requires a fee"
-  def text(:immutable, _), do: "cannot be changed; correct the transaction instead"
-  def text(:not_reversible, _), do: "a reversal cannot be reversed"
-
-  def text(:not_correctable, _),
-    do: "only expense, income, transfer and exchange can be corrected"
+  def text(:immutable, _), do: "cannot be changed"
+  def text(:requires_type, _), do: "requires type: money fields are replaced as a whole"
 
   def text(:before_from, _), do: "must not be before from"
   def text(:confirmation_mismatch, _), do: "must match the workspace name"

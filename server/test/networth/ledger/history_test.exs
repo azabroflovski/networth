@@ -156,9 +156,13 @@ defmodule Networth.Ledger.HistoryTest do
           "tag_ids" => [a.id]
         })
 
-      assert {:ok, %{tag_ids: [b_id]}} = Ledger.set_tags(scope, tx.id, %{"tag_ids" => [b.id]})
+      assert {:ok, %{tag_ids: [b_id]} = tx} =
+               Ledger.update(scope, tx.id, %{"version" => tx.version, "tag_ids" => [b.id]})
+
       assert b_id == b.id
-      assert {:ok, %{tag_ids: []}} = Ledger.set_tags(scope, tx.id, %{"tag_ids" => []})
+
+      assert {:ok, %{tag_ids: []}} =
+               Ledger.update(scope, tx.id, %{"version" => tx.version, "tag_ids" => []})
     end
   end
 end

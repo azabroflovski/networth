@@ -89,7 +89,7 @@ defmodule Networth.ReportsTest do
         "occurred_on" => "2026-10-20"
       })
 
-    {:ok, _} = Ledger.reverse(scope, mistake.id)
+    :ok = Ledger.delete(scope, mistake.id, %{"version" => mistake.version})
 
     post.(%{
       "type" => "expense",
@@ -117,7 +117,7 @@ defmodule Networth.ReportsTest do
       assert [usd, uzs] = report.currencies
       assert uzs.currency == "UZS"
 
-      # Food 100 + Cafe 50 rolled up; Transport 30 (the reversed 40 nets out); 20 uncategorized.
+      # Food 100 + Cafe 50 rolled up; Transport 30 (the deleted 40 is gone); 20 uncategorized.
       assert uzs.expense.total == m(200)
 
       assert [
@@ -160,7 +160,7 @@ defmodule Networth.ReportsTest do
       assert empty.currencies == []
     end
 
-    test "a fully reversed category disappears", ctx do
+    test "a period whose only operation was deleted is empty", ctx do
       {:ok, report} =
         Reports.income_expense(ctx.scope, %{"from" => "2026-10-20", "to" => "2026-10-20"})
 
@@ -286,9 +286,9 @@ defmodule Networth.ReportsTest do
         })
 
       assert activity.opening_balance == m(1_000_000)
-      # 150 + 20 + 100 transfer + 40 mistake out; the reversal brings 40 back in.
-      assert activity.outflow == m(310)
-      assert activity.inflow == m(40)
+      # 150 + 20 + 100 transfer out; the deleted 40 is not there at all.
+      assert activity.outflow == m(270)
+      assert activity.inflow == m(0)
       assert activity.closing_balance == m(1_000_000 - 270)
     end
 
