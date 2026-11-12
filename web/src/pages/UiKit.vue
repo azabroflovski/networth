@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { locale } from "@/i18n";
-import UiKitLedger from "./UiKitLedger.vue";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
@@ -38,11 +37,6 @@ const dialog = ref(false);
         {{ locale }}
       </UiButton>
     </header>
-
-    <section>
-      <h2>Главный экран</h2>
-      <UiKitLedger />
-    </section>
 
     <section>
       <h2>Строка ввода</h2>

@@ -17,10 +17,10 @@ const open = defineModel<boolean>("open", { default: false });
 <template>
   <DialogRoot v-model:open="open">
     <DialogPortal>
-      <DialogOverlay class="overlay" />
-      <DialogContent class="dialog" :aria-describedby="undefined">
-        <header class="dialog-head">
-          <DialogTitle class="dialog-title">{{ title }}</DialogTitle>
+      <DialogOverlay class="ui-dialog-overlay" />
+      <DialogContent class="ui-dialog" :aria-describedby="undefined">
+        <header class="ui-dialog-head">
+          <DialogTitle class="ui-dialog-title">{{ title }}</DialogTitle>
           <DialogClose as-child>
             <UiButton variant="quiet" :aria-label="t('dialog.close')">✕</UiButton>
           </DialogClose>
@@ -33,13 +33,13 @@ const open = defineModel<boolean>("open", { default: false });
 
 <style>
 /* Unscoped: content is portalled to body. */
-.overlay {
+.ui-dialog-overlay {
   position: fixed;
   inset: 0;
   z-index: 20;
   background: rgb(0 0 0 / 0.25);
 }
-.dialog {
+.ui-dialog {
   position: fixed;
   top: 15vh;
   left: 50%;
@@ -52,13 +52,13 @@ const open = defineModel<boolean>("open", { default: false });
   background: var(--bg);
   color: var(--fg);
 }
-.dialog-head {
+.ui-dialog-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: var(--space-3);
 }
-.dialog-title {
+.ui-dialog-title {
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 600;

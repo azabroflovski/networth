@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { locale, t } from "@/i18n";
 import { formatAmount, parseAmount } from "@/money";
 
-const props = defineProps<{ exponent: number; currency?: string }>();
+const props = defineProps<{ exponent: number; currency?: string; invalid?: boolean }>();
 const model = defineModel<string | null>({ default: null });
 
 const text = ref(model.value === null ? "" : format(model.value));
@@ -35,7 +35,7 @@ function onBlur() {
     class="amount num"
     inputmode="decimal"
     autocomplete="off"
-    :aria-invalid="error ? true : undefined"
+    :aria-invalid="error || invalid ? true : undefined"
     :title="error ? t(`amount.${error}`, { exponent }) : undefined"
     @focus="touched = false"
     @blur="onBlur"

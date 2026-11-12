@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { formatAmount, formatAmountParts, parseAmount, toDecimal } from "./money";
+import {
+  formatAmount,
+  formatAmountParts,
+  negate,
+  parseAmount,
+  sumDecimals,
+  toDecimal,
+  toMinor,
+} from "./money";
 
 describe("parseAmount", () => {
   test("accepts spaces, comma and missing fraction", () => {
@@ -56,4 +64,15 @@ test("zero fraction is hidden only in currencies without minor units in practice
   expect(formatAmount("-1240.00", 2, "en", "UZS")).toBe("\u22121,240");
   expect(formatAmount("1240.00", 2, "en", "USD")).toBe("1,240.00");
   expect(formatAmount("1240.00", 2, "en")).toBe("1,240.00");
+});
+
+test("toMinor, sumDecimals, negate", () => {
+  expect(toMinor("-1250.5", 2)).toBe(-125050n);
+  expect(toMinor("7", 2)).toBe(700n);
+  expect(() => toMinor("1.005", 2)).toThrow();
+  expect(sumDecimals(["90071992547409.93", "0.01", "-5.00"])).toBe("90071992547404.94");
+  expect(sumDecimals([])).toBe("0");
+  expect(negate("12.50")).toBe("-12.50");
+  expect(negate("-12.50")).toBe("12.50");
+  expect(negate("0.00")).toBe("0.00");
 });

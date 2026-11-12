@@ -63,3 +63,24 @@ export function formatAmountParts(
     fraction: hidden ? "" : fraction,
   };
 }
+
+export function toMinor(decimal: string, exponent: number): bigint {
+  const negative = decimal.startsWith("-");
+  const [whole = "0", fraction = ""] = (negative ? decimal.slice(1) : decimal).split(".");
+  if (fraction.length > exponent) throw new Error(`${decimal} has more than ${exponent} decimals`);
+  const minor = BigInt(whole + fraction.padEnd(exponent, "0"));
+  return negative ? -minor : minor;
+}
+
+export function sumDecimals(values: string[]): string {
+  const exponent = Math.max(0, ...values.map((v) => v.split(".")[1]?.length ?? 0));
+  return toDecimal(
+    values.reduce((total, v) => total + toMinor(v, exponent), 0n),
+    exponent,
+  );
+}
+
+export function negate(decimal: string): string {
+  if (!/[1-9]/.test(decimal)) return decimal.replace("-", "");
+  return decimal.startsWith("-") ? decimal.slice(1) : `-${decimal}`;
+}

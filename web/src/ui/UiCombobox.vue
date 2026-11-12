@@ -39,20 +39,20 @@ function label(value: unknown) {
       <ComboboxInput class="input" :display-value="label" :placeholder="placeholder" />
     </ComboboxAnchor>
     <ComboboxPortal>
-      <ComboboxContent class="content" position="popper" :side-offset="2" align="start">
-        <ComboboxViewport class="viewport">
-          <ComboboxEmpty class="empty">{{ t("combobox.empty") }}</ComboboxEmpty>
+      <ComboboxContent class="ui-combobox-content" position="popper" :side-offset="2" align="start">
+        <ComboboxViewport class="ui-combobox-viewport">
+          <ComboboxEmpty class="ui-combobox-empty">{{ t("combobox.empty") }}</ComboboxEmpty>
           <ComboboxGroup v-for="[group, items] in groups" :key="group">
-            <ComboboxLabel v-if="group" class="group">{{ group }}</ComboboxLabel>
+            <ComboboxLabel v-if="group" class="ui-combobox-group">{{ group }}</ComboboxLabel>
             <ComboboxItem
               v-for="option in items"
               :key="option.value"
               :value="option.value"
               :text-value="option.label"
-              class="item"
+              class="ui-combobox-item"
             >
               <span>{{ option.label }}</span>
-              <span v-if="option.hint" class="hint num">{{ option.hint }}</span>
+              <span v-if="option.hint" class="ui-combobox-hint num">{{ option.hint }}</span>
             </ComboboxItem>
           </ComboboxGroup>
         </ComboboxViewport>
@@ -93,7 +93,7 @@ function label(value: unknown) {
 
 <style>
 /* Unscoped: content is portalled to body. */
-.content {
+.ui-combobox-content {
   z-index: 10;
   min-width: var(--reka-combobox-trigger-width);
   max-height: min(320px, var(--reka-combobox-content-available-height));
@@ -104,15 +104,15 @@ function label(value: unknown) {
   color: var(--fg);
   font-size: var(--text);
 }
-.content .viewport {
+.ui-combobox-viewport {
   padding: var(--space-1);
 }
-.content .group {
+.ui-combobox-group {
   padding: var(--space-2) var(--space-2) var(--space-1);
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.content .item {
+.ui-combobox-item {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
@@ -120,16 +120,16 @@ function label(value: unknown) {
   border-radius: 3px;
   cursor: default;
 }
-.content .item[data-highlighted] {
+.ui-combobox-item[data-highlighted] {
   background: var(--hover);
 }
-.content .item[data-state="checked"] {
+.ui-combobox-item[data-state="checked"] {
   font-weight: 600;
 }
-.content .hint {
+.ui-combobox-hint {
   color: var(--muted);
 }
-.content .empty {
+.ui-combobox-empty {
   padding: var(--space-2);
   color: var(--muted);
 }

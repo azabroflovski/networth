@@ -1,0 +1,32 @@
+import { computed } from "vue";
+import type { Category } from "@/api/types";
+import { locale } from "@/i18n";
+import { formatAmount } from "@/money";
+import { exponentOf, store } from "@/sample";
+import type { Option } from "@/ui/UiCombobox.vue";
+
+export function categoryName(id: string | null): string | null {
+  return store.categories.find((c) => c.id === id)?.name ?? null;
+}
+
+export function categoryOptions(kind: Category["kind"]): Option[] {
+  const active = store.categories.filter((c) => c.kind === kind && !c.archived_at);
+  return active
+    .filter((c) => c.parent_id === null)
+    .flatMap((parent) => [
+      { value: parent.id, label: parent.name },
+      ...active
+        .filter((c) => c.parent_id === parent.id)
+        .map((c) => ({ value: c.id, label: `${parent.name} · ${c.name}` })),
+    ]);
+}
+
+export const accountOptions = computed<Option[]>(() =>
+  store.accounts
+    .filter((a) => !a.archived_at)
+    .map((a) => ({
+      value: a.id,
+      label: a.name,
+      hint: `${formatAmount(a.balance, exponentOf(a.currency), locale.value, a.currency)} ${a.currency}`,
+    })),
+);
