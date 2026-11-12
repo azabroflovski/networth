@@ -126,6 +126,16 @@ const days: { title: string; spent: string; ops: Op[] }[] = [
         note: "−100.00 USD",
       },
       {
+        id: 9,
+        description: "Комиссия за перевод",
+        category: "Банк",
+        account: "Карта Uzcard",
+        tags: [],
+        amount: "2450.75",
+        currency: "UZS",
+        kind: "expense",
+      },
+      {
         id: 8,
         description: "Подписка",
         category: "Развлечения",
@@ -150,7 +160,7 @@ const categoryOptions: Option[] = [
 const accountOptions: Option[] = accounts.map((a) => ({
   value: a.name,
   label: a.name,
-  hint: `${money(a.balance)} ${a.currency}`,
+  hint: `${formatAmount(a.balance, 2, locale.value, a.currency)} ${a.currency}`,
 }));
 
 const type = ref<"expense" | "income" | "transfer">("expense");
@@ -167,10 +177,6 @@ const edit = ref({
   account: "Карта Uzcard" as string | null,
   amount: "32000.00" as string | null,
 });
-
-function money(value: string, exponent = 2) {
-  return formatAmount(value, exponent, locale.value);
-}
 
 function startEdit(op: Op) {
   editing.value = op.id;
@@ -205,7 +211,7 @@ function startEdit(op: Op) {
           <ul class="accounts">
             <li v-for="a in accounts" :key="a.name" :class="{ active: a.name === 'Карта Uzcard' }">
               <span class="name">{{ a.name }}</span>
-              <UiMoney :value="a.balance" />
+              <UiMoney :value="a.balance" :currency="a.currency" hide-code />
             </li>
           </ul>
         </section>
@@ -214,7 +220,12 @@ function startEdit(op: Op) {
           <ul class="accounts">
             <li v-for="a in debts" :key="a.name">
               <span class="name">{{ a.name }}</span>
-              <UiMoney :value="a.balance" :class="{ negative: a.balance.startsWith('-') }" />
+              <UiMoney
+                :value="a.balance"
+                :currency="a.currency"
+                hide-code
+                :class="{ negative: a.balance.startsWith('-') }"
+              />
             </li>
           </ul>
           <UiButton variant="quiet">+ Счёт</UiButton>
@@ -246,7 +257,7 @@ function startEdit(op: Op) {
               placeholder="Категория"
             />
             <UiCombobox v-model="entry.account" :options="accountOptions" placeholder="Счёт" />
-            <UiAmountField v-model="entry.amount" :exponent="2" placeholder="0.00" />
+            <UiAmountField v-model="entry.amount" :exponent="2" currency="UZS" placeholder="0" />
             <UiButton type="submit" variant="primary">Записать</UiButton>
           </div>
         </form>
@@ -254,7 +265,7 @@ function startEdit(op: Op) {
         <section v-for="day in days" :key="day.title" class="day">
           <header class="day-head">
             <span>{{ day.title }}</span>
-            <UiMoney v-if="day.spent" :value="`-${day.spent}`" />
+            <UiMoney v-if="day.spent" :value="`-${day.spent}`" currency="UZS" hide-code />
           </header>
           <template v-for="op in day.ops" :key="op.id">
             <div v-if="editing === op.id" class="edit">
@@ -262,7 +273,7 @@ function startEdit(op: Op) {
                 <UiTextField v-model="edit.description" />
                 <UiCombobox v-model="edit.category" :options="categoryOptions" />
                 <UiCombobox v-model="edit.account" :options="accountOptions" />
-                <UiAmountField v-model="edit.amount" :exponent="2" />
+                <UiAmountField v-model="edit.amount" :exponent="2" currency="UZS" />
               </div>
               <div class="edit-actions">
                 <UiButton variant="danger">Удалить</UiButton>
@@ -308,7 +319,7 @@ function startEdit(op: Op) {
               class="line"
             >
               <span>{{ category }}</span>
-              <UiMoney :value="`-${amount}`" />
+              <UiMoney :value="`-${amount}`" :currency="op.currency" hide-code />
             </div>
           </template>
         </section>

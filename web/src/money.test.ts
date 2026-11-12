@@ -49,3 +49,11 @@ test("formatAmountParts splits the fraction for display", () => {
   expect(formatAmountParts("-1250.50", 2, "en")).toEqual({ whole: "\u22121,250", fraction: ".50" });
   expect(formatAmountParts("1500", 0, "en")).toEqual({ whole: "1,500", fraction: "" });
 });
+
+test("zero fraction is hidden only in currencies without minor units in practice", () => {
+  expect(formatAmount("184500.00", 2, "en", "UZS")).toBe("184,500");
+  expect(formatAmount("184500.50", 2, "en", "UZS")).toBe("184,500.50");
+  expect(formatAmount("-1240.00", 2, "en", "UZS")).toBe("\u22121,240");
+  expect(formatAmount("1240.00", 2, "en", "USD")).toBe("1,240.00");
+  expect(formatAmount("1240.00", 2, "en")).toBe("1,240.00");
+});

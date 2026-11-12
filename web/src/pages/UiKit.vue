@@ -1,17 +1,7 @@
 <script setup lang="ts">
-import { onUnmounted, reactive, ref, watchEffect } from "vue";
+import { ref } from "vue";
 import { locale } from "@/i18n";
 import UiKitLedger from "./UiKitLedger.vue";
-import "./ui-variants.css";
-import "@fontsource/onest/400.css";
-import "@fontsource/onest/500.css";
-import "@fontsource/onest/600.css";
-import "@fontsource/golos-text/400.css";
-import "@fontsource/golos-text/500.css";
-import "@fontsource/golos-text/600.css";
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/500.css";
-import "@fontsource/ibm-plex-sans/600.css";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
@@ -38,71 +28,12 @@ const account = ref<string | null>("card");
 const amount = ref<string | null>(null);
 const jpy = ref<string | null>(null);
 const dialog = ref(false);
-
-const switches = [
-  {
-    key: "font",
-    options: [
-      ["system", "Системный"],
-      ["onest", "Onest"],
-      ["golos", "Golos"],
-      ["plex", "Plex"],
-    ],
-  },
-  {
-    key: "accent",
-    options: [
-      ["blue", "Синий"],
-      ["petrol", "Петроль"],
-      ["cobalt", "Кобальт"],
-      ["ochre", "Охра"],
-    ],
-  },
-  {
-    key: "fraction",
-    options: [
-      ["dim", "Копейки тише"],
-      ["plain", "Копейки обычные"],
-    ],
-  },
-] as const;
-
-const query = new URLSearchParams(location.search);
-const chosen = reactive(
-  Object.fromEntries(
-    switches.map(({ key, options }) => [
-      key,
-      query.get(key) ?? localStorage.getItem(`ui.${key}`) ?? options[0][0],
-    ]),
-  ) as Record<string, string>,
-);
-
-watchEffect(() => {
-  for (const { key } of switches) {
-    document.documentElement.dataset[key] = chosen[key];
-    localStorage.setItem(`ui.${key}`, chosen[key] ?? "");
-  }
-});
-onUnmounted(() => {
-  for (const { key } of switches) delete document.documentElement.dataset[key];
-});
 </script>
 
 <template>
   <main class="kit">
     <header class="kit-head">
       <h1>UI</h1>
-      <div v-for="{ key, options } in switches" :key="key" class="switch" role="group">
-        <button
-          v-for="[value, label] in options"
-          :key="value"
-          type="button"
-          :aria-pressed="chosen[key] === value"
-          @click="chosen[key] = value"
-        >
-          {{ label }}
-        </button>
-      </div>
       <UiButton variant="quiet" @click="locale = locale === 'ru' ? 'en' : 'ru'">
         {{ locale }}
       </UiButton>
@@ -182,26 +113,6 @@ onUnmounted(() => {
 }
 .kit-head h1 {
   margin-right: auto;
-}
-.switch {
-  display: flex;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-.switch button {
-  height: var(--control-h);
-  padding: 0 var(--space-3);
-  border: 0;
-  background: var(--bg);
-  cursor: pointer;
-}
-.switch button + button {
-  border-left: 1px solid var(--rule-strong);
-}
-.switch button[aria-pressed="true"] {
-  background: var(--fg);
-  color: var(--bg);
 }
 h1 {
   margin: 0;

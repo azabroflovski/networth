@@ -23,8 +23,15 @@ export function toDecimal(minor: bigint, exponent: number): string {
   return `${sign}${digits.slice(0, -exponent)}.${digits.slice(-exponent)}`;
 }
 
-export function formatAmount(decimal: string, exponent: number, locale: string): string {
-  const { whole, fraction } = formatAmountParts(decimal, exponent, locale);
+const wholeCurrencies = new Set(["UZS"]);
+
+export function formatAmount(
+  decimal: string,
+  exponent: number,
+  locale: string,
+  currency?: string,
+): string {
+  const { whole, fraction } = formatAmountParts(decimal, exponent, locale, currency);
   return whole + fraction;
 }
 
@@ -32,6 +39,7 @@ export function formatAmountParts(
   decimal: string,
   exponent: number,
   locale: string,
+  currency?: string,
 ): { whole: string; fraction: string } {
   const format = new Intl.NumberFormat(locale, {
     minimumFractionDigits: exponent,
@@ -48,8 +56,10 @@ export function formatAmountParts(
       .map(([, value]) => value)
       .join("");
   const whole = split === -1 ? text(0) : text(0, split);
+  const fraction = split === -1 ? "" : text(split);
+  const hidden = currency !== undefined && wholeCurrencies.has(currency) && !/[1-9]/.test(fraction);
   return {
     whole: negative ? `\u2212${whole}` : whole,
-    fraction: split === -1 ? "" : text(split),
+    fraction: hidden ? "" : fraction,
   };
 }

@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { locale, t } from "@/i18n";
 import { formatAmount, parseAmount } from "@/money";
 
-const props = defineProps<{ exponent: number }>();
+const props = defineProps<{ exponent: number; currency?: string }>();
 const model = defineModel<string | null>({ default: null });
 
 const text = ref(model.value === null ? "" : format(model.value));
@@ -20,7 +20,7 @@ watch(model, (value) => {
 });
 
 function format(value: string) {
-  return formatAmount(value, props.exponent, locale.value);
+  return formatAmount(value, props.exponent, locale.value, props.currency);
 }
 
 function onBlur() {
