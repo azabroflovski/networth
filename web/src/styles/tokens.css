@@ -1,0 +1,53 @@
+/* Ledger-book palette: off-white page, blue-black ink, ruled rows. No textures, no shadows. */
+:root {
+  --bg: #fbfaf6;
+  --surface: #f3f1ea;
+  --fg: #1d2433;
+  --muted: #6b6f78;
+  --rule: #dfe3ea;
+  --rule-strong: #b9c0cc;
+  --accent: #1f3f8f;
+  --accent-fg: #fbfaf6;
+  --accent-soft: #e6eaf4;
+  --income: #1f6b3e;
+  --danger: #9b2c1f;
+  --margin: #d9a3a0;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-sm: 12px;
+  --text: 14px;
+  --text-lg: 16px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --control-h: 30px;
+  --row-h: 38px;
+  --radius: 4px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1a18;
+    --surface: #22221f;
+    --fg: #e6e2d6;
+    --muted: #9a958a;
+    --rule: #2e2e2a;
+    --rule-strong: #45443e;
+    --accent: #9fb4e8;
+    --accent-fg: #1a1a18;
+    --accent-soft: #262b38;
+    --income: #8cc79f;
+    --danger: #e08a7a;
+    --margin: #5a3634;
+
+    color-scheme: dark;
+  }
+}

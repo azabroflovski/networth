@@ -10,9 +10,11 @@
     "lint": "oxlint",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "api:types": "openapi-typescript ../docs/openapi.json -o src/api/schema.d.ts"
+    "api:types": "openapi-typescript ../docs/openapi.json -o src/api/schema.d.ts",
+    "test": "bun test"
   },
   "dependencies": {
+    "reka-ui": "^2.11.0",
     "vue": "^3.5.45",
     "vue-router": "^5.5.0"
   },
