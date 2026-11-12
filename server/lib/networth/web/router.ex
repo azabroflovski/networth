@@ -5,7 +5,7 @@ defmodule Networth.Web.Router do
 
   Handlers only call a domain function and render its result; all rules
   live in the domain modules. Every path except the public ones requires a
-  bearer token (`Networth.Web.Auth`).
+  bearer token or the session cookie (`Networth.Web.Auth`).
   """
 
   use Plug.Router
@@ -40,11 +40,9 @@ defmodule Networth.Web.Router do
   post "/api/register" do
     case Users.register(conn.body_params) do
       {:ok, %{user: user, workspace: workspace, token: token}} ->
-        send_json(conn, 201, %{
-          user: Serializer.user(user),
-          workspace: Serializer.workspace(workspace),
-          token: token
-        })
+        body = %{user: Serializer.user(user), workspace: Serializer.workspace(workspace)}
+        {conn, body} = deliver_token(conn, body, token)
+        send_json(conn, 201, body)
 
       error ->
         send_error(conn, error)
@@ -54,7 +52,8 @@ defmodule Networth.Web.Router do
   post "/api/login" do
     case Users.login(conn.body_params["email"], conn.body_params["password"], conn.remote_ip) do
       {:ok, %{user: user, token: token}} ->
-        send_json(conn, 200, %{user: Serializer.user(user), token: token})
+        {conn, body} = deliver_token(conn, %{user: Serializer.user(user)}, token)
+        send_json(conn, 200, body)
 
       error ->
         send_error(conn, error)
@@ -65,7 +64,7 @@ defmodule Networth.Web.Router do
 
   post "/api/logout" do
     :ok = Users.delete_token(conn.assigns.token)
-    send_resp(conn, 204, "")
+    conn |> end_session() |> send_resp(204, "")
   end
 
   get "/api/me" do

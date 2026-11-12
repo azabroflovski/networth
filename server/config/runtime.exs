@@ -19,4 +19,5 @@ config :networth,
   database_url: database_url,
   pool_size: String.to_integer(System.get_env("POOL_SIZE", "10")),
   port: String.to_integer(System.get_env("PORT", "4000")),
-  server: config_env() != :test
+  server: config_env() != :test,
+  secure_cookies: config_env() == :prod

@@ -39,6 +39,63 @@ defmodule Networth.Web.AuthTest do
     assert {200, _} = request(:get, "/api/me", nil, token2)
   end
 
+  test "the browser session lives in an HttpOnly cookie; changes need the same origin" do
+    signup = %{email: "cookie@example.com", name: "U", password: "password123", session: "cookie"}
+    conn = build(:post, "/api/register", signup) |> call()
+
+    assert conn.status == 201
+    refute Map.has_key?(Jason.decode!(conn.resp_body), "token")
+    assert [cookie] = get_resp_header(conn, "set-cookie")
+    assert cookie =~ "networth_session="
+    assert cookie =~ ~r/HttpOnly/i
+    assert cookie =~ ~r/SameSite=Strict/i
+    token = conn.resp_cookies["networth_session"].value
+
+    with_cookie = fn conn -> put_req_cookie(conn, "networth_session", token) end
+
+    me = build(:get, "/api/me") |> with_cookie.() |> call()
+    assert me.status == 200
+
+    create = fn origin ->
+      conn =
+        build(:post, "/api/workspaces", %{name: "Shared"})
+        |> with_cookie.()
+        |> Map.put(:host, "app.test")
+
+      conn = if origin, do: put_req_header(conn, "origin", origin), else: conn
+      call(conn).status
+    end
+
+    assert create.(nil) == 403
+    assert create.("https://evil.test") == 403
+    assert create.("http://app.test") == 201
+
+    assert {201, _} = request(:post, "/api/workspaces", %{name: "Bearer"}, token)
+
+    logout =
+      build(:post, "/api/logout")
+      |> with_cookie.()
+      |> Map.put(:host, "app.test")
+      |> put_req_header("origin", "http://app.test")
+      |> call()
+
+    assert logout.status == 204
+    assert logout.resp_cookies["networth_session"].max_age == 0
+    assert (build(:get, "/api/me") |> with_cookie.() |> call()).status == 401
+
+    login =
+      build(:post, "/api/login", %{
+        email: "cookie@example.com",
+        password: "password123",
+        session: "cookie"
+      })
+      |> call()
+
+    assert login.status == 200
+    refute Map.has_key?(Jason.decode!(login.resp_body), "token")
+    assert login.resp_cookies["networth_session"].value
+  end
+
   test "every path requires a token except the public ones" do
     {token, ws} = register("paths@example.com")
 

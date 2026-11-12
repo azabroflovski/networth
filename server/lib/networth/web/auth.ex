@@ -2,10 +2,15 @@ defmodule Networth.Web.Auth do
   @moduledoc """
   Authentication plugs.
 
-  `authenticate/2` resolves the user from the bearer token for every path
-  except the public ones, so a new route is protected unless it is listed
-  here. `authorize_workspace/2` turns membership in the workspace of the
-  path into `conn.assigns.scope`; non-members get 404.
+  `authenticate/2` resolves the user from the bearer token or the session
+  cookie for every path except the public ones, so a new route is protected
+  unless it is listed here. `authorize_workspace/2` turns membership in the
+  workspace of the path into `conn.assigns.scope`; non-members get 404.
+
+  The browser signs in with `"session": "cookie"`: the token goes into an
+  HttpOnly cookie instead of the response body (DECISIONS «Workspaces и доступ»). A request
+  that changes data on a cookie must carry an `Origin` of the same host (the
+  port may differ behind a proxy).
   """
 
   import Plug.Conn
@@ -14,15 +19,66 @@ defmodule Networth.Web.Auth do
   alias Networth.{Users, Workspaces}
 
   @public ["/health", "/api/register", "/api/login", "/api/currencies"]
+  @cookie "networth_session"
+  @safe_methods ["GET", "HEAD", "OPTIONS"]
 
   def authenticate(%{request_path: path} = conn, _opts) when path in @public, do: conn
 
   def authenticate(conn, _opts) do
-    with token when is_binary(token) <- bearer_token(conn),
-         %{} = user <- Users.get_by_token(token) do
+    conn = fetch_cookies(conn)
+
+    with {source, token} <- token(conn),
+         %{} = user <- Users.get_by_token(token),
+         :ok <- check_origin(conn, source) do
       conn |> assign(:current_user, user) |> assign(:token, token)
     else
+      {:error, _} = error -> conn |> send_error(error) |> halt()
       _ -> conn |> send_error({:error, :unauthorized}) |> halt()
+    end
+  end
+
+  @doc """
+  Hands a new token to the client: as the session cookie when the request
+  asked for `"session": "cookie"`, otherwise in the response body.
+  """
+  def deliver_token(conn, body, token) do
+    if conn.body_params["session"] == "cookie" do
+      {put_resp_cookie(conn, @cookie, token, cookie_options()), body}
+    else
+      {conn, Map.put(body, :token, token)}
+    end
+  end
+
+  def end_session(conn), do: delete_resp_cookie(conn, @cookie, cookie_options())
+
+  defp cookie_options do
+    [
+      http_only: true,
+      same_site: "Strict",
+      secure: Application.get_env(:networth, :secure_cookies, false),
+      path: "/",
+      max_age: Application.fetch_env!(:networth, :token_ttl_days) * 86_400
+    ]
+  end
+
+  defp token(conn) do
+    case {bearer_token(conn), conn.req_cookies[@cookie]} do
+      {token, _} when is_binary(token) -> {:bearer, token}
+      {nil, token} when is_binary(token) -> {:cookie, token}
+      _ -> nil
+    end
+  end
+
+  defp check_origin(%{method: method}, source) when source == :bearer or method in @safe_methods,
+    do: :ok
+
+  defp check_origin(conn, :cookie) do
+    with [origin] <- get_req_header(conn, "origin"),
+         %URI{host: host} <- URI.parse(origin),
+         true <- host == conn.host do
+      :ok
+    else
+      _ -> {:error, :forbidden}
     end
   end
 

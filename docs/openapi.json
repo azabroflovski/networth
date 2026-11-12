@@ -13,6 +13,9 @@
   "security": [
     {
       "bearer": []
+    },
+    {
+      "cookie": []
     }
   ],
   "paths": {
@@ -97,7 +100,7 @@
     },
     "/api/register": {
       "post": {
-        "summary": "Create a user with a personal workspace; returns a token",
+        "summary": "Create a user with a personal workspace; returns a token or sets the session cookie",
         "responses": {
           "201": {
             "description": "OK",
@@ -113,13 +116,13 @@
                       "$ref": "#/components/schemas/Workspace"
                     },
                     "token": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Absent when session is cookie"
                     }
                   },
                   "required": [
                     "user",
-                    "workspace",
-                    "token"
+                    "workspace"
                   ]
                 }
               }
@@ -148,6 +151,13 @@
                   },
                   "timezone": {
                     "type": "string"
+                  },
+                  "session": {
+                    "type": "string",
+                    "enum": [
+                      "cookie"
+                    ],
+                    "description": "Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned"
                   }
                 },
                 "required": [
@@ -167,7 +177,7 @@
     },
     "/api/login": {
       "post": {
-        "summary": "Sign in; returns a token",
+        "summary": "Sign in; returns a token or sets the session cookie",
         "responses": {
           "200": {
             "description": "OK",
@@ -180,12 +190,12 @@
                       "$ref": "#/components/schemas/User"
                     },
                     "token": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "Absent when session is cookie"
                     }
                   },
                   "required": [
-                    "user",
-                    "token"
+                    "user"
                   ]
                 }
               }
@@ -217,6 +227,13 @@
                   },
                   "password": {
                     "type": "string"
+                  },
+                  "session": {
+                    "type": "string",
+                    "enum": [
+                      "cookie"
+                    ],
+                    "description": "Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned"
                   }
                 },
                 "required": [
@@ -235,7 +252,7 @@
     },
     "/api/logout": {
       "post": {
-        "summary": "Revoke the current token",
+        "summary": "Revoke the current token and clear the session cookie",
         "responses": {
           "204": {
             "description": "No content"
@@ -2939,6 +2956,12 @@
       "bearer": {
         "type": "http",
         "scheme": "bearer"
+      },
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "networth_session",
+        "description": "Browser session. Requests that change data must send an Origin of the same host"
       }
     },
     "schemas": {

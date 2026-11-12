@@ -102,7 +102,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a user with a personal workspace; returns a token */
+        /** Create a user with a personal workspace; returns a token or sets the session cookie */
         post: {
             parameters: {
                 query?: never;
@@ -117,6 +117,11 @@ export interface paths {
                         name: string;
                         password: string;
                         timezone?: string;
+                        /**
+                         * @description Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned
+                         * @enum {string}
+                         */
+                        session?: "cookie";
                     };
                 };
             };
@@ -130,7 +135,8 @@ export interface paths {
                         "application/json": {
                             user: components["schemas"]["User"];
                             workspace: components["schemas"]["Workspace"];
-                            token: string;
+                            /** @description Absent when session is cookie */
+                            token?: string;
                         };
                     };
                 };
@@ -152,7 +158,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign in; returns a token */
+        /** Sign in; returns a token or sets the session cookie */
         post: {
             parameters: {
                 query?: never;
@@ -165,6 +171,11 @@ export interface paths {
                     "application/json": {
                         email: string;
                         password: string;
+                        /**
+                         * @description Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned
+                         * @enum {string}
+                         */
+                        session?: "cookie";
                     };
                 };
             };
@@ -177,7 +188,8 @@ export interface paths {
                     content: {
                         "application/json": {
                             user: components["schemas"]["User"];
-                            token: string;
+                            /** @description Absent when session is cookie */
+                            token?: string;
                         };
                     };
                 };
@@ -208,7 +220,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Revoke the current token */
+        /** Revoke the current token and clear the session cookie */
         post: {
             parameters: {
                 query?: never;
