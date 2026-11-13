@@ -7,7 +7,7 @@ defmodule Networth.Ledger.Editing do
   transaction without one (`require_transaction_event`).
   """
 
-  alias Networth.{Activity, DB, Params, Scope, Tags}
+  alias Networth.{Accounts, Activity, DB, Params, Scope, Tags}
   alias Networth.Ledger.{History, Posting}
 
   @money_fields ~w(account_id from_account_id to_account_id amount from_amount to_amount lines
@@ -122,17 +122,13 @@ defmodule Networth.Ledger.Editing do
     cond do
       Map.has_key?(params, "type") ->
         with {:ok, type} <-
-               Params.one_of(params, "type", Posting.postable_types(), required: true),
-             :ok <- editable_type(current) do
-          keep =
-            MapSet.new(
-              Enum.map(current.entries, & &1.account_id) ++
-                Enum.flat_map(current.entries, &List.wrap(&1.category_id))
-            )
-
-          with {:ok, built} <- Posting.build(type, scope, params, keep) do
-            {:ok, Map.put(built, :type, type)}
-          end
+               Params.one_of(params, "type", ["opening_balance" | Posting.postable_types()],
+                 required: true
+               ),
+             :ok <- editable_type(current, type) do
+          if type == "opening_balance",
+            do: opening(scope, current, params),
+            else: postable(scope, current, type, params)
         end
 
       field = Enum.find(@money_fields, &Map.has_key?(params, &1)) ->
@@ -143,12 +139,43 @@ defmodule Networth.Ledger.Editing do
     end
   end
 
-  # Opening balances and reconciliations keep their money; a new
-  # reconciliation corrects a balance.
-  defp editable_type(current) do
-    if current.type in Posting.postable_types(),
+  # A debt is edited in its form (transfer, expense…) and classified again.
+  # An opening balance stays one, of its own account: only its amount
+  # changes. A reconciliation keeps its money: it is the difference to the
+  # balance found on a date, and a new reconciliation corrects it.
+  defp editable_type(%{type: "opening_balance"}, "opening_balance"), do: :ok
+
+  defp editable_type(current, type) do
+    if current.type in ["debt" | Posting.postable_types()] and type in Posting.postable_types(),
       do: :ok,
       else: Params.invalid("type", :immutable)
+  end
+
+  defp opening(scope, current, params) do
+    own = Enum.find(current.entries, &(&1.account_type != "opening_balance"))
+    {:ok, account} = Accounts.get(scope, own.account_id)
+
+    case Params.amount(params, "amount", account.currency, required: true) do
+      {:ok, 0} ->
+        Params.invalid("amount", :not_positive)
+
+      {:ok, amount} ->
+        {:ok,
+         %{type: "opening_balance", entries: Posting.opening_entries(scope, account, amount)}}
+
+      error ->
+        error
+    end
+  end
+
+  defp postable(scope, current, type, params) do
+    keep =
+      MapSet.new(
+        Enum.map(current.entries, & &1.account_id) ++
+          Enum.flat_map(current.entries, &List.wrap(&1.category_id))
+      )
+
+    Posting.build(type, scope, params, keep)
   end
 
   # Writes what differs; returns whether anything did.

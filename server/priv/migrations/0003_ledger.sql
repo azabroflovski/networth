@@ -22,7 +22,7 @@ CREATE TABLE transactions (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   workspace_id uuid NOT NULL REFERENCES workspaces,
   type text NOT NULL CHECK (type IN (
-    'expense', 'income', 'transfer', 'exchange', 'opening_balance', 'adjustment'
+    'expense', 'income', 'transfer', 'exchange', 'debt', 'opening_balance', 'adjustment'
   )),
   occurred_on date NOT NULL,
   description text CHECK (length(description) <= 500),

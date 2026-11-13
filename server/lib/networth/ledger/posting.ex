@@ -15,6 +15,14 @@ defmodule Networth.Ledger.Posting do
   @doc "Operation types a client can post and edit."
   def postable_types, do: @postable_types
 
+  @doc """
+  The type stored for an operation: what its entries are, not only what was
+  asked. Anything with a person's account is a debt, whatever its form.
+  """
+  def classify(type, entries) do
+    if Enum.any?(entries, &(&1.account_type == "person")), do: "debt", else: type
+  end
+
   def create(%Scope{} = scope, params) do
     with {:ok, %{type: type, attrs: attrs}} <-
            Params.all(
@@ -30,7 +38,7 @@ defmodule Networth.Ledger.Posting do
   def post_new(scope, type, attrs, params) do
     with {:ok, posting} <- build(type, scope, params),
          :ok <- Tags.validate_ids(scope, attrs.tag_ids) do
-      insert(scope, attrs |> Map.merge(posting) |> Map.put(:type, type))
+      insert(scope, Map.merge(attrs, posting))
     else
       {:error, reason} -> DB.rollback(reason)
     end
@@ -76,7 +84,16 @@ defmodule Networth.Ledger.Posting do
     end
   end
 
-  defp replay(scope, attrs, failed) do
+  defp replay(scope, attrs, failed), do: replay(scope, attrs) || failed
+
+  @doc """
+  The transaction already posted with the idempotency key of `attrs`, nil if
+  there is none, or `{:error, :idempotency_key_reused}` if it was posted with
+  other params.
+  """
+  def replay(_scope, %{idempotency_key: nil}), do: nil
+
+  def replay(scope, attrs) do
     existing =
       DB.one(
         "SELECT id, idempotency_hash FROM transactions WHERE workspace_id = $1 AND idempotency_key = $2",
@@ -84,7 +101,7 @@ defmodule Networth.Ledger.Posting do
       )
 
     cond do
-      is_nil(existing) -> failed
+      is_nil(existing) -> nil
       existing.idempotency_hash == attrs.idempotency_hash -> History.get(scope, existing.id)
       true -> {:error, :idempotency_key_reused}
     end
@@ -95,9 +112,13 @@ defmodule Networth.Ledger.Posting do
   Archived accounts and categories are rejected unless their id is in `keep`:
   an edit may keep what the operation already references.
   """
-  def build(type, scope, params, keep \\ MapSet.new())
+  def build(type, scope, params, keep \\ MapSet.new()) do
+    with {:ok, built} <- money(type, scope, params, keep) do
+      {:ok, Map.put(built, :type, classify(type, built.entries))}
+    end
+  end
 
-  def build(type, scope, params, keep) when type in ["expense", "income"] do
+  defp money(type, scope, params, keep) when type in ["expense", "income"] do
     with {:ok, account} <- account(scope, params, "account_id", keep),
          {:ok, lines} <- lines(scope, params, type, account.currency, keep) do
       other = Accounts.system_account(scope.workspace_id, type, account.currency)
@@ -116,7 +137,7 @@ defmodule Networth.Ledger.Posting do
     end
   end
 
-  def build("transfer", scope, params, keep) do
+  defp money("transfer", scope, params, keep) do
     with {:ok, %{from: from, to: to}} <- accounts(scope, params, keep),
          :ok <- distinct_accounts(from, to),
          :ok <- same_currency(from, to),
@@ -126,7 +147,7 @@ defmodule Networth.Ledger.Posting do
     end
   end
 
-  def build("exchange", scope, params, keep) do
+  defp money("exchange", scope, params, keep) do
     with {:ok, %{from: from, to: to}} <- accounts(scope, params, keep),
          :ok <-
            if(from.currency == to.currency,
@@ -211,6 +232,7 @@ defmodule Networth.Ledger.Posting do
   def entry(account, amount, category_id \\ nil) do
     %{
       account_id: account.id,
+      account_type: account.type,
       currency: account.currency,
       account_kind: account.kind,
       amount: amount,
@@ -315,15 +337,19 @@ defmodule Networth.Ledger.Posting do
 
   def post_opening_balance(%Scope{} = scope, account, amount, occurred_on) do
     DB.transaction(fn ->
-      equity = Accounts.system_account(scope.workspace_id, "opening_balance", account.currency)
-      debit = Accounts.sign(account.kind) * amount
-
       insert(scope, %{
         type: "opening_balance",
         occurred_on: occurred_on,
-        entries: [entry(account, debit), entry(equity, -debit)]
+        entries: opening_entries(scope, account, amount)
       })
     end)
+  end
+
+  @doc "Entries of an opening balance; `amount` is in the account's natural sign."
+  def opening_entries(%Scope{} = scope, account, amount) do
+    equity = Accounts.system_account(scope.workspace_id, "opening_balance", account.currency)
+    debit = Accounts.sign(account.kind) * amount
+    [entry(account, debit), entry(equity, -debit)]
   end
 
   @doc """

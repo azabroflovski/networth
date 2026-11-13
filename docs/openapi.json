@@ -1276,10 +1276,9 @@
                       "card",
                       "deposit",
                       "savings",
-                      "lent",
+                      "person",
                       "credit_card",
-                      "loan",
-                      "borrowed"
+                      "loan"
                     ]
                   },
                   "currency": {
@@ -1297,7 +1296,7 @@
                   },
                   "person_id": {
                     "$ref": "#/components/schemas/Id",
-                    "description": "Required for lent and borrowed; the person's open account of that kind and currency is returned if it exists"
+                    "description": "Required for person; the person's open account in that currency is returned if it exists"
                   },
                   "description": {
                     "type": "string",
@@ -1308,7 +1307,7 @@
                   "type",
                   "currency"
                 ],
-                "description": "name is required except for lent and borrowed, which take person_id instead"
+                "description": "name is required except for person, which takes person_id instead"
               }
             }
           }
@@ -1702,6 +1701,14 @@
             }
           },
           {
+            "name": "person_id",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Operations with the person: any of their accounts, in every currency"
+          },
+          {
             "name": "category_id",
             "in": "query",
             "required": false,
@@ -1719,6 +1726,16 @@
             }
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Text in the description or a category name, case-insensitive"
+          },
+          {
             "name": "type",
             "in": "query",
             "required": false,
@@ -1729,9 +1746,11 @@
                 "transfer",
                 "exchange",
                 "opening_balance",
-                "adjustment"
+                "adjustment",
+                "debt"
               ]
-            }
+            },
+            "description": "debt finds everything with a person's account, the opening balance of a debt that was there already included; any other value matches the stored type"
           },
           {
             "name": "from",
@@ -1748,6 +1767,20 @@
             "schema": {
               "$ref": "#/components/schemas/Date"
             }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "date",
+                "amount_desc",
+                "amount_asc"
+              ],
+              "default": "date"
+            },
+            "description": "By amount: in blocks by currency; the amount is what left the account (or came in), in account_id if given. A cursor is valid only for the sort it came from"
           },
           {
             "name": "cursor",
@@ -1831,6 +1864,84 @@
             "description": "Workspace id; non-members get 404"
           }
         ]
+      }
+    },
+    "/api/workspaces/{wid}/transactions/batch": {
+      "post": {
+        "summary": "Post several operations at once: all or none",
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "transactions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Transaction"
+                      }
+                    }
+                  },
+                  "required": [
+                    "transactions"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "transactions": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                      "$ref": "#/components/schemas/TransactionInput"
+                    }
+                  }
+                },
+                "required": [
+                  "transactions"
+                ]
+              }
+            }
+          }
+        },
+        "tags": [
+          "transactions"
+        ],
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Workspace id; non-members get 404"
+          }
+        ],
+        "description": "Up to 100 items, each as for a single operation. Validation errors of all items come in one response, keyed `transactions.<index>.<field>`; a repeated idempotency_key or id within the batch is `duplicate`. Items whose idempotency_key was already posted are returned as they are."
       }
     },
     "/api/workspaces/{wid}/transactions/{id}": {
@@ -1925,7 +2036,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "description": "Without type only description, occurred_on and tag_ids change. With type the money is replaced: its fields as in TransactionInput. Opening balances and reconciliations keep their money.",
+                "description": "Without type only description, occurred_on and tag_ids change. With type the money is replaced: its fields as in TransactionInput (a debt is edited in its form, e.g. transfer, and classified again). An opening balance takes type opening_balance and changes only its amount (natural sign of the account, not zero); a reconciliation keeps its money.",
                 "properties": {
                   "version": {
                     "type": "integer",
@@ -1937,7 +2048,8 @@
                       "expense",
                       "income",
                       "transfer",
-                      "exchange"
+                      "exchange",
+                      "opening_balance"
                     ]
                   },
                   "occurred_on": {
@@ -2101,6 +2213,554 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{wid}/recurring": {
+      "get": {
+        "summary": "Recurring operations",
+        "tags": [
+          "recurring"
+        ],
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Workspace id; non-members get 404"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recurring": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Recurring"
+                      }
+                    }
+                  },
+                  "required": [
+                    "recurring"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a recurring operation",
+        "tags": [
+          "recurring"
+        ],
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Workspace id; non-members get 404"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RecurringInput"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "type",
+                      "account_id"
+                    ],
+                    "properties": {
+                      "transaction_id": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Id"
+                          }
+                        ],
+                        "description": "An operation already paid: recorded as the payment for anchor_on"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recurring": {
+                      "$ref": "#/components/schemas/Recurring"
+                    }
+                  },
+                  "required": [
+                    "recurring"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        }
+      }
+    },
+    "/api/workspaces/{wid}/recurring/due": {
+      "get": {
+        "summary": "Due payments of the active templates, oldest first (at most 12 per template)",
+        "tags": [
+          "recurring"
+        ],
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Workspace id; non-members get 404"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Date"
+            },
+            "description": "Up to this date; default today"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "due": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "recurring": {
+                            "$ref": "#/components/schemas/Recurring"
+                          },
+                          "due_on": {
+                            "$ref": "#/components/schemas/Date"
+                          }
+                        },
+                        "required": [
+                          "recurring",
+                          "due_on"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "due"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        }
+      }
+    },
+    "/api/workspaces/{wid}/recurring/{id}": {
+      "patch": {
+        "summary": "Change a recurring operation; a concurrent change is 409 stale",
+        "tags": [
+          "recurring"
+        ],
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Workspace id; non-members get 404"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RecurringInput"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "version"
+                    ],
+                    "properties": {
+                      "version": {
+                        "type": "integer"
+                      },
+                      "paused": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recurring": {
+                      "$ref": "#/components/schemas/Recurring"
+                    }
+                  },
+                  "required": [
+                    "recurring"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a recurring operation; the posted operations stay",
+        "tags": [
+          "recurring"
+        ],
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Workspace id; non-members get 404"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        }
+      }
+    },
+    "/api/workspaces/{wid}/recurring/{id}/pay": {
+      "post": {
+        "summary": "Pay the oldest due date: post its operation",
+        "description": "due_on must be the next due date (`not_due` otherwise). occurred_on defaults to due_on, or today if due_on is ahead; amount defaults to the template's and is required when it has none. A date paid concurrently is 409 stale.",
+        "tags": [
+          "recurring"
+        ],
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Workspace id; non-members get 404"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "due_on"
+                ],
+                "properties": {
+                  "due_on": {
+                    "$ref": "#/components/schemas/Date"
+                  },
+                  "occurred_on": {
+                    "$ref": "#/components/schemas/Date"
+                  },
+                  "amount": {
+                    "$ref": "#/components/schemas/Money"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "transaction": {
+                      "$ref": "#/components/schemas/Transaction"
+                    }
+                  },
+                  "required": [
+                    "transaction"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        }
+      }
+    },
+    "/api/workspaces/{wid}/recurring/{id}/skip": {
+      "post": {
+        "summary": "Skip the oldest due date",
+        "tags": [
+          "recurring"
+        ],
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Workspace id; non-members get 404"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "due_on"
+                ],
+                "properties": {
+                  "due_on": {
+                    "$ref": "#/components/schemas/Date"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recurring": {
+                      "$ref": "#/components/schemas/Recurring"
+                    }
+                  },
+                  "required": [
+                    "recurring"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        }
+      }
+    },
+    "/api/workspaces/{wid}/recurring/{id}/skips/{due_on}": {
+      "delete": {
+        "summary": "Take back a skip: the date is due again",
+        "description": "Only the latest marked date (last_due_on) can be taken back (`not_last`); a paid date is taken back by deleting its transaction (`paid`).",
+        "tags": [
+          "recurring"
+        ],
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Workspace id; non-members get 404"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "due_on",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recurring": {
+                      "$ref": "#/components/schemas/Recurring"
+                    }
+                  },
+                  "required": [
+                    "recurring"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
           }
         }
       }
@@ -2939,6 +3599,86 @@
         }
       }
     },
+    "/api/me/sessions": {
+      "get": {
+        "summary": "The user's signed-in devices, the current one first",
+        "tags": [
+          "users"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Session"
+                      }
+                    }
+                  },
+                  "required": [
+                    "sessions"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Sign out every other device",
+        "tags": [
+          "users"
+        ],
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          }
+        }
+      }
+    },
+    "/api/me/sessions/{id}": {
+      "delete": {
+        "summary": "Sign out one other device; the current session signs out with /api/logout (`current_session`)",
+        "tags": [
+          "users"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        }
+      }
+    },
     "/api/workspaces/{wid}/people": {
       "get": {
         "summary": "People of the workspace",
@@ -3407,10 +4147,9 @@
               "card",
               "deposit",
               "savings",
-              "lent",
+              "person",
               "credit_card",
-              "loan",
-              "borrowed"
+              "loan"
             ]
           },
           "kind": {
@@ -3448,7 +4187,7 @@
                 "type": "null"
               }
             ],
-            "description": "Set on debt accounts (lent, borrowed); their name is the person's"
+            "description": "Set on person accounts; their name is the person's. A person account is positive when they owe me, negative when I owe them"
           },
           "description": {
             "oneOf": [
@@ -3642,9 +4381,11 @@
               "income",
               "transfer",
               "exchange",
+              "debt",
               "opening_balance",
               "adjustment"
-            ]
+            ],
+            "description": "Classified by the server from the entries: any operation with a person's account is debt; otherwise the posted form (transfer is between own accounts)"
           },
           "occurred_on": {
             "$ref": "#/components/schemas/Date"
@@ -4244,7 +4985,7 @@
       },
       "Person": {
         "type": "object",
-        "description": "A person the user lends to or borrows from; their debts are lent/borrowed accounts",
+        "description": "A person the user lends to or borrows from; what is owed either way is one person account per currency",
         "properties": {
           "id": {
             "$ref": "#/components/schemas/Id"
@@ -4270,6 +5011,284 @@
           "id",
           "name",
           "inserted_at"
+        ]
+      },
+      "Recurring": {
+        "type": "object",
+        "description": "A repeating operation: a template with a schedule. It writes nothing to the ledger; paying a due date posts an ordinary transaction. Dates are anchor_on + n * every units (a month step keeps the anchor's day where the month has it).",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense",
+              "income",
+              "transfer"
+            ]
+          },
+          "account_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "to_account_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "category_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when it differs every time; paying then requires an amount"
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "year"
+            ]
+          },
+          "every": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "anchor_on": {
+            "$ref": "#/components/schemas/Date"
+          },
+          "auto": {
+            "type": "boolean",
+            "description": "Paid by the server on its dates"
+          },
+          "paused_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "last_due_on": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest date paid or skipped"
+          },
+          "next_due_on": {
+            "$ref": "#/components/schemas/Date"
+          },
+          "inserted_at": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "updated_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DateTime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_skipped": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether last_due_on was skipped rather than paid"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "account_id",
+          "currency",
+          "unit",
+          "every",
+          "anchor_on",
+          "auto",
+          "version",
+          "next_due_on",
+          "inserted_at"
+        ]
+      },
+      "RecurringInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "expense",
+              "income",
+              "transfer"
+            ]
+          },
+          "account_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "to_account_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Transfer only; same currency as account_id"
+          },
+          "category_id": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expense and income only"
+          },
+          "amount": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "week",
+              "month",
+              "year"
+            ],
+            "default": "month"
+          },
+          "every": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "default": 1
+          },
+          "anchor_on": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Date"
+              }
+            ],
+            "description": "The first date; default today in the workspace timezone"
+          },
+          "auto": {
+            "type": "boolean",
+            "description": "Requires an amount"
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "description": "A signed-in device. user_agent and ip are as seen at sign-in; last_seen_at is refreshed at most every five minutes; current marks the session of this request.",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "user_agent": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ip": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_seen_at": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "inserted_at": {
+            "$ref": "#/components/schemas/DateTime"
+          },
+          "current": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "last_seen_at",
+          "inserted_at",
+          "current"
         ]
       }
     },

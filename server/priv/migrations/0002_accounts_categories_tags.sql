@@ -22,8 +22,8 @@ INSERT INTO currencies (code, exponent, name) VALUES
   ('KWD', 3, 'Kuwaiti Dinar'),
   ('BHD', 3, 'Bahraini Dinar');
 
--- A person the user lends to or borrows from. Their debts are accounts of
--- type lent/borrowed, one per kind and currency (see accounts).
+-- A person the user lends to or borrows from. What is owed either way is
+-- one account of type person per currency (see accounts).
 CREATE TABLE people (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   workspace_id uuid NOT NULL REFERENCES workspaces,
@@ -36,9 +36,10 @@ CREATE TABLE people (
 CREATE UNIQUE INDEX people_name_index ON people (workspace_id, lower(name));
 
 -- User accounts hold or owe money: assets (cash, bank, card, deposit,
--- savings, lent — money owed to me) and liabilities (credit_card, loan,
--- borrowed — money I owe). Personal debts are lent/borrowed accounts of a
--- person; their name is the person's, kept by accounts_person_name. System accounts (income, expense,
+-- savings) and liabilities (credit_card, loan). The settlement with a person
+-- is a person account, an asset whose balance is what the person owes me and
+-- goes negative when I owe them; its name is the person's, kept by
+-- accounts_person_name. System accounts (income, expense,
 -- opening_balance, exchange, adjustment) are the counterparts that keep every
 -- transaction balanced; there is at most one per workspace, type and currency.
 -- idempotency_key/hash: a client key against duplicate creation on retry and
@@ -48,13 +49,13 @@ CREATE TABLE accounts (
   workspace_id uuid NOT NULL REFERENCES workspaces,
   name text NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
   type text NOT NULL CHECK (type IN (
-    'cash', 'bank', 'card', 'deposit', 'savings', 'lent', 'credit_card', 'loan', 'borrowed',
+    'cash', 'bank', 'card', 'deposit', 'savings', 'person', 'credit_card', 'loan',
     'income', 'expense', 'opening_balance', 'exchange', 'adjustment'
   )),
   kind text NOT NULL GENERATED ALWAYS AS (
     CASE
-      WHEN type IN ('cash', 'bank', 'card', 'deposit', 'savings', 'lent') THEN 'asset'
-      WHEN type IN ('credit_card', 'loan', 'borrowed') THEN 'liability'
+      WHEN type IN ('cash', 'bank', 'card', 'deposit', 'savings', 'person') THEN 'asset'
+      WHEN type IN ('credit_card', 'loan') THEN 'liability'
       WHEN type = 'income' THEN 'income'
       WHEN type = 'expense' THEN 'expense'
       ELSE 'equity'
@@ -73,7 +74,7 @@ CREATE TABLE accounts (
   UNIQUE (workspace_id, id, currency),
   UNIQUE (workspace_id, id, currency, kind),
   FOREIGN KEY (workspace_id, person_id) REFERENCES people (workspace_id, id),
-  CHECK ((type IN ('lent', 'borrowed')) = (person_id IS NOT NULL)),
+  CHECK ((type = 'person') = (person_id IS NOT NULL)),
   CHECK ((idempotency_key IS NULL) = (idempotency_hash IS NULL))
 );
 
@@ -81,9 +82,9 @@ CREATE INDEX accounts_workspace_id_index ON accounts (workspace_id);
 CREATE UNIQUE INDEX accounts_system_index ON accounts (workspace_id, type, currency) WHERE system;
 CREATE UNIQUE INDEX accounts_name_index
   ON accounts (workspace_id, lower(name)) WHERE NOT system AND person_id IS NULL AND archived_at IS NULL;
--- A person has at most one open debt account per kind and currency.
+-- A person has at most one open account per currency.
 CREATE UNIQUE INDEX accounts_person_index
-  ON accounts (person_id, type, currency) WHERE person_id IS NOT NULL AND archived_at IS NULL;
+  ON accounts (person_id, currency) WHERE person_id IS NOT NULL AND archived_at IS NULL;
 CREATE UNIQUE INDEX accounts_idempotency_key_index ON accounts (workspace_id, idempotency_key);
 
 CREATE FUNCTION accounts_guard() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -98,7 +99,7 @@ END $$;
 CREATE TRIGGER accounts_guard BEFORE UPDATE ON accounts
   FOR EACH ROW EXECUTE FUNCTION accounts_guard();
 
--- A debt account is named after its person: the name is copied on every
+-- A person account is named after its person: the name is copied on every
 -- write, and renaming the person renames their accounts.
 CREATE FUNCTION accounts_person_name() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

@@ -18,7 +18,7 @@ defmodule Networth.Ledger do
   with amounts as decimal strings in major units.
   """
 
-  alias Networth.Ledger.{Adjustment, Editing, History, Posting}
+  alias Networth.Ledger.{Adjustment, Batch, Editing, History, Posting}
 
   @doc """
   Posts a new operation. Params by type:
@@ -40,6 +40,15 @@ defmodule Networth.Ledger do
   """
   defdelegate create(scope, params), to: Posting
 
+  @doc """
+  Posts up to 100 operations from `"transactions"` (each as for `create/2`)
+  in one database transaction: all or none. Validation errors of all items
+  come at once, keyed `transactions.<index>.<field>`. Items with an
+  idempotency_key already posted are returned as they are, so a retried batch
+  posts nothing twice.
+  """
+  defdelegate create_many(scope, params), to: Batch
+
   @doc false
   # Used by Accounts.create/2. `amount` is in the account's natural sign.
   defdelegate post_opening_balance(scope, account, amount, occurred_on), to: Posting
@@ -59,7 +68,9 @@ defmodule Networth.Ledger do
   `{:error, :stale}`. Without `type` only description, occurred_on and
   tag_ids change; with `type` the money is replaced as well, its fields given
   as for `create/2`. Archived accounts and categories already in the operation
-  may stay. Opening balances and reconciliations keep their money.
+  may stay. An opening balance changes only its amount (`type`
+  "opening_balance", `amount` in the account's natural sign); a
+  reconciliation keeps its money.
   """
   defdelegate update(scope, id, params), to: Editing
 
@@ -71,7 +82,7 @@ defmodule Networth.Ledger do
 
   @doc """
   Lists transactions, newest first (by occurred_on, then id). Filters: account_id,
-  category_id (any line in it or its subcategories), tag_id, type, from, to.
+  person_id (any of the person's accounts, in every currency), category_id (any line in it or its subcategories), tag_id, type, from, to.
   Paginated by `limit` and `cursor`: pass the returned `next_cursor` to get
   the next page; it is nil on the last page.
   """

@@ -16,6 +16,7 @@ defmodule Networth.Web.WorkspaceRouter do
     Categories,
     Ledger,
     People,
+    Recurring,
     Reports,
     Tags,
     Workspaces
@@ -174,6 +175,16 @@ defmodule Networth.Web.WorkspaceRouter do
     )
   end
 
+  post "/transactions/batch" do
+    send_result(
+      conn,
+      Ledger.create_many(scope(conn), conn.body_params),
+      :transactions,
+      fn transactions -> Enum.map(transactions, &Serializer.transaction/1) end,
+      201
+    )
+  end
+
   get "/transactions/:id" do
     send_result(conn, Ledger.get(scope(conn), id), :transaction, &Serializer.transaction/1)
   end
@@ -188,6 +199,46 @@ defmodule Networth.Web.WorkspaceRouter do
   delete "/transactions/:id" do
     params = Map.merge(conn.query_params, conn.body_params)
     send_empty(conn, Ledger.delete(scope(conn), id, params))
+  end
+
+  # Recurring operations
+
+  get "/recurring" do
+    send_list(conn, Recurring.list(scope(conn)), :recurring, &Serializer.recurring/1)
+  end
+
+  post "/recurring" do
+    result = Recurring.create(scope(conn), conn.body_params)
+    send_result(conn, result, :recurring, &Serializer.recurring/1, 201)
+  end
+
+  get "/recurring/due" do
+    result = Recurring.due(scope(conn), conn.query_params)
+    send_list(conn, result, :due, &Serializer.due_payment/1)
+  end
+
+  patch "/recurring/:id" do
+    result = Recurring.update(scope(conn), id, conn.body_params)
+    send_result(conn, result, :recurring, &Serializer.recurring/1)
+  end
+
+  delete "/recurring/:id" do
+    send_empty(conn, Recurring.delete(scope(conn), id))
+  end
+
+  post "/recurring/:id/pay" do
+    result = Recurring.pay(scope(conn), id, conn.body_params)
+    send_result(conn, result, :transaction, &Serializer.transaction/1, 201)
+  end
+
+  post "/recurring/:id/skip" do
+    result = Recurring.skip(scope(conn), id, conn.body_params)
+    send_result(conn, result, :recurring, &Serializer.recurring/1)
+  end
+
+  delete "/recurring/:id/skips/:due_on" do
+    result = Recurring.unskip(scope(conn), id, due_on)
+    send_result(conn, result, :recurring, &Serializer.recurring/1)
   end
 
   # Categories and tags

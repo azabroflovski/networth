@@ -2,9 +2,10 @@ defmodule Networth.Accounts do
   @moduledoc """
   Financial accounts of a workspace.
 
-  User accounts are assets (cash, bank, card, deposit, savings, lent)
-  or liabilities (credit_card, loan, borrowed). Personal debts are lent
-  (owed to me) and borrowed (I owe) accounts named after the counterparty. System accounts (income, expense, opening_balance,
+  User accounts are assets (cash, bank, card, deposit, savings) or
+  liabilities (credit_card, loan). The settlement with a person is a person
+  account: an asset whose balance is what they owe me, negative when I owe
+  them. System accounts (income, expense, opening_balance,
   exchange) are created on demand, one per workspace and currency, and act as
   the other side of every ledger posting.
 
@@ -15,7 +16,7 @@ defmodule Networth.Accounts do
   alias Networth.{Activity, DB, Ledger, Money, Params, Scope, Workspaces}
   alias Networth.Accounts.Account
 
-  @user_types ~w(cash bank card deposit savings lent credit_card loan borrowed)
+  @user_types ~w(cash bank card deposit savings person credit_card loan)
 
   # Debit-normal kinds: their balance is the sum of their entries; for the
   # other kinds it is the negated sum (what is owed, earned or invested).
@@ -83,9 +84,9 @@ defmodule Networth.Accounts do
   string) is posted as an opening_balance transaction dated `opened_on`
   (default today in the workspace timezone).
 
-  A debt account (`lent`, `borrowed`) belongs to `person_id` and takes the
-  person's name; a person has one open account per kind and currency, so
-  asking for it again returns the existing one.
+  A person account belongs to `person_id` and takes the person's name; a
+  person has one open account per currency, so asking for it again returns
+  the existing one.
 
   With an `idempotency_key`, a retried request returns the account created
   by the first one; the same key with other params is
@@ -94,7 +95,6 @@ defmodule Networth.Accounts do
   def create(%Scope{} = scope, params) do
     with {:ok,
           %{
-            type: type,
             currency: currency,
             opened_on: opened_on,
             key: key,
@@ -109,18 +109,16 @@ defmodule Networth.Accounts do
              owner: owner(scope, params["type"], params)
            ),
          {:ok, opening_balance} <- Params.amount(params, "opening_balance", currency) do
-      case person_id && open_debt_account(scope, person_id, type, currency) do
+      case person_id && open_person_account(scope, person_id, currency) do
         %{id: id} -> get(scope, id)
         nil -> insert(scope, params, attrs, name, person_id, opening_balance, opened_on, key)
       end
     end
   end
 
-  @debt_types ~w(lent borrowed)
-
-  # A debt account belongs to a person and is named after them; any other
+  # A person account belongs to a person and is named after them; any other
   # account has its own name and no person.
-  defp owner(scope, type, params) when type in @debt_types do
+  defp owner(scope, "person", params) do
     with {:ok, person_id} <- Params.id(params, "person_id", required: true),
          {:ok, _} <-
            (case Networth.People.get(scope, person_id) do
@@ -137,14 +135,13 @@ defmodule Networth.Accounts do
     end
   end
 
-  defp open_debt_account(scope, person_id, type, currency) do
+  defp open_person_account(scope, person_id, currency) do
     DB.one(
       """
       SELECT id FROM accounts
-      WHERE workspace_id = $1 AND person_id = $2 AND type = $3 AND currency = $4
-        AND archived_at IS NULL
+      WHERE workspace_id = $1 AND person_id = $2 AND currency = $3 AND archived_at IS NULL
       """,
-      [scope.workspace_id, person_id, type, currency]
+      [scope.workspace_id, person_id, currency]
     )
   end
 
@@ -224,7 +221,7 @@ defmodule Networth.Accounts do
 
   @doc """
   Renames, describes and/or archives (`"archived" => true`) an account. A
-  debt account is renamed through its person.
+  person account is renamed through its person.
   """
   def update(%Scope{} = scope, id, params) do
     with {:ok, account} <- get(scope, id),
@@ -325,7 +322,7 @@ defmodule Networth.Accounts do
       {:unique_violation, "accounts_name_index"} ->
         DB.rollback({:invalid, %{"name" => %{code: :already_exists}}})
 
-      # A concurrent request opened the same debt account first.
+      # A concurrent request opened the same person account first.
       {:unique_violation, "accounts_person_index"} ->
         DB.rollback({:invalid, %{"person_id" => %{code: :already_exists}}})
 

@@ -8,17 +8,23 @@ CREATE TABLE users (
 
 CREATE UNIQUE INDEX users_email_index ON users (email);
 
--- Only a SHA-256 hash of the bearer token is stored.
-CREATE TABLE user_tokens (
+-- A signed-in device. It is presented by a bearer token (or the session
+-- cookie holding it), of which only a SHA-256 hash is stored. user_agent and
+-- ip are as seen at sign-in; last_seen_at is refreshed at most every few
+-- minutes, so the list of sessions can tell the devices apart.
+CREATE TABLE user_sessions (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
   token_hash bytea NOT NULL,
+  user_agent text CHECK (length(user_agent) <= 500),
+  ip text CHECK (length(ip) <= 45),
   expires_at timestamptz NOT NULL,
+  last_seen_at timestamptz NOT NULL DEFAULT now(),
   inserted_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE UNIQUE INDEX user_tokens_token_hash_index ON user_tokens (token_hash);
-CREATE INDEX user_tokens_user_id_index ON user_tokens (user_id);
+CREATE UNIQUE INDEX user_sessions_token_hash_index ON user_sessions (token_hash);
+CREATE INDEX user_sessions_user_id_index ON user_sessions (user_id);
 
 -- timezone (IANA name) defines "today" for the workspace: default operation
 -- dates and period boundaries. Validated by the application against

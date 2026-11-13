@@ -1,7 +1,7 @@
 defmodule Networth.Maintenance do
   @moduledoc """
-  Hourly housekeeping: deletes expired tokens and purges workspaces whose
-  scheduled deletion time has passed.
+  Hourly housekeeping: deletes expired sessions, purges workspaces whose
+  scheduled deletion time has passed and posts automatic recurring payments.
   """
 
   use GenServer
@@ -18,8 +18,9 @@ defmodule Networth.Maintenance do
 
   @impl true
   def handle_info(:run, state) do
-    Networth.Users.delete_expired_tokens()
+    Networth.Users.delete_expired_sessions()
     Networth.Workspaces.purge_due_deletions()
+    Networth.Recurring.post_auto()
     schedule()
     {:noreply, state}
   end

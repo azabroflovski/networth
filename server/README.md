@@ -48,17 +48,17 @@ lib/networth/
   db.ex, db/            пул, запросы, транзакции, мигратор, uuid как строки
   params.ex, money.ex   проверка ввода, суммы
   scope.ex              %Scope{user_id, workspace_id, role}
-  users.ex              регистрация, вход, токены (rate_limit.ex — попытки входа)
+  users.ex              регистрация, вход, сессии устройств (rate_limit.ex — попытки входа)
   workspaces.ex, workspaces/   workspace, участники, приглашения, удаление
   accounts.ex           счета, системные счета, балансы
   people.ex             люди и их счета-долги
   ledger.ex, ledger/    проведение, правка и удаление, сверка, история
   categories.ex, tags.ex, budgets.ex, reports.ex, activity.ex
-  maintenance.ex        ежечасно: просроченные токены, удаление workspace
+  maintenance.ex        ежечасно: просроченные сессии, удаление workspace
   web/
     router.ex           публичные маршруты и маршруты пользователя
     workspace_router.ex всё внутри /api/workspaces/:wid
-    auth.ex             токен или cookie, членство → scope
+    auth.ex             токен или cookie → пользователь и сессия, членство → scope
     response.ex         ответы и ошибки ядра → статусы HTTP
     serializer.ex       форма данных в ответах
     error_messages.ex   код ошибки валидации → английский текст

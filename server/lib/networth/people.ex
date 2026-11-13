@@ -1,8 +1,8 @@
 defmodule Networth.People do
   @moduledoc """
-  People of a workspace. A person groups their debt accounts (`lent`,
-  `borrowed`), one per kind and currency; the accounts carry the person's
-  name, which the database keeps in sync on rename.
+  People of a workspace. What is owed with a person, either way, is their
+  person account, one per currency; the accounts carry the person's name,
+  which the database keeps in sync on rename.
   """
 
   alias Networth.{Activity, DB, Params, Scope}

@@ -7,21 +7,20 @@ defmodule Networth.PeopleTest do
     register!()
   end
 
-  test "a person's debts are accounts, one per kind and currency, named after them", %{
+  test "what is owed with a person is one account per currency, named after them", %{
     scope: scope
   } do
     sasha = person!(scope, "Sasha")
-    uzs = debt!(scope, "lent", "UZS", sasha)
-    usd = debt!(scope, "lent", "USD", sasha)
-    owed = debt!(scope, "borrowed", "UZS", sasha)
+    uzs = person_account!(scope, "UZS", sasha)
+    usd = person_account!(scope, "USD", sasha)
 
-    assert {uzs.name, usd.name, owed.name} == {"Sasha", "Sasha", "Sasha"}
-    assert Enum.uniq([uzs.id, usd.id, owed.id]) |> length() == 3
+    assert {uzs.name, usd.name} == {"Sasha", "Sasha"}
+    assert uzs.id != usd.id
 
-    # Asking again for the same kind and currency returns the open account.
+    # Asking again for the same currency returns the open account.
     assert {:ok, again} =
              Accounts.create(scope, %{
-               "type" => "lent",
+               "type" => "person",
                "currency" => "UZS",
                "person_id" => sasha.id
              })
@@ -33,7 +32,7 @@ defmodule Networth.PeopleTest do
     scope: scope
   } do
     sasha = person!(scope, "Sasha")
-    account = debt!(scope, "lent", "UZS", sasha)
+    account = person_account!(scope, "UZS", sasha)
 
     assert {:ok, %{name: "Sasha work", description: "pays after payday"}} =
              People.update(scope, sasha.id, %{
@@ -50,18 +49,18 @@ defmodule Networth.PeopleTest do
              Accounts.update(scope, account.id, %{"description" => "IOU"})
   end
 
-  test "debt accounts need a person of the workspace; other accounts need a name", %{
+  test "person accounts need a person of the workspace; other accounts need a name", %{
     scope: scope
   } do
     assert {:error, {:invalid, %{"person_id" => %{code: :required}}}} =
-             Accounts.create(scope, %{"type" => "lent", "currency" => "UZS"})
+             Accounts.create(scope, %{"type" => "person", "currency" => "UZS"})
 
     %{scope: other} = register!()
     stranger = person!(other, "Stranger")
 
     assert {:error, {:invalid, %{"person_id" => %{code: :not_found}}}} =
              Accounts.create(scope, %{
-               "type" => "lent",
+               "type" => "person",
                "currency" => "UZS",
                "person_id" => stranger.id
              })
@@ -82,7 +81,7 @@ defmodule Networth.PeopleTest do
   end
 
   @tag capture_log: true
-  test "the database ties debt accounts to people", %{scope: scope} do
+  test "the database ties person accounts to people", %{scope: scope} do
     sasha = person!(scope, "Sasha")
 
     insert = fn type, person_id ->
@@ -92,15 +91,15 @@ defmodule Networth.PeopleTest do
       )
     end
 
-    assert {:error, %Postgrex.Error{postgres: %{code: :check_violation}}} = insert.("lent", nil)
+    assert {:error, %Postgrex.Error{postgres: %{code: :check_violation}}} = insert.("person", nil)
 
     assert {:error, %Postgrex.Error{postgres: %{code: :check_violation}}} =
              insert.("cash", sasha.id)
 
-    assert {:ok, _} = insert.("lent", sasha.id)
+    assert {:ok, _} = insert.("person", sasha.id)
 
     assert {:error, %Postgrex.Error{postgres: %{code: :unique_violation}}} =
-             insert.("lent", sasha.id)
+             insert.("person", sasha.id)
   end
 
   test "people changes are in the activity log", %{scope: scope} do

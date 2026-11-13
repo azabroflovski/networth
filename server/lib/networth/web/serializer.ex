@@ -34,10 +34,40 @@ defmodule Networth.Web.Serializer do
     |> Map.put(:balance, Money.format(a.balance, a.currency))
   end
 
+  def session(s), do: Map.take(s, [:id, :user_agent, :ip, :last_seen_at, :inserted_at, :current])
+
   def person(p), do: Map.take(p, [:id, :name, :description, :inserted_at])
 
   def category(c),
     do: Map.take(c, [:id, :parent_id, :kind, :name, :system, :archived_at, :inserted_at])
+
+  def recurring(r) do
+    r
+    |> Map.take([
+      :id,
+      :type,
+      :account_id,
+      :to_account_id,
+      :currency,
+      :category_id,
+      :description,
+      :unit,
+      :every,
+      :anchor_on,
+      :auto,
+      :paused_at,
+      :version,
+      :last_due_on,
+      :last_skipped,
+      :inserted_at,
+      :updated_at
+    ])
+    |> Map.put(:amount, r.amount && Money.format(r.amount, r.currency))
+    |> Map.put(:next_due_on, Networth.Recurring.next_due(r))
+  end
+
+  def due_payment(%{template: template, due_on: due_on}),
+    do: %{recurring: recurring(template), due_on: due_on}
 
   def tag(t), do: Map.take(t, [:id, :name, :color, :inserted_at])
 

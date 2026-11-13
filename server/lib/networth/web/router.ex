@@ -38,7 +38,7 @@ defmodule Networth.Web.Router do
   end
 
   post "/api/register" do
-    case Users.register(conn.body_params) do
+    case Users.register(conn.body_params, device(conn)) do
       {:ok, %{user: user, workspace: workspace, token: token}} ->
         body = %{user: Serializer.user(user), workspace: Serializer.workspace(workspace)}
         {conn, body} = deliver_token(conn, body, token)
@@ -50,7 +50,14 @@ defmodule Networth.Web.Router do
   end
 
   post "/api/login" do
-    case Users.login(conn.body_params["email"], conn.body_params["password"], conn.remote_ip) do
+    %{user_agent: user_agent} = device(conn)
+
+    case Users.login(
+           conn.body_params["email"],
+           conn.body_params["password"],
+           conn.remote_ip,
+           user_agent
+         ) do
       {:ok, %{user: user, token: token}} ->
         {conn, body} = deliver_token(conn, %{user: Serializer.user(user)}, token)
         send_json(conn, 200, body)
@@ -63,7 +70,7 @@ defmodule Networth.Web.Router do
   # The signed-in user
 
   post "/api/logout" do
-    :ok = Users.delete_token(conn.assigns.token)
+    :ok = Users.delete_session(conn.assigns.session_id)
     conn |> end_session() |> send_resp(204, "")
   end
 
@@ -83,9 +90,26 @@ defmodule Networth.Web.Router do
 
   post "/api/me/password" do
     result =
-      Users.change_password(conn.assigns.current_user, conn.assigns.token, conn.body_params)
+      Users.change_password(conn.assigns.current_user, conn.assigns.session_id, conn.body_params)
 
     send_empty(conn, result)
+  end
+
+  get "/api/me/sessions" do
+    %{current_user: user, session_id: current} = conn.assigns
+    send_list(conn, Users.list_sessions(user, current), :sessions, &Serializer.session/1)
+  end
+
+  # Signs out every other device.
+  delete "/api/me/sessions" do
+    %{current_user: user, session_id: current} = conn.assigns
+    Users.end_other_sessions(user, current)
+    send_resp(conn, 204, "")
+  end
+
+  delete "/api/me/sessions/:id" do
+    %{current_user: user, session_id: current} = conn.assigns
+    send_empty(conn, Users.end_session(user, id, current))
   end
 
   get "/api/workspaces" do

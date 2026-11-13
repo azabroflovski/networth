@@ -71,13 +71,13 @@ defmodule Networth.DataCase do
     person
   end
 
-  @doc "A debt account (`lent` or `borrowed`) of a new or given person."
-  def debt!(scope, type, currency, person \\ nil, attrs \\ %{}) do
+  @doc "The account of a new or given person in `currency`: what is owed with them."
+  def person_account!(scope, currency, person \\ nil, attrs \\ %{}) do
     person = person || person!(scope, "Person #{System.unique_integer([:positive])}")
 
     account!(
       scope,
-      Map.merge(%{"type" => type, "currency" => currency, "person_id" => person.id}, attrs)
+      Map.merge(%{"type" => "person", "currency" => currency, "person_id" => person.id}, attrs)
     )
   end
 

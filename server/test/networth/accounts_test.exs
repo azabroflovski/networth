@@ -162,78 +162,76 @@ defmodule Networth.AccountsTest do
       }
     end
 
-    test "money lent is an asset that shrinks as it is repaid or forgiven", %{
+    test "the account of a person goes both ways: plus when they owe me, minus when I owe", %{
       scope: scope,
       cash: cash
     } do
-      sasha = debt!(scope, "lent", "USD", person!(scope, "Sasha"))
-      assert sasha.kind == "asset"
-      assert sasha.name == "Sasha"
+      sasha = person_account!(scope, "USD", person!(scope, "Sasha"))
+      assert {sasha.kind, sasha.name} == {"asset", "Sasha"}
+
+      transfer = fn from, to, amount ->
+        post!(scope, %{
+          "type" => "transfer",
+          "from_account_id" => from.id,
+          "to_account_id" => to.id,
+          "amount" => amount
+        })
+      end
+
+      # Gave 100, got 60 back: Sasha owes 40.
+      transfer.(cash, sasha, "100")
+      transfer.(sasha, cash, "60")
+      assert balance(scope, sasha.id) == 4000
+
+      # Borrowed 100 from Sasha: the debts meet, I owe 60.
+      transfer.(sasha, cash, "100")
+      assert balance(scope, sasha.id) == -6000
+
+      transfer.(cash, sasha, "60")
+      assert balance(scope, sasha.id) == 0
+      assert balance(scope, cash.id) == 100_000
+    end
+
+    test "a debt is forgiven by an expense or an income on the person's account", %{
+      scope: scope,
+      cash: cash
+    } do
+      sasha = person_account!(scope, "USD")
 
       post!(scope, %{
         "type" => "transfer",
         "from_account_id" => cash.id,
         "to_account_id" => sasha.id,
-        "amount" => "100"
+        "amount" => "40"
       })
 
-      post!(scope, %{
-        "type" => "transfer",
-        "from_account_id" => sasha.id,
-        "to_account_id" => cash.id,
-        "amount" => "60"
-      })
-
-      assert balance(scope, sasha.id) == 4000
-
-      {:ok, written_off} =
-        Categories.create(scope, %{"name" => "Written-off debts", "kind" => "expense"})
-
-      post!(scope, %{
-        "type" => "expense",
-        "account_id" => sasha.id,
-        "amount" => "40",
-        "category_id" => written_off.id
-      })
-
+      post!(scope, %{"type" => "expense", "account_id" => sasha.id, "amount" => "40"})
       assert balance(scope, sasha.id) == 0
-      assert balance(scope, cash.id) == 96_000
-    end
 
-    test "money borrowed is a liability that grows and is paid back", %{scope: scope, cash: cash} do
-      mom = debt!(scope, "borrowed", "USD")
-      assert mom.kind == "liability"
+      mom = person_account!(scope, "USD")
 
       post!(scope, %{
         "type" => "transfer",
         "from_account_id" => mom.id,
         "to_account_id" => cash.id,
-        "amount" => "500"
+        "amount" => "25"
       })
 
-      assert balance(scope, mom.id) == 50_000
-      assert balance(scope, cash.id) == 150_000
-
-      post!(scope, %{
-        "type" => "transfer",
-        "from_account_id" => cash.id,
-        "to_account_id" => mom.id,
-        "amount" => "200"
-      })
-
-      assert balance(scope, mom.id) == 30_000
+      post!(scope, %{"type" => "income", "account_id" => mom.id, "amount" => "25"})
+      assert balance(scope, mom.id) == 0
     end
 
-    test "an existing debt can be entered as an opening balance", %{scope: scope} do
-      bank = debt!(scope, "borrowed", "USD", nil, %{"opening_balance" => "250"})
+    test "an existing debt can be entered as an opening balance, either way", %{scope: scope} do
+      owes_me = person_account!(scope, "USD", nil, %{"opening_balance" => "250"})
+      i_owe = person_account!(scope, "USD", nil, %{"opening_balance" => "-80"})
 
-      assert bank.balance == 25_000
+      assert {owes_me.balance, i_owe.balance} == {25_000, -8_000}
       assert ledger_totals(scope) == [%{currency: "USD", total: 0}]
     end
 
-    test "debts count in net worth", %{scope: scope, cash: cash} do
-      sasha = debt!(scope, "lent", "USD")
-      mom = debt!(scope, "borrowed", "USD")
+    test "in net worth what I owe a person is a liability", %{scope: scope, cash: cash} do
+      sasha = person_account!(scope, "USD")
+      mom = person_account!(scope, "USD")
 
       post!(scope, %{
         "type" => "transfer",

@@ -118,22 +118,81 @@ defmodule Networth.Ledger.EditingTest do
       assert Enum.any?(entries, &(&1.account_id == cash.id and &1.amount == -1_200))
     end
 
-    test "opening balances keep their money", %{scope: scope, cash: cash} do
+    test "an opening balance changes its amount, not its kind or account",
+         %{scope: scope, cash: cash, card: card} do
       {:ok, %{transactions: [opening]}} =
         Ledger.list(scope, %{"type" => "opening_balance", "account_id" => cash.id})
 
-      assert {:error, {:invalid, %{"type" => %{code: :immutable}}}} =
+      assert {:ok, updated} =
                Ledger.update(scope, opening.id, %{
                  "version" => opening.version,
-                 "type" => "expense",
-                 "account_id" => cash.id,
-                 "amount" => "1"
+                 "type" => "opening_balance",
+                 "account_id" => card.id,
+                 "amount" => "100000"
                })
 
-      assert {:ok, %{description: "Start"}} =
+      assert updated.type == "opening_balance"
+      # 100 000 opening less the 10 spent in setup.
+      assert balance(scope, cash.id) == 9_999_000
+      assert balance(scope, card.id) == 0
+      assert ledger_totals(scope) == [%{currency: "USD", total: 0}, %{currency: "UZS", total: 0}]
+
+      assert [%{action: "transaction.updated"}] =
+               Enum.filter(events(scope, opening.id), &(&1.action == "transaction.updated"))
+
+      for {params, field, code} <- [
+            {%{"type" => "expense", "account_id" => cash.id, "amount" => "1"}, "type",
+             :immutable},
+            {%{"type" => "opening_balance", "amount" => "0"}, "amount", :not_positive},
+            {%{"type" => "opening_balance"}, "amount", :required}
+          ] do
+        assert {:error, {:invalid, %{^field => %{code: ^code}}}} =
+                 Ledger.update(scope, opening.id, Map.put(params, "version", updated.version))
+      end
+    end
+
+    test "a liability's opening balance is the amount owed", %{scope: scope} do
+      credit = account!(scope, %{"type" => "credit_card", "opening_balance" => "300"})
+
+      {:ok, %{transactions: [opening]}} =
+        Ledger.list(scope, %{"type" => "opening_balance", "account_id" => credit.id})
+
+      assert {:ok, _} =
                Ledger.update(scope, opening.id, %{
                  "version" => opening.version,
-                 "description" => "Start"
+                 "type" => "opening_balance",
+                 "amount" => "500"
+               })
+
+      assert balance(scope, credit.id) == 50_000
+    end
+
+    test "a reconciliation keeps its money", %{scope: scope, cash: cash} do
+      {:ok, adjustment} = Ledger.adjust_balance(scope, cash.id, %{"balance" => "999000"})
+
+      for type <- ["opening_balance", "expense"] do
+        assert {:error, {:invalid, %{"type" => %{code: :immutable}}}} =
+                 Ledger.update(scope, adjustment.id, %{
+                   "version" => adjustment.version,
+                   "type" => type,
+                   "account_id" => cash.id,
+                   "amount" => "1"
+                 })
+      end
+
+      assert {:ok, %{description: "Counted"}} =
+               Ledger.update(scope, adjustment.id, %{
+                 "version" => adjustment.version,
+                 "description" => "Counted"
+               })
+    end
+
+    test "an operation does not become an opening balance", %{scope: scope, tx: tx} do
+      assert {:error, {:invalid, %{"type" => %{code: :immutable}}}} =
+               Ledger.update(scope, tx.id, %{
+                 "version" => tx.version,
+                 "type" => "opening_balance",
+                 "amount" => "1"
                })
     end
 

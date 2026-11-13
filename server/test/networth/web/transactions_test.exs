@@ -194,4 +194,28 @@ defmodule Networth.Web.TransactionsTest do
              "fee_amount" => "0.00"
            }
   end
+
+  test "a batch posts all operations or none" do
+    {token, ws} = register("batch@example.com")
+
+    {201, %{"account" => cash}} =
+      request(
+        :post,
+        "/api/workspaces/#{ws}/accounts",
+        %{name: "Cash", type: "cash", currency: "UZS", opening_balance: "1000000"},
+        token
+      )
+
+    path = "/api/workspaces/#{ws}/transactions/batch"
+    item = &%{type: "expense", account_id: cash["id"], amount: &1}
+
+    {422, %{"errors" => %{"transactions.1.amount" => %{"code" => "not_positive"}}}} =
+      request(:post, path, %{transactions: [item.("100"), item.("0")]}, token)
+
+    {201, %{"transactions" => [%{"type" => "expense"}, %{"type" => "expense"}]}} =
+      request(:post, path, %{transactions: [item.("100"), item.("200")]}, token)
+
+    {200, %{"account" => %{"balance" => "999700.00"}}} =
+      request(:get, "/api/workspaces/#{ws}/accounts/#{cash["id"]}", nil, token)
+  end
 end

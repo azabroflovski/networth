@@ -1,17 +1,19 @@
 defmodule Networth.Users do
   @moduledoc """
-  User accounts, password authentication and bearer tokens.
+  User accounts, password authentication and sessions.
 
-  Registration creates the user, their personal workspace and a first token
-  in one database transaction; login returns a new token too.
+  A session is a signed-in device, presented by a bearer token (only its hash
+  is stored). Registration creates the user, their personal workspace and a
+  first session in one database transaction; login starts a new session.
+  `device` is what is known of the client: `%{user_agent: ..., ip: ...}`.
   """
 
   alias Networth.{DB, Params, RateLimit, Workspaces}
-  alias Networth.Users.User
+  alias Networth.Users.{Session, User}
 
   @user_columns "id, email, name, inserted_at"
 
-  def register(params) do
+  def register(params, device \\ %{}) do
     with {:ok, %{email: email, name: name, password: password}} <-
            Params.all(
              email: email(params),
@@ -28,7 +30,7 @@ defmodule Networth.Users do
             {:error, reason} -> DB.rollback(reason)
           end
 
-        %{user: user, workspace: workspace, token: create_token(user.id)}
+        %{user: user, workspace: workspace, token: create_session(user.id, device)}
       end)
     end
   end
@@ -58,9 +60,9 @@ defmodule Networth.Users do
   Password login with brute-force protection: too many failed attempts for
   an email, or too many attempts from one client address, are refused with
   `{:error, {:rate_limited, retry_after_seconds}}` before checking the
-  password. Returns `{:ok, %{user: user, token: token}}`.
+  password. Returns `{:ok, %{user: user, token: token}}` of a new session.
   """
-  def login(email, password, client_ip) do
+  def login(email, password, client_ip, user_agent \\ nil) do
     limits = Application.fetch_env!(:networth, :login_limits)
     {ip_limit, ip_window} = limits[:per_ip]
     {email_limit, email_window} = limits[:per_email]
@@ -74,7 +76,8 @@ defmodule Networth.Users do
       case authenticate(email, password) do
         {:ok, user} ->
           RateLimit.reset(email_key)
-          {:ok, %{user: user, token: create_token(user.id)}}
+          device = %{user_agent: user_agent, ip: client_ip && to_string(:inet.ntoa(client_ip))}
+          {:ok, %{user: user, token: create_session(user.id, device)}}
 
         error ->
           RateLimit.record(email_key, email_window)
@@ -121,9 +124,10 @@ defmodule Networth.Users do
 
   @doc """
   Changes the password after checking the current one (`current_password`).
-  Every other session of the user ends; `keep_token` stays valid.
+  Every other session of the user ends; `keep_session` (the id of the one
+  asking) stays.
   """
-  def change_password(%User{} = user, keep_token, params) do
+  def change_password(%User{} = user, keep_session, params) do
     with {:ok, %{current: current, new: new}} <-
            Params.all(current: current_password(params), new: password(params)),
          {:ok, _} <- check_current(user, current) do
@@ -134,9 +138,9 @@ defmodule Networth.Users do
             hash_password(new)
           ])
 
-          DB.query!("DELETE FROM user_tokens WHERE user_id = $1 AND token_hash <> $2", [
+          DB.query!("DELETE FROM user_sessions WHERE user_id = $1 AND id <> $2", [
             user.id,
-            token_hash(keep_token)
+            keep_session
           ])
 
           :ok
@@ -160,39 +164,103 @@ defmodule Networth.Users do
     end
   end
 
-  @doc "Creates a bearer token. Only its hash is stored."
-  def create_token(user_id) do
+  @doc "Starts a session and returns its bearer token. Only the token's hash is stored."
+  def create_session(user_id, device \\ %{}) do
     token = :crypto.strong_rand_bytes(32) |> Base.url_encode64(padding: false)
     ttl_seconds = Application.fetch_env!(:networth, :token_ttl_days) * 86_400
 
     DB.query!(
-      "INSERT INTO user_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, now() + make_interval(secs => $3))",
-      [user_id, token_hash(token), ttl_seconds]
+      """
+      INSERT INTO user_sessions (user_id, token_hash, user_agent, ip, expires_at)
+      VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5))
+      """,
+      [
+        user_id,
+        token_hash(token),
+        device[:user_agent] && String.slice(device[:user_agent], 0, 500),
+        device[:ip],
+        ttl_seconds
+      ]
     )
 
     token
   end
 
-  def get_by_token(token) when is_binary(token) do
-    DB.one(
+  @doc """
+  The live session of a token, `%{id: session_id, user: user}`, or nil. Marks
+  the session as seen now, at most every five minutes so that requests do not
+  write each time.
+  """
+  def get_session(token) when is_binary(token) do
+    row =
+      DB.one(
+        """
+        SELECT s.id AS session_id, s.last_seen_at < now() - interval '5 minutes' AS stale,
+          u.id, u.email, u.name, u.inserted_at
+        FROM user_sessions s JOIN users u ON u.id = s.user_id
+        WHERE s.token_hash = $1 AND s.expires_at > now()
+        """,
+        [token_hash(token)]
+      )
+
+    if row do
+      if row.stale,
+        do:
+          DB.query!("UPDATE user_sessions SET last_seen_at = now() WHERE id = $1", [
+            row.session_id
+          ])
+
+      %{
+        id: row.session_id,
+        user: struct!(User, Map.take(row, [:id, :email, :name, :inserted_at]))
+      }
+    end
+  end
+
+  @doc "The user's live sessions, most recently seen first; `current` marks `current_id`."
+  def list_sessions(%User{} = user, current_id) do
+    DB.all(
       """
-      SELECT u.id, u.email, u.name, u.inserted_at
-      FROM user_tokens t JOIN users u ON u.id = t.user_id
-      WHERE t.token_hash = $1 AND t.expires_at > now()
+      SELECT id, user_agent, ip, last_seen_at, inserted_at, id = $2 AS current
+      FROM user_sessions WHERE user_id = $1 AND expires_at > now()
+      ORDER BY id = $2 DESC, last_seen_at DESC
       """,
-      [token_hash(token)],
-      User
+      [user.id, current_id],
+      Session
     )
   end
 
-  def delete_token(token) when is_binary(token) do
-    DB.query!("DELETE FROM user_tokens WHERE token_hash = $1", [token_hash(token)])
+  @doc """
+  Ends another session of the user (signs that device out). The session asking
+  is ended by signing out, not here.
+  """
+  def end_session(%User{} = user, id, current_id) do
+    with id when is_binary(id) <- Params.cast_id(id) || {:error, :not_found},
+         :ok <- if(id == current_id, do: Params.invalid("id", :current_session), else: :ok) do
+      case DB.query!("DELETE FROM user_sessions WHERE id = $1 AND user_id = $2", [id, user.id]) do
+        %{num_rows: 1} -> :ok
+        %{num_rows: 0} -> {:error, :not_found}
+      end
+    end
+  end
+
+  @doc "Ends every session of the user except `current_id`; returns how many ended."
+  def end_other_sessions(%User{} = user, current_id) do
+    %{num_rows: n} =
+      DB.query!("DELETE FROM user_sessions WHERE user_id = $1 AND id <> $2", [user.id, current_id])
+
+    n
+  end
+
+  @doc "Ends the session `id` (signing out)."
+  def delete_session(id) do
+    DB.query!("DELETE FROM user_sessions WHERE id = $1", [id])
     :ok
   end
 
-  @doc "Deletes expired tokens; returns how many were deleted."
-  def delete_expired_tokens do
-    %{num_rows: n} = DB.query!("DELETE FROM user_tokens WHERE expires_at <= now()")
+  @doc "Deletes expired sessions; returns how many were deleted."
+  def delete_expired_sessions do
+    %{num_rows: n} = DB.query!("DELETE FROM user_sessions WHERE expires_at <= now()")
     n
   end
 

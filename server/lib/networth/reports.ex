@@ -103,8 +103,7 @@ defmodule Networth.Reports do
         accounts
         |> Enum.group_by(& &1.currency)
         |> Enum.map(fn {currency, accounts} ->
-          assets = sum_balances(accounts, "asset")
-          liabilities = sum_balances(accounts, "liability")
+          {assets, liabilities} = split(accounts)
 
           %{
             currency: currency,
@@ -119,8 +118,22 @@ defmodule Networth.Reports do
     end
   end
 
-  defp sum_balances(accounts, kind) do
-    for(%{kind: ^kind, balance: balance} <- accounts, do: balance) |> Enum.sum()
+  # What a person owes me is an asset; what I owe them (their account below
+  # zero) is a liability, not a smaller asset.
+  defp split(accounts) do
+    Enum.reduce(accounts, {0, 0}, fn
+      %{type: "person", balance: balance}, {assets, liabilities} when balance < 0 ->
+        {assets, liabilities - balance}
+
+      %{kind: "asset", balance: balance}, {assets, liabilities} ->
+        {assets + balance, liabilities}
+
+      %{kind: "liability", balance: balance}, {assets, liabilities} ->
+        {assets, liabilities + balance}
+
+      _, totals ->
+        totals
+    end)
   end
 
   @doc """

@@ -4,6 +4,34 @@ defmodule Networth.Ledger.HistoryTest do
   setup :ledger_setup
 
   describe "listing" do
+    test "filters by person: their accounts in every currency", %{
+      scope: scope,
+      cash: cash,
+      usd: usd
+    } do
+      sasha = person!(scope, "Sasha")
+      sasha_uzs = person_account!(scope, "UZS", sasha)
+      sasha_usd = person_account!(scope, "USD", sasha)
+      other = person_account!(scope, "UZS")
+
+      give = fn from, to, amount ->
+        post!(scope, %{
+          "type" => "transfer",
+          "from_account_id" => from.id,
+          "to_account_id" => to.id,
+          "amount" => amount
+        })
+      end
+
+      a = give.(cash, sasha_uzs, "1000")
+      b = give.(sasha_usd, usd, "10")
+      give.(cash, other, "500")
+      post!(scope, %{"type" => "expense", "account_id" => cash.id, "amount" => "100"})
+
+      {:ok, %{transactions: listed}} = Ledger.list(scope, %{"person_id" => sasha.id})
+      assert Enum.map(listed, & &1.id) |> Enum.sort() == Enum.sort([a.id, b.id])
+    end
+
     test "filters by account, category (with subcategories), tag, type and date", %{
       scope: scope,
       cash: cash,
@@ -52,6 +80,158 @@ defmodule Networth.Ledger.HistoryTest do
       assert ids.(%{"type" => "expense", "from" => "2026-10-02", "to" => "2026-10-09"}) == [b.id]
       assert length(ids.(%{"limit" => "2"})) == 2
       assert {:error, {:invalid, %{"limit" => _}}} = Ledger.list(scope, %{"limit" => "1000"})
+    end
+
+    test "the type says what an operation is: anything with a person is a debt",
+         %{scope: scope, cash: cash, card: card} do
+      sasha = person_account!(scope, "UZS", person!(scope, "Sasha"))
+
+      transfer = fn from, to ->
+        post!(scope, %{
+          "type" => "transfer",
+          "from_account_id" => from.id,
+          "to_account_id" => to.id,
+          "amount" => "10"
+        }).id
+      end
+
+      own = transfer.(cash, card)
+      lent = transfer.(cash, sasha)
+
+      forgiven =
+        post!(scope, %{"type" => "expense", "account_id" => sasha.id, "amount" => "5"}).id
+
+      ids = fn type ->
+        {:ok, %{transactions: list}} = Ledger.list(scope, %{"type" => type})
+        list |> Enum.map(& &1.id) |> Enum.sort()
+      end
+
+      assert ids.("transfer") == [own]
+      assert ids.("debt") == Enum.sort([lent, forgiven])
+
+      # A debt there already is an opening balance, yet the debts filter finds it.
+      brother =
+        person_account!(scope, "UZS", person!(scope, "Brother"), %{"opening_balance" => "-80"})
+
+      {:ok, %{transactions: [opening]}} = Ledger.list(scope, %{"account_id" => brother.id})
+      assert opening.type == "opening_balance"
+      assert ids.("debt") == Enum.sort([lent, forgiven, opening.id])
+      assert opening.id in ids.("opening_balance")
+
+      # Edited in its form, it is classified again.
+      {:ok, debt} = Ledger.get(scope, lent)
+
+      assert {:ok, %{type: "transfer"}} =
+               Ledger.update(scope, lent, %{
+                 "version" => debt.version,
+                 "type" => "transfer",
+                 "from_account_id" => cash.id,
+                 "to_account_id" => card.id,
+                 "amount" => "10"
+               })
+    end
+
+    test "searches the description and category names, literally", %{scope: scope, cash: cash} do
+      expense = fn description, category ->
+        post!(scope, %{
+          "type" => "expense",
+          "account_id" => cash.id,
+          "amount" => "1",
+          "description" => description,
+          "category_id" => category && category_id(scope, category)
+        }).id
+      end
+
+      hetzner = expense.("Hetzner server", nil)
+      lunch = expense.(nil, "Food")
+      discount = expense.("100% off", nil)
+      groceries = expense.("Продукты", nil)
+      _other = expense.("Taxi", nil)
+
+      ids = fn q ->
+        {:ok, %{transactions: list}} = Ledger.list(scope, %{"q" => q})
+        list |> Enum.map(& &1.id) |> Enum.sort()
+      end
+
+      assert ids.("hetzner") == [hetzner]
+      assert ids.("foo") == [lunch]
+      assert ids.("%") == [discount]
+      assert ids.("_") == []
+      assert ids.("прод") == [groceries]
+    end
+
+    test "sorts by amount in blocks by currency, page after page",
+         %{scope: scope, cash: cash, card: card, usd: usd} do
+      expense = fn account, amount ->
+        post!(scope, %{"type" => "expense", "account_id" => account.id, "amount" => amount})
+      end
+
+      expense.(cash, "30")
+      expense.(usd, "5")
+      expense.(cash, "700")
+      expense.(card, "30")
+      expense.(usd, "40")
+
+      walk = fn params ->
+        Stream.unfold({:start, nil}, fn
+          {:done, _} ->
+            nil
+
+          {_, cursor} ->
+            {:ok, page} =
+              Ledger.list(scope, Map.merge(params, %{"limit" => "2", "cursor" => cursor}))
+
+            {page.transactions, {if(page.next_cursor, do: :more, else: :done), page.next_cursor}}
+        end)
+        |> Enum.flat_map(& &1)
+        |> Enum.map(fn tx ->
+          own = tx.entries |> Enum.reject(&(&1.account_type in ~w(expense opening_balance)))
+          [entry] = own
+          {entry.currency, abs(entry.amount)}
+        end)
+      end
+
+      # The opening balances (1 000 000 UZS, 500 USD) are operations too.
+      assert walk.(%{"sort" => "amount_desc", "type" => "expense"}) == [
+               {"USD", 4_000},
+               {"USD", 500},
+               {"UZS", 70_000},
+               {"UZS", 3_000},
+               {"UZS", 3_000}
+             ]
+
+      assert walk.(%{"sort" => "amount_asc"}) == [
+               {"USD", 500},
+               {"USD", 4_000},
+               {"USD", 50_000},
+               {"UZS", 3_000},
+               {"UZS", 3_000},
+               {"UZS", 70_000},
+               {"UZS", 100_000_000}
+             ]
+
+      assert {:error, {:invalid, %{"cursor" => %{code: :invalid_cursor}}}} =
+               Ledger.list(scope, %{
+                 "sort" => "date",
+                 "cursor" => Base.url_encode64("UZS/1/#{missing_id()}", padding: false)
+               })
+    end
+
+    test "on an account, a transfer sorts by what that account moved",
+         %{scope: scope, cash: cash, card: card} do
+      post!(scope, %{
+        "type" => "transfer",
+        "from_account_id" => cash.id,
+        "to_account_id" => card.id,
+        "amount" => "50"
+      })
+
+      post!(scope, %{"type" => "expense", "account_id" => card.id, "amount" => "20"})
+
+      {:ok, %{transactions: list}} =
+        Ledger.list(scope, %{"account_id" => card.id, "sort" => "amount_desc"})
+
+      assert Enum.map(list, & &1.type) == ["transfer", "expense"]
     end
 
     test "cursor pagination walks every transaction exactly once", %{scope: scope, cash: cash} do

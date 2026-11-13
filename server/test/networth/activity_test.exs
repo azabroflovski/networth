@@ -1,7 +1,7 @@
 defmodule Networth.ActivityTest do
   use Networth.DataCase
 
-  alias Networth.{Activity, Budgets}
+  alias Networth.{Activity, Budgets, Recurring}
 
   setup do
     owner = register!("owner@example.com")
@@ -66,6 +66,22 @@ defmodule Networth.ActivityTest do
         "amount" => "500"
       })
 
+    {:ok, rent} =
+      Recurring.create(s, %{
+        "type" => "expense",
+        "account_id" => cash.id,
+        "amount" => "10",
+        "anchor_on" => "2026-01-05"
+      })
+
+    {:ok, rent} =
+      Recurring.update(s, rent.id, %{"version" => rent.version, "description" => "Rent"})
+
+    {:ok, _} = Recurring.pay(s, rent.id, %{"due_on" => "2026-01-05"})
+    {:ok, _} = Recurring.skip(s, rent.id, %{"due_on" => "2026-02-05"})
+    {:ok, _} = Recurring.unskip(s, rent.id, "2026-02-05")
+    {:ok, _} = Recurring.delete(s, rent.id)
+
     {:ok, _} = Workspaces.schedule_deletion(s, %{"confirm" => "Home"})
     {:ok, _} = Workspaces.cancel_deletion(s)
 
@@ -79,6 +95,8 @@ defmodule Networth.ActivityTest do
              category.created category.updated tag.created tag.updated transaction.created
              transaction.updated transaction.updated transaction.deleted transaction.created
              account.balance_adjusted tag.deleted budget.updated
+             recurring.created recurring.updated transaction.created recurring.paid
+             recurring.skipped recurring.unskipped recurring.deleted
              workspace.deletion_scheduled workspace.deletion_cancelled member.left
            )
   end

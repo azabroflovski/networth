@@ -2,11 +2,14 @@
 #
 # Two users (demo@networth.local and partner@networth.local, password
 # "demo-password"), a personal workspace with three months of operations,
-# debts, a correction, a balance adjustment and budgets, and a family
-# workspace shared by both. Everything goes through the core, like a real
-# client. Running it again changes nothing.
+# busy last days (several entries a day, sums and dollars on one day, a
+# day with a single entry), debts with two people, recurring payments in
+# every state (overdue, due today, amount to enter, later, automatic,
+# already paid), a correction, a balance adjustment and budgets, and a
+# family workspace shared by both. Everything goes through the core, like a
+# real client. Running it again changes nothing.
 
-alias Networth.{Accounts, Budgets, Categories, Ledger, Tags, Users, Workspaces}
+alias Networth.{Accounts, Budgets, Categories, Ledger, People, Recurring, Tags, Users, Workspaces}
 
 password = "demo-password"
 ok! = fn {:ok, value} -> value end
@@ -74,12 +77,21 @@ seed = fn ->
       "opening_balance" => "1200000"
     })
 
-  sasha_person = ok!.(Networth.People.create(s, %{"name" => "Саша"}))
-  sasha = account.(s, %{"type" => "lent", "currency" => "UZS", "person_id" => sasha_person.id})
+  visa =
+    account.(s, %{
+      "name" => "Visa USD",
+      "type" => "card",
+      "currency" => "USD",
+      "opening_balance" => "300"
+    })
+
+  sasha_person = ok!.(People.create(s, %{"name" => "Саша"}))
+  sasha = account.(s, %{"type" => "person", "currency" => "UZS", "person_id" => sasha_person.id})
 
   food = category.(s, "Food")
   cafe = ok!.(Categories.create(s, %{"name" => "Cafe", "parent_id" => food})).id
   household = ok!.(Categories.create(s, %{"name" => "Household", "kind" => "expense"})).id
+  ok!.(Categories.create(s, %{"name" => "Utilities", "kind" => "expense"}))
   friends = ok!.(Tags.create(s, %{"name" => "Друзья", "color" => "#f59e0b"})).id
 
   # Operations dated after today are skipped, so the current month is partial.
@@ -218,6 +230,125 @@ seed = fn ->
       "balance" => Networth.Money.format(cash_balance - 3_700_000, "UZS")
     })
   )
+
+  # The last days, counted from today, so the demo always looks current.
+  recent = fn days_ago, attrs -> post.(s, Date.add(today, -days_ago), attrs) end
+
+  expense = fn account, amount, category_name, description, extra ->
+    Map.merge(
+      %{
+        "type" => "expense",
+        "account_id" => account.id,
+        "amount" => amount,
+        "category_id" => category_name && category.(s, category_name),
+        "description" => description
+      },
+      extra
+    )
+  end
+
+  trip = ok!.(Tags.create(s, %{"name" => "Поездка", "color" => "#3b82f6"})).id
+
+  recent.(0, expense.(cash, "30000", nil, "Кофе", %{"category_id" => cafe}))
+  recent.(0, expense.(card, "120000", nil, "Обед", %{"category_id" => cafe}))
+  recent.(0, expense.(card, "45000", "Transport", "Такси", %{}))
+  hetzner = recent.(0, expense.(visa, "20", "Utilities", "Hetzner", %{}))
+  google = recent.(0, expense.(visa, "2.99", "Entertainment", "Google One", %{}))
+  recent.(0, expense.(card, "85000", "Transport", "Бензин", %{"tag_ids" => [trip]}))
+
+  recent.(1, %{
+    "type" => "expense",
+    "account_id" => card.id,
+    "description" => "Makro",
+    "lines" => [
+      %{"amount" => "260000", "category_id" => food},
+      %{"amount" => "90000", "category_id" => household}
+    ]
+  })
+
+  apple = recent.(1, expense.(visa, "9.99", "Entertainment", "Apple One", %{}))
+  recent.(1, expense.(cash, "25000", "Transport", "Метро", %{}))
+
+  recent.(2, expense.(card, "450000", "Shopping", "Книги", %{}))
+
+  recent.(3, %{
+    "type" => "income",
+    "account_id" => visa.id,
+    "amount" => "500",
+    "category_id" => category.(s, "Salary"),
+    "description" => "Фриланс"
+  })
+
+  recent.(3, expense.(visa, "12", "Food", "Обед в аэропорту", %{"tag_ids" => [trip]}))
+
+  bobur_person = ok!.(People.create(s, %{"name" => "Бобур"}))
+
+  bobur =
+    account.(s, %{"type" => "person", "currency" => "USD", "person_id" => bobur_person.id})
+
+  recent.(4, %{
+    "type" => "transfer",
+    "from_account_id" => bobur.id,
+    "to_account_id" => usd.id,
+    "amount" => "100",
+    "description" => "Взял в долг"
+  })
+
+  # Recurring payments in every state the operations page shows.
+  repeat = fn attrs -> ok!.(Recurring.create(s, attrs)) end
+
+  monthly = fn tx, attrs ->
+    repeat.(
+      Map.merge(
+        %{
+          "type" => "expense",
+          "account_id" => visa.id,
+          "anchor_on" => iso.(tx.occurred_on),
+          "transaction_id" => tx.id
+        },
+        attrs
+      )
+    )
+  end
+
+  monthly.(hetzner, %{"amount" => "20", "description" => "Hetzner", "auto" => true})
+  monthly.(google, %{"amount" => "2.99", "description" => "Google One"})
+  monthly.(apple, %{"amount" => "9.99", "description" => "Apple One"})
+
+  repeat.(%{
+    "type" => "expense",
+    "account_id" => card.id,
+    "amount" => "150000",
+    "category_id" => category.(s, "Utilities"),
+    "description" => "Интернет",
+    "anchor_on" => iso.(Date.add(today, -5))
+  })
+
+  repeat.(%{
+    "type" => "expense",
+    "account_id" => card.id,
+    "category_id" => category.(s, "Utilities"),
+    "description" => "Коммуналка",
+    "anchor_on" => iso.(today)
+  })
+
+  repeat.(%{
+    "type" => "expense",
+    "account_id" => visa.id,
+    "amount" => "14.99",
+    "category_id" => category.(s, "Entertainment"),
+    "description" => "YouTube Premium",
+    "anchor_on" => iso.(Date.add(today, 7))
+  })
+
+  repeat.(%{
+    "type" => "income",
+    "account_id" => card.id,
+    "amount" => "15000000",
+    "category_id" => category.(s, "Salary"),
+    "description" => "Зарплата",
+    "anchor_on" => iso.(start |> Date.shift(month: 3) |> Date.add(4))
+  })
 
   for {name, amount} <- [{"Food", "2000000"}, {"Transport", "500000"}] do
     ok!.(

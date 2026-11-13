@@ -11,7 +11,7 @@ defmodule Networth.SeedsTest do
     assert [%{name: "Personal"} = personal, %{name: "Семья"}] = Workspaces.list_for_user(demo.id)
     {:ok, scope} = Workspaces.authorize(demo.id, personal.id)
 
-    assert length(Accounts.list(scope)) == 5
+    assert length(Accounts.list(scope)) == 7
     assert ledger_totals(scope) == [%{currency: "USD", total: 0}, %{currency: "UZS", total: 0}]
     %{n: transactions} = DB.one("SELECT count(*) AS n FROM transactions")
 

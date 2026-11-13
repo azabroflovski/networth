@@ -2,8 +2,8 @@ defmodule Networth.Web.Auth do
   @moduledoc """
   Authentication plugs.
 
-  `authenticate/2` resolves the user from the bearer token or the session
-  cookie for every path except the public ones, so a new route is protected
+  `authenticate/2` resolves the user and their session from the bearer token
+  or the session cookie for every path except the public ones, so a new route is protected
   unless it is listed here. `authorize_workspace/2` turns membership in the
   workspace of the path into `conn.assigns.scope`; non-members get 404.
 
@@ -28,13 +28,21 @@ defmodule Networth.Web.Auth do
     conn = fetch_cookies(conn)
 
     with {source, token} <- token(conn),
-         %{} = user <- Users.get_by_token(token),
+         %{id: session_id, user: user} <- Users.get_session(token),
          :ok <- check_origin(conn, source) do
-      conn |> assign(:current_user, user) |> assign(:token, token)
+      conn |> assign(:current_user, user) |> assign(:session_id, session_id)
     else
       {:error, _} = error -> conn |> send_error(error) |> halt()
       _ -> conn |> send_error({:error, :unauthorized}) |> halt()
     end
+  end
+
+  @doc "What is known of the client device, kept with a new session."
+  def device(conn) do
+    %{
+      user_agent: conn |> get_req_header("user-agent") |> List.first(),
+      ip: conn.remote_ip |> :inet.ntoa() |> to_string()
+    }
   end
 
   @doc """

@@ -144,6 +144,34 @@ defmodule Networth.Web.AuthTest do
              })
   end
 
+  test "sessions: the devices are listed and can be signed out" do
+    {_, _} = register("devices@example.com")
+    login = %{email: "devices@example.com", password: "password123"}
+
+    phone =
+      Plug.Test.conn(:post, "/api/login", Jason.encode!(login))
+      |> Plug.Conn.put_req_header("content-type", "application/json")
+      |> Plug.Conn.put_req_header("user-agent", "Mozilla/5.0 (iPhone) Safari")
+      |> call()
+      |> then(&Jason.decode!(&1.resp_body)["token"])
+
+    {200, %{"token" => laptop}} = request(:post, "/api/login", login)
+
+    {200, %{"sessions" => [current | others]}} = request(:get, "/api/me/sessions", nil, laptop)
+    assert current["current"]
+    phone_session = Enum.find(others, &(&1["user_agent"] == "Mozilla/5.0 (iPhone) Safari"))
+    assert phone_session["ip"] == "127.0.0.1"
+
+    assert {422, %{"errors" => %{"id" => %{"code" => "current_session"}}}} =
+             request(:delete, "/api/me/sessions/#{current["id"]}", nil, laptop)
+
+    assert {204, nil} = request(:delete, "/api/me/sessions/#{phone_session["id"]}", nil, laptop)
+    assert {401, _} = request(:get, "/api/me", nil, phone)
+
+    assert {204, nil} = request(:delete, "/api/me/sessions", nil, laptop)
+    assert {200, %{"sessions" => [_only]}} = request(:get, "/api/me/sessions", nil, laptop)
+  end
+
   test "every path requires a token except the public ones" do
     {token, ws} = register("paths@example.com")
 
