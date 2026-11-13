@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   PhCaretUpDown,
-  PhClockCounterClockwise,
   PhGear,
   PhPaintBrush,
   PhPlus,
@@ -23,11 +22,9 @@ import { showError } from "@/notice";
 import { LIABILITY_TYPES } from "@/operations/rows";
 import { logout, selectWorkspace, session, workspace } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
-import UiDialog from "@/ui/UiDialog.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
-import UiTextField from "@/ui/UiTextField.vue";
-import { acceptInvitation, createWorkspace, myInvitations } from "@/workspaces";
+import { acceptInvitation, myInvitations } from "@/workspaces";
 import UiBadge from "@/ui/UiBadge.vue";
 
 const route = useRoute();
@@ -37,13 +34,11 @@ const router = useRouter();
 const openSettings = (section: string) =>
   router.push({ query: { ...route.query, settings: section } });
 const creatingDebt = ref(false);
-const creatingWorkspace = ref(false);
-const workspaceName = ref("");
 const showArchive = ref(false);
 const invitations = ref<Invitation[]>([]);
 
-// Everything about the workspace lives in its menu: switching, its
-// settings and its activity log.
+// Everything about the workspace lives in its menu: switching and its
+// settings (the activity log among them).
 const workspaceMenu = computed<MenuItem[]>(() => [
   { heading: t("workspace.list") },
   ...session.workspaces.map((w) => ({
@@ -58,18 +53,10 @@ const workspaceMenu = computed<MenuItem[]>(() => [
   {
     label: t("workspace.new"),
     icon: PhPlus,
-    select: () => {
-      workspaceName.value = "";
-      creatingWorkspace.value = true;
-    },
+    select: () => router.push({ name: "welcome", query: { new: "1" } }),
   },
   "separator",
   { label: t("nav.settings"), icon: PhGear, select: () => openSettings("workspace") },
-  {
-    label: t("nav.activity"),
-    icon: PhClockCounterClockwise,
-    select: () => router.push({ name: "activity" }),
-  },
 ]);
 
 const userMenu = computed<MenuItem[]>(() => [
@@ -98,18 +85,6 @@ const userMenu = computed<MenuItem[]>(() => [
   "separator",
   { label: t("auth.logout"), icon: PhSignOut, select: signOut },
 ]);
-
-async function addWorkspace() {
-  const name = workspaceName.value.trim();
-  if (!name) return;
-  try {
-    await createWorkspace(name);
-    creatingWorkspace.value = false;
-    router.push({ name: "operations" });
-  } catch (e) {
-    showError(e, (code) => t("error.save", { code }));
-  }
-}
 
 watch(
   () => session.user?.id,
@@ -310,16 +285,6 @@ const isCurrent = (name: string, id?: string) =>
       v-model:open="creatingDebt"
       @created="(p) => router.push({ name: 'person', params: { id: p.id } })"
     />
-    <UiDialog v-model:open="creatingWorkspace" :title="t('workspace.new')">
-      <form class="new-workspace" @submit.prevent="addWorkspace">
-        <p class="hint">{{ t("workspace.new_hint") }}</p>
-        <UiTextField v-model="workspaceName" :placeholder="t('workspace.name_placeholder')" />
-        <div class="dialog-actions">
-          <UiButton @click="creatingWorkspace = false">{{ t("edit.cancel") }}</UiButton>
-          <UiButton type="submit" variant="primary">{{ t("account.create") }}</UiButton>
-        </div>
-      </form>
-    </UiDialog>
 
     <footer class="footer">
       <UiMenu :items="userMenu" side="top" class="user">
@@ -485,20 +450,6 @@ const isCurrent = (name: string, id?: string) =>
 .account:not(.debt):has(.label + *) > :not(.label) {
   color: var(--muted);
   font-size: var(--text-sm);
-}
-.new-workspace {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.hint {
-  margin: 0;
-  color: var(--muted);
-}
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
 }
 .footer {
   margin-top: auto;

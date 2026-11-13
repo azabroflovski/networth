@@ -73,17 +73,21 @@ const ws = () => {
   return `/workspaces/${session.workspaceId}`;
 };
 
+// Currencies belong to no workspace: the welcome screen needs them before
+// there is one.
+export async function loadCurrencies() {
+  if (store.currencies.length) return;
+  store.currencies = (await api<{ currencies: Currency[] }>("GET", "/currencies")).currencies;
+}
+
 export async function loadWorkspace() {
-  const [currencies, accounts, categories, tags, people] = await Promise.all([
-    store.currencies.length
-      ? Promise.resolve({ currencies: store.currencies })
-      : api<{ currencies: Currency[] }>("GET", "/currencies"),
+  await loadCurrencies();
+  const [accounts, categories, tags, people] = await Promise.all([
     api<{ accounts: Account[] }>("GET", `${ws()}/accounts`),
     api<{ categories: Category[] }>("GET", `${ws()}/categories`),
     api<{ tags: Tag[] }>("GET", `${ws()}/tags`),
     api<{ people: Person[] }>("GET", `${ws()}/people`),
   ]);
-  store.currencies = currencies.currencies;
   store.accounts = accounts.accounts;
   store.categories = categories.categories;
   store.tags = tags.tags;
@@ -400,8 +404,11 @@ async function loadRecurring() {
   store.due = due.due;
 }
 
+// What a new template is made of (its form's values).
+export type NewRecurring = RecurringInput & { type: Recurring["type"]; account_id: string };
+
 export async function createRecurring(
-  input: RecurringInput & { type: Recurring["type"]; account_id: string; transaction_id?: string },
+  input: NewRecurring & { transaction_id?: string },
 ): Promise<Recurring> {
   const { recurring } = await api<{ recurring: Recurring }>("POST", `${ws()}/recurring`, input);
   await loadRecurring();

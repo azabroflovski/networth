@@ -49,9 +49,12 @@ defmodule Networth.ConnCase do
 
   @doc "Registers a user over HTTP; returns `{token, personal_workspace_id}`."
   def register(email) do
-    {201, body} =
+    {201, %{"token" => token}} =
       request(:post, "/api/register", %{email: email, name: "U", password: "password123"})
 
-    {body["token"], body["workspace"]["id"]}
+    {201, %{"workspace" => %{"id" => id}}} =
+      request(:post, "/api/workspaces", %{name: "Personal", language: "en"}, token)
+
+    {token, id}
   end
 end

@@ -28,7 +28,7 @@ watch(
 </script>
 
 <template>
-  <RouterView v-if="route.meta.public" />
+  <RouterView v-if="route.meta.public || (route.meta.bare && session.user)" />
   <div v-else-if="session.user" class="app">
     <AppSidebar />
     <main class="content">
@@ -48,7 +48,7 @@ watch(
 <style scoped>
 .app {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 240px minmax(0, 1fr);
   min-height: 100vh;
 }
 .content {

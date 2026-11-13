@@ -13,12 +13,14 @@ defmodule Networth.EntitiesTest do
   alias Networth.Workspaces.{Invitation, Member, Workspace}
 
   test "every context returns its entity struct" do
-    assert {:ok, %{user: %User{} = user, workspace: %Workspace{role: "owner"}}} =
+    assert {:ok, %{user: %User{} = user}} =
              Users.register(%{
                "email" => "s@example.com",
                "name" => "S",
                "password" => "password1"
              })
+
+    assert {:ok, %Workspace{role: "owner"}} = Workspaces.create(user.id, %{"name" => "S"})
 
     assert %User{} = Users.get(user.id)
     assert [%Workspace{} = ws] = Workspaces.list_for_user(user.id)

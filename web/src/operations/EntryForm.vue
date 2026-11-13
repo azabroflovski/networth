@@ -518,6 +518,7 @@ defineExpose({ open: show });
           v-model:search="categorySearch"
           :options="categoryChoices()"
           :placeholder="t('entry.category_placeholder')"
+          :none="t('operation.no_category')"
         />
       </div>
       <span v-else class="caption split-note">{{ t("entry.split_below") }}</span>
@@ -543,6 +544,7 @@ defineExpose({ open: show });
           v-model="line.categoryId"
           :options="categoryOptions(form.kind === 'income' ? 'income' : 'expense')"
           :placeholder="t('entry.category')"
+          :none="t('operation.no_category')"
         />
         <UiAmountField
           v-model="line.amount"

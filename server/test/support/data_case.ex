@@ -37,8 +37,10 @@ defmodule Networth.DataCase do
 
   @doc "Registers a user and returns the user, their personal workspace and its scope."
   def register!(email \\ "user#{System.unique_integer([:positive])}@example.com") do
-    {:ok, %{user: user, workspace: workspace}} =
+    {:ok, %{user: user}} =
       Users.register(%{"email" => email, "name" => "Test User", "password" => "correct horse"})
+
+    {:ok, workspace} = Workspaces.create(user.id, %{"name" => "Personal", "language" => "en"})
 
     {:ok, scope} = Workspaces.authorize(user.id, workspace.id)
     %{user: user, workspace: workspace, scope: scope}

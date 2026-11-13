@@ -1,7 +1,6 @@
 import { computed, reactive } from "vue";
 import { api, ApiError } from "@/api/client";
 import type { Session, User, Workspace } from "@/api/types";
-import { locale } from "@/i18n";
 
 const storageKey = "workspace";
 
@@ -43,17 +42,10 @@ export async function login(email: string, password: string) {
   await loadSession();
 }
 
+// Only the account: the first workspace is made on the welcome screen,
+// named, in a language and time zone the person has seen.
 export async function register(name: string, email: string, password: string) {
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  // Default categories come in the language the person registers in.
-  await api("POST", "/register", {
-    name,
-    email,
-    password,
-    timezone,
-    language: locale.value,
-    session: "cookie",
-  });
+  await api("POST", "/register", { name, email, password, session: "cookie" });
   await loadSession();
 }
 

@@ -36,3 +36,25 @@ export function formatMonth(month: string, locale: string): string {
 export function monthRange(month: string): { from: string; to: string } {
   return { from: `${month}-01`, to: shiftDays(`${shiftMonth(month, 1)}-01`, -1) };
 }
+
+// Every time zone the browser knows, as choices: its name and, beside it,
+// the offset now ("UTC+5").
+// Every zone, found by its full name; chosen, it reads as its city and offset
+// ("Tashkent, UTC+5").
+export function timeZoneOptions(): { value: string; label: string; hint: string; chip: string }[] {
+  const now = new Date();
+  return Intl.supportedValuesOf("timeZone").map((zone) => {
+    const offset =
+      new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "shortOffset" })
+        .formatToParts(now)
+        .find((p) => p.type === "timeZoneName")?.value ?? "";
+    const utc = offset.replace("GMT", "UTC");
+    const city = zone.split("/").at(-1)!.replace(/_/g, " ");
+    return {
+      value: zone,
+      label: zone.replace(/_/g, " "),
+      hint: utc,
+      chip: zone === "UTC" ? zone : `${city}, ${utc}`,
+    };
+  });
+}

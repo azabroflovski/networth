@@ -6,15 +6,18 @@ export const newAccountDialog = reactive({ open: false });
 </script>
 
 <script setup lang="ts">
+import type { AccountValues } from "@/accountKinds";
+import AccountForm from "@/AccountForm.vue";
 import type { Account } from "@/api/types";
+import { createAccount } from "@/data";
 import { t } from "@/i18n";
-import NewAccountForm from "@/NewAccountForm.vue";
 import UiDialog from "@/ui/UiDialog.vue";
 
 const open = defineModel<boolean>("open", { default: false });
 const emit = defineEmits<{ created: [account: Account] }>();
 
-function created(account: Account) {
+async function save(values: AccountValues) {
+  const account = await createAccount(values);
   open.value = false;
   emit("created", account);
 }
@@ -28,6 +31,6 @@ function created(account: Account) {
     wide
     @open-auto-focus="(e: Event) => e.preventDefault()"
   >
-    <NewAccountForm :cancel="t('edit.cancel')" @created="created" @cancel="open = false" />
+    <AccountForm :save="save" :cancel="t('edit.cancel')" @cancel="open = false" />
   </UiDialog>
 </template>

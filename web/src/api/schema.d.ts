@@ -102,7 +102,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a user with a personal workspace; returns a token or sets the session cookie */
+        /**
+         * Create a user with a personal workspace; returns a token or sets the session cookie
+         * @description The user starts without a workspace: create one with POST /api/workspaces.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -116,17 +119,11 @@ export interface paths {
                         email: string;
                         name: string;
                         password: string;
-                        timezone?: string;
                         /**
                          * @description Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned
                          * @enum {string}
                          */
                         session?: "cookie";
-                        /**
-                         * @description Language of the default categories (and, at registration, the personal workspace's name); en when absent
-                         * @enum {string}
-                         */
-                        language?: "en" | "ru";
                     };
                 };
             };
@@ -139,7 +136,6 @@ export interface paths {
                     content: {
                         "application/json": {
                             user: components["schemas"]["User"];
-                            workspace: components["schemas"]["Workspace"];
                             /** @description Absent when session is cookie */
                             token?: string;
                         };
@@ -353,7 +349,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Create a workspace (I become its owner) */
+        /**
+         * Create a workspace (I become its owner), with the accounts it starts with
+         * @description The accounts are made with the workspace in one transaction: an invalid one makes nothing, and its error is keyed by its path, e.g. accounts.1.name.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -367,10 +366,21 @@ export interface paths {
                         name: string;
                         timezone?: string;
                         /**
-                         * @description Language of the default categories (and, at registration, the personal workspace's name); en when absent
+                         * @description Language of the default categories; en when absent
                          * @enum {string}
                          */
                         language?: "en" | "ru";
+                        /** @description Names must differ */
+                        accounts?: {
+                            /** @enum {string} */
+                            type: "cash" | "bank" | "card" | "deposit" | "savings" | "credit_card" | "loan";
+                            name: string;
+                            currency: string;
+                            /** @description Natural sign */
+                            opening_balance?: components["schemas"]["Money"];
+                        }[];
+                        /** @description A retry with the same key returns the workspace made by the first request; the same key with other params is 409 */
+                        idempotency_key?: string;
                     };
                 };
             };
@@ -387,6 +397,7 @@ export interface paths {
                     };
                 };
                 401: components["responses"]["401"];
+                409: components["responses"]["409"];
                 422: components["responses"]["422"];
             };
         };

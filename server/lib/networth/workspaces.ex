@@ -4,43 +4,79 @@ defmodule Networth.Workspaces do
   invitations and deletion live in `workspaces/` and are reached through
   this module.
 
-  A personal workspace is an ordinary workspace created at registration.
   Access to any workspace data goes through `authorize/2`.
   """
 
   alias Networth.{Activity, Categories, DB, Params, Scope}
-  alias Networth.Workspaces.{Deletion, Invitations, Members, Workspace}
+  alias Networth.Workspaces.{Deletion, Invitations, Members, Setup, Workspace}
 
-  @doc "Creates a workspace owned by `user_id`, seeded with default categories."
+  # A workspace's own columns (not its idempotency key), as `w`.
+  @columns "w.id, w.name, w.timezone, w.deletion_scheduled_at, w.inserted_at"
+
+  @doc """
+  Creates a workspace owned by `user_id`, seeded with default categories in
+  `language`, and with the accounts it starts with (`Setup`). All or
+  nothing.
+
+  With an `idempotency_key`, a retried request returns the workspace created
+  by the first one (to its owner); the same key with other params is
+  `{:error, :idempotency_key_reused}`.
+  """
   def create(user_id, params) do
-    with {:ok, %{name: name, timezone: timezone, language: language}} <-
+    with {:ok, %{name: name, timezone: timezone, language: language, key: key}} <-
            Params.all(
              name: Params.string(params, "name", required: true),
              timezone: timezone(params, "UTC"),
-             language: Params.one_of(params, "language", Categories.languages(), default: "en")
+             language: Params.one_of(params, "language", Categories.languages(), default: "en"),
+             key: Params.string(params, "idempotency_key")
            ) do
-      DB.transaction(fn ->
-        workspace =
-          DB.one(
-            "INSERT INTO workspaces (name, timezone) VALUES ($1, $2) RETURNING *",
-            [name, timezone],
-            Workspace
-          )
+      hash = key && Params.request_hash(params)
 
-        DB.query!(
-          "INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, 'owner')",
-          [workspace.id, user_id]
-        )
-
-        Categories.create_defaults(workspace.id, language)
-
-        scope = %Scope{user_id: user_id, workspace_id: workspace.id, role: "owner"}
-        data = %{"name" => workspace.name, "timezone" => workspace.timezone}
-        Activity.record(scope, "workspace.created", "workspace", workspace.id, data: data)
-
-        Map.put(workspace, :role, "owner")
+      DB.transact(fn ->
+        """
+        INSERT INTO workspaces AS w (name, timezone, idempotency_key, idempotency_hash)
+        VALUES ($1, $2, $3, $4)
+        ON CONFLICT (idempotency_key) DO NOTHING
+        RETURNING #{@columns}
+        """
+        |> DB.one([name, timezone, key, hash], Workspace)
+        |> case do
+          nil -> replay(user_id, key, hash)
+          workspace -> seed(user_id, workspace, language, params)
+        end
       end)
     end
+  end
+
+  defp seed(user_id, workspace, language, params) do
+    DB.query!(
+      "INSERT INTO workspace_members (workspace_id, user_id, role) VALUES ($1, $2, 'owner')",
+      [workspace.id, user_id]
+    )
+
+    Categories.create_defaults(workspace.id, language)
+
+    scope = %Scope{user_id: user_id, workspace_id: workspace.id, role: "owner"}
+    data = %{"name" => workspace.name, "timezone" => workspace.timezone}
+    Activity.record(scope, "workspace.created", "workspace", workspace.id, data: data)
+
+    with :ok <- Setup.run(scope, params), do: {:ok, Map.put(workspace, :role, "owner")}
+  end
+
+  defp replay(user_id, key, hash) do
+    existing =
+      DB.one(
+        """
+        SELECT #{@columns}, w.idempotency_hash, m.role FROM workspaces w
+        LEFT JOIN workspace_members m ON m.workspace_id = w.id AND m.user_id = $2
+        WHERE w.idempotency_key = $1
+        """,
+        [key, user_id]
+      )
+
+    if existing.role == "owner" and existing.idempotency_hash == hash,
+      do: {:ok, struct!(Workspace, Map.delete(existing, :idempotency_hash))},
+      else: {:error, :idempotency_key_reused}
   end
 
   @doc """
@@ -63,7 +99,7 @@ defmodule Networth.Workspaces do
   def list_for_user(user_id) do
     DB.all(
       """
-      SELECT w.*, m.role FROM workspaces w
+      SELECT #{@columns}, m.role FROM workspaces w
       JOIN workspace_members m ON m.workspace_id = w.id
       WHERE m.user_id = $1
       ORDER BY w.id
@@ -74,7 +110,7 @@ defmodule Networth.Workspaces do
   end
 
   def get(%Scope{} = scope) do
-    "SELECT * FROM workspaces WHERE id = $1"
+    "SELECT #{@columns} FROM workspaces w WHERE w.id = $1"
     |> DB.one([scope.workspace_id], Workspace)
     |> Map.put(:role, scope.role)
   end

@@ -14,16 +14,26 @@ import {
 } from "reka-ui";
 import { t } from "@/i18n";
 
-// `chip`: how a chosen option reads where it is shown alone (UiLabelField).
+// `chip`: how a chosen option reads where it is shown alone (UiLabelField,
+// UiInlineCombobox).
 export type Option = { value: string; label: string; group?: string; hint?: string; chip?: string };
 
+// `none` names a first option that takes the choice back (to null), offered
+// once something is chosen: "No category" for a category picked by mistake.
 const props = defineProps<{
   options: Option[];
   placeholder?: string;
   invalid?: boolean;
   defaultOpen?: boolean;
+  none?: string;
 }>();
 const model = defineModel<string | null>({ default: null });
+const NONE = "__none";
+const selected = computed({
+  get: () => model.value,
+  set: (value: string | null) => (model.value = value === NONE ? null : value),
+});
+const offersNone = computed(() => !!props.none && model.value !== null && !search.value.trim());
 const search = defineModel<string>("search", { default: "" });
 const emit = defineEmits<{ "update:open": [open: boolean] }>();
 
@@ -59,7 +69,7 @@ function label(value: unknown) {
 
 <template>
   <ComboboxRoot
-    v-model="model"
+    v-model="selected"
     @update:open="(open: boolean) => emit('update:open', open)"
     :default-open="defaultOpen"
     open-on-focus
@@ -79,6 +89,14 @@ function label(value: unknown) {
       <ComboboxContent class="ui-combobox-content" position="popper" :side-offset="2" align="start">
         <ComboboxViewport class="ui-combobox-viewport">
           <ComboboxEmpty class="ui-combobox-empty">{{ t("combobox.empty") }}</ComboboxEmpty>
+          <ComboboxItem
+            v-if="offersNone"
+            :value="NONE"
+            :text-value="none"
+            class="ui-combobox-item ui-combobox-none"
+          >
+            {{ none }}
+          </ComboboxItem>
           <ComboboxGroup v-for="[group, items] in groups" :key="group">
             <ComboboxLabel v-if="group" class="ui-combobox-group">{{ group }}</ComboboxLabel>
             <ComboboxItem
@@ -167,7 +185,8 @@ function label(value: unknown) {
 .ui-combobox-item[data-state="checked"] {
   font-weight: 600;
 }
-.ui-combobox-hint {
+.ui-combobox-hint,
+.ui-combobox-none {
   color: var(--muted);
 }
 .ui-combobox-empty {

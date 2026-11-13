@@ -112,17 +112,13 @@
                     "user": {
                       "$ref": "#/components/schemas/User"
                     },
-                    "workspace": {
-                      "$ref": "#/components/schemas/Workspace"
-                    },
                     "token": {
                       "type": "string",
                       "description": "Absent when session is cookie"
                     }
                   },
                   "required": [
-                    "user",
-                    "workspace"
+                    "user"
                   ]
                 }
               }
@@ -149,23 +145,12 @@
                     "type": "string",
                     "minLength": 8
                   },
-                  "timezone": {
-                    "type": "string"
-                  },
                   "session": {
                     "type": "string",
                     "enum": [
                       "cookie"
                     ],
                     "description": "Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned"
-                  },
-                  "language": {
-                    "type": "string",
-                    "enum": [
-                      "en",
-                      "ru"
-                    ],
-                    "description": "Language of the default categories (and, at registration, the personal workspace's name); en when absent"
                   }
                 },
                 "required": [
@@ -180,7 +165,8 @@
         "security": [],
         "tags": [
           "auth"
-        ]
+        ],
+        "description": "The user starts without a workspace: create one with POST /api/workspaces."
       }
     },
     "/api/login": {
@@ -397,7 +383,7 @@
         ]
       },
       "post": {
-        "summary": "Create a workspace (I become its owner)",
+        "summary": "Create a workspace (I become its owner), with the accounts it starts with",
         "responses": {
           "201": {
             "description": "OK",
@@ -416,6 +402,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
           },
           "401": {
             "$ref": "#/components/responses/401"
@@ -443,7 +432,48 @@
                       "en",
                       "ru"
                     ],
-                    "description": "Language of the default categories (and, at registration, the personal workspace's name); en when absent"
+                    "description": "Language of the default categories; en when absent"
+                  },
+                  "accounts": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "cash",
+                            "bank",
+                            "card",
+                            "deposit",
+                            "savings",
+                            "credit_card",
+                            "loan"
+                          ]
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "currency": {
+                          "type": "string"
+                        },
+                        "opening_balance": {
+                          "$ref": "#/components/schemas/Money",
+                          "description": "Natural sign"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "name",
+                        "currency"
+                      ]
+                    },
+                    "description": "Names must differ"
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "description": "A retry with the same key returns the workspace made by the first request; the same key with other params is 409"
                   }
                 },
                 "required": [
@@ -455,7 +485,8 @@
         },
         "tags": [
           "workspaces"
-        ]
+        ],
+        "description": "The accounts are made with the workspace in one transaction: an invalid one makes nothing, and its error is keyed by its path, e.g. accounts.1.name."
       }
     },
     "/api/invitations": {

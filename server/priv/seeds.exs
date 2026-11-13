@@ -16,13 +16,21 @@ ok! = fn {:ok, value} -> value end
 iso = &Date.to_iso8601/1
 
 seed = fn ->
-  %{user: demo, workspace: personal} =
+  %{user: demo} =
     ok!.(
       Users.register(%{
         "email" => "demo@networth.local",
         "name" => "Demo",
-        "password" => password,
-        "timezone" => "Asia/Tashkent"
+        "password" => password
+      })
+    )
+
+  personal =
+    ok!.(
+      Workspaces.create(demo.id, %{
+        "name" => "Personal",
+        "timezone" => "Asia/Tashkent",
+        "language" => "en"
       })
     )
 
@@ -31,8 +39,7 @@ seed = fn ->
       Users.register(%{
         "email" => "partner@networth.local",
         "name" => "Partner",
-        "password" => password,
-        "timezone" => "Asia/Tashkent"
+        "password" => password
       })
     )
 

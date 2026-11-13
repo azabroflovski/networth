@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { timeZoneOptions } from "@/dates";
 import { t } from "@/i18n";
 import { showError } from "@/notice";
 import { workspace } from "@/session";
@@ -9,7 +10,7 @@ import UiInlineText from "@/ui/UiInlineText.vue";
 import { updateWorkspace } from "@/workspaces";
 
 const owner = computed(() => workspace.value?.role === "owner");
-const zones = Intl.supportedValuesOf("timeZone").map((z) => ({ value: z, label: z }));
+const zones = timeZoneOptions();
 
 const save = (changes: { name?: string; timezone?: string }) =>
   updateWorkspace(changes).catch((e) => showError(e, (code) => t("error.save", { code })));

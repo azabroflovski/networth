@@ -15,6 +15,14 @@ const routes: RouteRecordRaw[] = [
     component: () => import("./pages/Auth.vue"),
     meta: { public: true },
   },
+  // The first workspace, or a new one (?new): made before anything else,
+  // full screen, without the sidebar.
+  {
+    path: "/welcome",
+    name: "welcome",
+    component: () => import("./pages/Welcome.vue"),
+    meta: { bare: true },
+  },
   { path: "/", name: "operations", component: () => import("./pages/Operations.vue") },
   { path: "/accounts/:id", name: "account", component: () => import("./pages/Account.vue") },
   { path: "/recurring", name: "recurring", component: () => import("./pages/Recurring.vue") },
@@ -28,7 +36,6 @@ const routes: RouteRecordRaw[] = [
       query: { settings: (to.params.section as string) || "workspace" },
     }),
   },
-  { path: "/activity", name: "activity", component: () => import("./pages/Activity.vue") },
   { path: "/people/:id", name: "person", component: () => import("./pages/Person.vue") },
   { path: "/profile", redirect: { path: "/", query: { settings: "profile" } } },
 ];
@@ -51,6 +58,10 @@ router.beforeEach(async (to) => {
   if (to.meta.public) return session.user ? { name: "operations" } : true;
   if (!session.user)
     return { name: "login", query: to.fullPath === "/" ? {} : { next: to.fullPath } };
+  // Nothing works without a workspace: until there is one, it is made first.
+  const none = session.workspaces.length === 0;
+  if (none && to.name !== "welcome") return { name: "welcome" };
+  if (!none && to.name === "welcome" && !to.query.new) return { name: "operations" };
   return true;
 });
 

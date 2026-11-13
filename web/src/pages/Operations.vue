@@ -6,7 +6,6 @@ import { usePeriod } from "@/period";
 import { showError } from "@/notice";
 import EmptyMonth from "@/operations/EmptyMonth.vue";
 import NothingFound from "@/operations/NothingFound.vue";
-import Welcome from "@/operations/Welcome.vue";
 import EntryForm from "@/operations/EntryForm.vue";
 import FilterBar from "@/operations/FilterBar.vue";
 import { useFilters } from "@/operations/filters";
@@ -28,9 +27,6 @@ watch(
   { immediate: true },
 );
 
-// A workspace without an account of its own starts with the welcome step.
-const welcoming = ref(!store.accounts.some((a) => a.type !== "person"));
-
 const inPeriod = (date: string) =>
   !period.value || (period.value.from <= date && date <= period.value.to);
 
@@ -42,32 +38,29 @@ const list = computed(() =>
 <template>
   <UiPageHeader>
     {{ t("nav.operations") }}
-    <template v-if="!welcoming" #actions>
+    <template #actions>
       <UiAddButton @click="entry?.open()" />
     </template>
   </UiPageHeader>
-  <Welcome v-if="welcoming" @done="welcoming = false" />
-  <template v-else>
-    <EntryForm ref="entry" />
-    <!-- What waits to be confirmed is a call to act now, not part of the list:
+  <EntryForm ref="entry" />
+  <!-- What waits to be confirmed is a call to act now, not part of the list:
          no period or filter hides it. -->
-    <DueList />
-    <FilterBar with-account />
-    <OperationTable
-      :transactions="list"
-      :partial="!!store.nextCursor"
-      :all-time="allTime"
-      :by-amount="sort !== 'date'"
-    >
-      <template #empty>
-        <NothingFound v-if="filtered || allTime" :all-time="allTime" @all-time="setAllTime" />
-        <EmptyMonth v-else />
-      </template>
-    </OperationTable>
-    <UiButton v-if="store.nextCursor" class="more" @click="loadMoreTransactions().catch(fail)">
-      {{ t("filter.more") }}
-    </UiButton>
-  </template>
+  <DueList />
+  <FilterBar with-account />
+  <OperationTable
+    :transactions="list"
+    :partial="!!store.nextCursor"
+    :all-time="allTime"
+    :by-amount="sort !== 'date'"
+  >
+    <template #empty>
+      <NothingFound v-if="filtered || allTime" :all-time="allTime" @all-time="setAllTime" />
+      <EmptyMonth v-else />
+    </template>
+  </OperationTable>
+  <UiButton v-if="store.nextCursor" class="more" @click="loadMoreTransactions().catch(fail)">
+    {{ t("filter.more") }}
+  </UiButton>
 </template>
 
 <style scoped>

@@ -29,6 +29,18 @@ defmodule Networth.RecurringTest do
     Enum.map(due, &Date.to_iso8601(&1.due_on))
   end
 
+  test "a template's category is taken off with nil", %{scope: scope, card: card} do
+    groceries = category_id(scope, "Groceries")
+    template = netflix!(scope, card, %{"category_id" => groceries})
+    assert template.category_id == groceries
+
+    assert {:ok, %{category_id: nil}} =
+             Recurring.update(scope, template.id, %{
+               "version" => template.version,
+               "category_id" => nil
+             })
+  end
+
   describe "schedule" do
     test "a monthly date keeps its day where the month has it", %{scope: scope, card: card} do
       template = netflix!(scope, card)

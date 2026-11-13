@@ -8,7 +8,6 @@ import { formatAmount } from "@/money";
 import { showError } from "@/notice";
 import { session } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
-import UiPageHeader from "@/ui/UiPageHeader.vue";
 
 type Snapshot = Record<string, unknown>;
 type Amount = { amount: string; currency: string; account_name?: string };
@@ -146,10 +145,7 @@ function details(event: ActivityEvent): string[] {
 </script>
 
 <template>
-  <UiPageHeader>
-    {{ t("nav.activity") }}
-    <template #subtitle>{{ t("activity.subtitle") }}</template>
-  </UiPageHeader>
+  <p class="muted lead">{{ t("activity.subtitle") }}</p>
 
   <p v-if="!loading && events.length === 0" class="muted">{{ t("activity.empty") }}</p>
 
@@ -171,6 +167,9 @@ function details(event: ActivityEvent): string[] {
 </template>
 
 <style scoped>
+.lead {
+  margin: 0 0 var(--space-4);
+}
 .day + .day {
   margin-top: var(--space-5);
 }
@@ -184,7 +183,7 @@ h2 {
 }
 .event {
   display: grid;
-  grid-template-columns: 56px 160px minmax(0, 1fr);
+  grid-template-columns: 48px 120px minmax(0, 1fr);
   gap: var(--space-3);
   padding: var(--space-2);
   border-bottom: 1px solid var(--rule);

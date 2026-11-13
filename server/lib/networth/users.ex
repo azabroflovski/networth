@@ -8,7 +8,7 @@ defmodule Networth.Users do
   `device` is what is known of the client: `%{user_agent: ..., ip: ...}`.
   """
 
-  alias Networth.{DB, Params, RateLimit, Workspaces}
+  alias Networth.{DB, Params, RateLimit}
   alias Networth.Users.{Session, User}
 
   @user_columns "id, email, name, inserted_at"
@@ -20,26 +20,11 @@ defmodule Networth.Users do
              name: Params.string(params, "name", required: true),
              password: password(params)
            ) do
+      # A user starts without a workspace: the client has them create one,
+      # named and in their language, before anything else.
       DB.transaction(fn ->
         user = insert_user(email, name, password)
-        # The personal workspace and its categories speak the language the
-        # person registered in.
-        language =
-          if params["language"] in Networth.Categories.languages(), do: params["language"]
-
-        workspace_params = %{
-          "name" => if(language == "ru", do: "Личное", else: "Personal"),
-          "timezone" => params["timezone"],
-          "language" => language
-        }
-
-        workspace =
-          case Workspaces.create(user.id, workspace_params) do
-            {:ok, workspace} -> workspace
-            {:error, reason} -> DB.rollback(reason)
-          end
-
-        %{user: user, workspace: workspace, token: create_session(user.id, device)}
+        %{user: user, token: create_session(user.id, device)}
       end)
     end
   end

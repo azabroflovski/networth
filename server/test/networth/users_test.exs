@@ -9,50 +9,16 @@ defmodule Networth.UsersTest do
       assert Users.get_session(token).user.id == user.id
     end
 
-    test "creates the user with a personal workspace they own" do
-      %{user: user, workspace: workspace} = register!("Alice@Example.com")
-
-      assert user.email == "alice@example.com"
-      assert workspace.name == "Personal"
-      assert [%{id: id, role: "owner"}] = Workspaces.list_for_user(user.id)
-      assert id == workspace.id
-    end
-
-    test "seeds default expense and income categories into the personal workspace" do
-      %{scope: scope} = register!()
-      categories = Categories.list(scope)
-
-      assert Enum.any?(
-               categories,
-               &(&1.name == "Groceries" and &1.kind == "expense" and &1.system)
-             )
-
-      assert Enum.any?(categories, &(&1.name == "Salary" and &1.kind == "income" and &1.system))
-    end
-
-    test "the personal workspace and its categories speak the language registered in" do
-      {:ok, %{user: user, workspace: workspace}} =
+    test "creates the user alone: the workspace is theirs to make" do
+      {:ok, %{user: user}} =
         Users.register(%{
-          "email" => "ru@example.com",
-          "name" => "Р",
-          "password" => "password1",
-          "language" => "ru"
+          "email" => "Alice@Example.com",
+          "name" => "A",
+          "password" => "password1"
         })
 
-      assert workspace.name == "Личное"
-      {:ok, scope} = Workspaces.authorize(user.id, workspace.id)
-      categories = Networth.Categories.list(scope)
-      transport = Enum.find(categories, &(&1.name == "Транспорт" and &1.kind == "expense"))
-      children = categories |> Enum.filter(&(&1.parent_id == transport.id)) |> Enum.map(& &1.name)
-
-      assert Enum.sort(children) == ["Общественный", "Такси", "Топливо"]
-      assert Enum.any?(categories, &(&1.name == "Зарплата" and &1.kind == "income"))
-      # A gift given and a gift got are two categories, one of each kind.
-      assert categories
-             |> Enum.filter(&(&1.name == "Подарки"))
-             |> Enum.map(& &1.kind)
-             |> Enum.sort() ==
-               ["expense", "income"]
+      assert user.email == "alice@example.com"
+      assert Workspaces.list_for_user(user.id) == []
     end
 
     test "rejects a duplicate email regardless of case and leaves nothing behind" do
@@ -65,7 +31,7 @@ defmodule Networth.UsersTest do
                  "password" => "password1"
                })
 
-      assert %{n: 1} = DB.one("SELECT count(*) AS n FROM workspaces")
+      assert %{n: 1} = DB.one("SELECT count(*) AS n FROM users")
     end
 
     test "reports every invalid field at once" do
@@ -106,7 +72,7 @@ defmodule Networth.UsersTest do
 
       assert Enum.count(results, &match?({:ok, _}, &1)) == 1
       assert %{n: 1} = DB.one("SELECT count(*) AS n FROM users")
-      assert %{n: 1} = DB.one("SELECT count(*) AS n FROM workspaces")
+      assert %{n: 1} = DB.one("SELECT count(*) AS n FROM users")
     end
   end
 

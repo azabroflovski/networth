@@ -21,15 +21,16 @@ export function scheduleOptions(current?: string): Option[] {
 
 const currencyOf = (id: string | null) => store.accounts.find((a) => a.id === id)?.currency;
 
+// Each kind starts with "no category": a template keeps its kind without one.
 const categoryGroup = (kind: "expense" | "income") =>
-  categoryOptions(kind).map((o) => ({
+  [{ value: "", label: t("operation.no_category") }, ...categoryOptions(kind)].map((o) => ({
     ...o,
     value: `${kind}:${o.value}`,
     group: t(`recurring.group.${kind}`),
   }));
 
 // "Category or to": an expense or income category, or an account to move money to.
-// Values: "expense:<id>", "income:<id>", "acc:<id>"; "expense:" is an expense without category.
+// Values: "expense:<id>", "income:<id>", "acc:<id>"; "expense:" and "income:" are without category.
 export function targetOptions(accountId: string | null): Option[] {
   const currency = currencyOf(accountId);
   return [
@@ -49,7 +50,7 @@ export function targetOptions(accountId: string | null): Option[] {
 
 export function targetValue(item: Pick<Recurring, "type" | "category_id" | "to_account_id">) {
   if (item.type === "transfer") return `acc:${item.to_account_id}`;
-  return item.category_id ? `${item.type}:${item.category_id}` : null;
+  return `${item.type}:${item.category_id ?? ""}`;
 }
 
 export function targetChanges(value: string | null) {

@@ -1,4 +1,4 @@
-import type { components } from "./schema";
+import type { components, paths } from "./schema";
 
 type Schemas = components["schemas"];
 
@@ -25,3 +25,5 @@ export type Recurring = Schemas["Recurring"];
 export type RecurringInput = Schemas["RecurringInput"];
 export type DuePayment = { recurring: Recurring; due_on: string };
 export type Session = Schemas["Session"];
+export type NewWorkspace =
+  paths["/api/workspaces"]["post"]["requestBody"]["content"]["application/json"];

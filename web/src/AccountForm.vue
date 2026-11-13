@@ -1,16 +1,7 @@
 <script setup lang="ts">
-import {
-  PhBank,
-  PhCardholder,
-  PhCreditCard,
-  PhMoney,
-  PhPiggyBank,
-  PhReceipt,
-  PhVault,
-} from "@phosphor-icons/vue";
-import { type Component, computed, onMounted, ref } from "vue";
-import type { Account } from "@/api/types";
-import { createAccount, exponentOf, store } from "@/data";
+import { computed, onMounted, ref } from "vue";
+import { type AccountValues, isOwed, KIND_GROUPS as groups, type Kind } from "@/accountKinds";
+import { exponentOf, store } from "@/data";
 import { localCurrency } from "@/money";
 import { t } from "@/i18n";
 import { showError } from "@/notice";
@@ -20,50 +11,32 @@ import UiButton from "@/ui/UiButton.vue";
 import UiSelect from "@/ui/UiSelect.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 
-// A new account's fields, in the dialog or on the welcome screen. `cancel`
-// names the way out (cancel, skip); without it there is none.
-defineProps<{ cancel?: string }>();
-const emit = defineEmits<{ created: [account: Account]; cancel: [] }>();
-
-type Kind = Exclude<Account["type"], "person">;
-
-// One choice among all types, picked by sight: money I have first, then
-// money I owe, marked as debt. The balance is asked in the words of the side.
-type Side = "money" | "debt";
-const groups: { key: Side; types: { type: Kind; icon: Component }[] }[] = [
-  {
-    key: "money",
-    types: [
-      { type: "card", icon: PhCreditCard },
-      { type: "cash", icon: PhMoney },
-      { type: "bank", icon: PhBank },
-      { type: "deposit", icon: PhVault },
-      { type: "savings", icon: PhPiggyBank },
-    ],
-  },
-  {
-    key: "debt",
-    types: [
-      { type: "credit_card", icon: PhCardholder },
-      { type: "loan", icon: PhReceipt },
-    ],
-  },
-];
+// An account's fields, checked; what is done with them is `save`'s (make
+// the account, or keep it in a draft). `initial` fills them (a change);
+// `action` names the button, `cancel` the way out (without it there is
+// none); `embedded`: in a page, where the page's own button is the main one.
+const props = defineProps<{
+  save: (values: AccountValues) => Promise<unknown>;
+  initial?: Partial<AccountValues>;
+  action?: string;
+  cancel?: string;
+  embedded?: boolean;
+}>();
+const emit = defineEmits<{ cancel: [] }>();
 
 const currencyOptions = computed(() =>
   store.currencies.map((c) => ({ value: c.code, label: c.code, hint: c.name })),
 );
 
-const name = ref("");
-const type = ref<Kind>("card");
+const name = ref(props.initial?.name ?? "");
+const type = ref<Kind>(props.initial?.type ?? "card");
 const currency = ref("");
-const opening = ref<string | null>(null);
+const opening = ref<string | null>(props.initial?.opening_balance ?? null);
+const saving = ref(false);
 const tried = ref(false);
 const nameField = ref<HTMLElement>();
 
-const owed = computed(() =>
-  groups.find((g) => g.key === "debt")!.types.some((k) => k.type === type.value),
-);
+const owed = computed(() => isOwed(type.value));
 const balanceCaption = computed(() =>
   owed.value
     ? t(`account.balance.${type.value as "credit_card" | "loan"}`)
@@ -79,7 +52,7 @@ const usedCurrency = computed(() => {
   const local = localCurrency(Intl.DateTimeFormat().resolvedOptions().timeZone);
   return known(own) ?? known(local) ?? known("USD") ?? store.currencies[0]?.code ?? "";
 });
-currency.value = usedCurrency.value;
+currency.value = props.initial?.currency ?? usedCurrency.value;
 
 function focusName() {
   nameField.value?.querySelector("input")?.focus();
@@ -93,17 +66,19 @@ function pick(kind: Kind) {
 
 async function submit() {
   tried.value = true;
-  if (!name.value.trim() || !currency.value) return;
+  if (!name.value.trim() || !currency.value || saving.value) return;
+  saving.value = true;
   try {
-    const account = await createAccount({
+    await props.save({
       name: name.value.trim(),
       type: type.value,
       currency: currency.value,
       opening_balance: opening.value ?? "0",
     });
-    emit("created", account);
   } catch (error) {
     showError(error, (code) => t("error.save", { code }));
+  } finally {
+    saving.value = false;
   }
 }
 </script>
@@ -162,7 +137,9 @@ async function submit() {
 
     <div class="actions">
       <UiButton v-if="cancel" @click="emit('cancel')">{{ cancel }}</UiButton>
-      <UiButton type="submit" variant="primary">{{ t("account.create") }}</UiButton>
+      <UiButton type="submit" :variant="embedded ? 'default' : 'primary'" :disabled="saving">
+        {{ action ?? t("account.create") }}
+      </UiButton>
     </div>
   </form>
 </template>

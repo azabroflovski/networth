@@ -39,8 +39,8 @@ defmodule Networth.Web.Router do
 
   post "/api/register" do
     case Users.register(conn.body_params, device(conn)) do
-      {:ok, %{user: user, workspace: workspace, token: token}} ->
-        body = %{user: Serializer.user(user), workspace: Serializer.workspace(workspace)}
+      {:ok, %{user: user, token: token}} ->
+        body = %{user: Serializer.user(user)}
         {conn, body} = deliver_token(conn, body, token)
         send_json(conn, 201, body)
 

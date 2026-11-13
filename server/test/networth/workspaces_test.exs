@@ -12,6 +12,32 @@ defmodule Networth.WorkspacesTest do
     assert Enum.any?(Categories.list(scope), &(&1.name == "Groceries"))
   end
 
+  describe "a retried creation (idempotency_key)" do
+    test "returns the workspace made by the first, to its owner only" do
+      %{user: user} = register!()
+      %{user: other} = register!()
+      params = %{"name" => "Home", "idempotency_key" => "k1"}
+
+      assert {:ok, first} = Workspaces.create(user.id, params)
+      assert {:ok, again} = Workspaces.create(user.id, params)
+      assert again == first
+      assert Enum.count(Workspaces.list_for_user(user.id), &(&1.name == "Home")) == 1
+
+      assert {:error, :idempotency_key_reused} =
+               Workspaces.create(user.id, %{params | "name" => "Other"})
+
+      assert {:error, :idempotency_key_reused} = Workspaces.create(other.id, params)
+    end
+
+    test "a creation that failed leaves the key free" do
+      %{user: user} = register!()
+      bad = %{"name" => "Home", "idempotency_key" => "k2", "accounts" => [%{"type" => "cash"}]}
+
+      assert {:error, {:invalid, _}} = Workspaces.create(user.id, bad)
+      assert {:ok, %{name: "Home"}} = Workspaces.create(user.id, Map.delete(bad, "accounts"))
+    end
+  end
+
   describe "timezone" do
     test "is set at creation, validated and changeable by the owner" do
       %{user: user} = register!()
@@ -28,24 +54,30 @@ defmodule Networth.WorkspacesTest do
                Workspaces.update(scope, %{"timezone" => "Europe/Berlin"})
     end
 
-    test "registration accepts the timezone of the personal workspace" do
-      assert {:ok, %{workspace: %{timezone: "Asia/Tashkent"}}} =
-               Users.register(%{
-                 "email" => "tz@example.com",
-                 "name" => "T",
-                 "password" => "password1",
-                 "timezone" => "Asia/Tashkent"
+    test "a workspace is made with its timezone, and its categories in its language" do
+      %{user: user} = register!()
+
+      assert {:ok, %{timezone: "Asia/Tashkent", name: "Личное"} = ws} =
+               Workspaces.create(user.id, %{
+                 "name" => "Личное",
+                 "timezone" => "Asia/Tashkent",
+                 "language" => "ru"
                })
+
+      {:ok, scope} = Workspaces.authorize(user.id, ws.id)
+      categories = Networth.Categories.list(scope)
+      transport = Enum.find(categories, &(&1.name == "Транспорт" and &1.kind == "expense"))
+      children = categories |> Enum.filter(&(&1.parent_id == transport.id)) |> Enum.map(& &1.name)
+      assert Enum.sort(children) == ["Общественный", "Такси", "Топливо"]
+      # A gift given and a gift got are two categories, one of each kind.
+      assert categories
+             |> Enum.filter(&(&1.name == "Подарки"))
+             |> Enum.map(& &1.kind)
+             |> Enum.sort() ==
+               ["expense", "income"]
 
       assert {:error, {:invalid, %{"timezone" => _}}} =
-               Users.register(%{
-                 "email" => "tz2@example.com",
-                 "name" => "T",
-                 "password" => "password1",
-                 "timezone" => "nope"
-               })
-
-      assert %{n: 1} = DB.one("SELECT count(*) AS n FROM users")
+               Workspaces.create(user.id, %{"name" => "X", "timezone" => "nope"})
     end
 
     test "default dates are today in the workspace timezone" do

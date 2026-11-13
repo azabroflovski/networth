@@ -285,6 +285,13 @@ function cellValue(tx: Transaction, field: "other" | "account"): string | null {
   return form.categoryId;
 }
 
+// An expense or income may be left without a category; a transfer's or a
+// debt's other side cannot.
+const takesNoCategory = (tx: Transaction) => {
+  const kind = cellFormOf(tx)?.kind;
+  return kind === "expense" || kind === "income";
+};
+
 async function pickCell(tx: Transaction, field: "other" | "account", value: string | null) {
   editing.value = null;
   if (value === FULL) {
@@ -292,7 +299,8 @@ async function pickCell(tx: Transaction, field: "other" | "account", value: stri
     return;
   }
   const form = cellFormOf(tx);
-  if (!form || !value || value === cellValue(tx, field)) return;
+  if (!form || value === cellValue(tx, field)) return;
+  if (!value && !(field === "other" && takesNoCategory(tx))) return;
   if (field === "account") form.accountId = value;
   else if (form.kind === "transfer") form.toAccountId = value;
   else if (form.kind === "debt") form.personId = value;
@@ -518,6 +526,7 @@ const deletedTitle = computed(() => {
             v-if="isEditing(tx.id, 'other')"
             :model-value="cellValue(tx, 'other')"
             :options="cellOptions(tx, 'other')"
+            :none="takesNoCategory(tx) ? t('operation.no_category') : undefined"
             default-open
             @update:model-value="(v: string | null) => pickCell(tx, 'other', v)"
             @update:open="(o: boolean) => !o && cancel()"

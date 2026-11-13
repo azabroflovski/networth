@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { formatMonth, monthRange, shiftDays, shiftMonth } from "./dates";
+import { formatMonth, monthRange, shiftDays, shiftMonth, timeZoneOptions } from "./dates";
 
 test("shifts across month and year boundaries", () => {
   expect(shiftDays("2026-03-01", -1)).toBe("2026-02-28");
@@ -15,4 +15,17 @@ test("month label without the year suffix", () => {
 test("month range covers the whole month", () => {
   expect(monthRange("2026-02")).toEqual({ from: "2026-02-01", to: "2026-02-28" });
   expect(monthRange("2026-12")).toEqual({ from: "2026-12-01", to: "2026-12-31" });
+});
+
+test("time zones say their offset", () => {
+  const tashkent = timeZoneOptions().find((z) => z.value === "Asia/Tashkent");
+  expect(tashkent).toEqual({
+    value: "Asia/Tashkent",
+    label: "Asia/Tashkent",
+    hint: "UTC+5",
+    chip: "Tashkent, UTC+5",
+  });
+  const york = timeZoneOptions().find((z) => z.value === "America/New_York");
+  expect(york?.chip).toMatch(/^New York, UTC-[45]$/);
+  expect(timeZoneOptions().find((z) => z.value === "UTC")?.chip).toBe("UTC");
 });

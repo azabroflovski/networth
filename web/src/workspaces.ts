@@ -1,6 +1,5 @@
 import { api } from "@/api/client";
-import type { Invitation, Member, Workspace } from "@/api/types";
-import { locale } from "@/i18n";
+import type { Invitation, Member, NewWorkspace, Workspace } from "@/api/types";
 import { loadSession, selectWorkspace, session } from "@/session";
 
 const path = (id = session.workspaceId) => `/workspaces/${id}`;
@@ -9,13 +8,11 @@ function replace(workspace: Workspace) {
   session.workspaces = session.workspaces.map((w) => (w.id === workspace.id ? workspace : w));
 }
 
-export async function createWorkspace(name: string) {
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const { workspace } = await api<{ workspace: Workspace }>("POST", "/workspaces", {
-    name,
-    timezone,
-    language: locale.value,
-  });
+// A workspace starts with categories in `language`, and with the accounts,
+// debts and payments given, all made together; its time zone sets what
+// "today" is.
+export async function createWorkspace(input: NewWorkspace) {
+  const { workspace } = await api<{ workspace: Workspace }>("POST", "/workspaces", input);
   session.workspaces.push(workspace);
   selectWorkspace(workspace.id);
   return workspace;

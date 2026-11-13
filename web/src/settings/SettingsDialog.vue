@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  PhClockCounterClockwise,
   PhDevices,
   PhFolders,
   PhGear,
@@ -21,6 +22,7 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { t } from "@/i18n";
 import { workspace } from "@/session";
+import ActivitySettings from "./ActivitySettings.vue";
 import CategorySettings from "./CategorySettings.vue";
 import MemberSettings from "./MemberSettings.vue";
 import AppearanceSettings from "./AppearanceSettings.vue";
@@ -40,6 +42,7 @@ const sections = {
   categories: CategorySettings,
   tags: TagSettings,
   members: MemberSettings,
+  activity: ActivitySettings,
 } as const;
 export type Section = keyof typeof sections;
 
@@ -51,6 +54,7 @@ const icons = {
   categories: PhFolders,
   tags: PhTag,
   members: PhUsers,
+  activity: PhClockCounterClockwise,
 } as const;
 
 const version = import.meta.env.APP_VERSION;
@@ -84,7 +88,7 @@ const groups = computed(() => [
   { title: t("settings.group.account"), items: ["profile", "appearance", "sessions"] as Section[] },
   {
     title: t("settings.group.workspace", { name: workspace.value?.name ?? "" }),
-    items: ["workspace", "categories", "tags", "members"] as Section[],
+    items: ["workspace", "categories", "tags", "members", "activity"] as Section[],
   },
 ]);
 </script>

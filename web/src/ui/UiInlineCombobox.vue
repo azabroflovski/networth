@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import UiCombobox, { type Option } from "./UiCombobox.vue";
 
 // A choice that reads as plain text until clicked, like UiInlineText.
@@ -12,6 +12,10 @@ const props = defineProps<{
 const emit = defineEmits<{ save: [value: string] }>();
 
 const editing = ref(false);
+const shown = computed(() => {
+  const option = props.options.find((o) => o.value === props.value);
+  return option?.chip ?? option?.label;
+});
 const box = ref<HTMLElement>();
 
 async function start() {
@@ -51,7 +55,7 @@ function onOpen(open: boolean) {
     @click="start"
     @keydown.enter="start"
   >
-    {{ options.find((o) => o.value === value)?.label ?? value ?? placeholder }}
+    {{ shown ?? value ?? placeholder }}
   </span>
 </template>
 

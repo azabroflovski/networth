@@ -11,10 +11,15 @@ import "./styles/base.css";
 
 startTheme();
 
-createApp(App)
+const app = createApp(App)
   .use(router)
   .directive("tip", tip)
   // Phosphor icon defaults
   .provide("weight", "regular")
-  .provide("size", 16)
-  .mount("#app");
+  .provide("size", 16);
+
+// Shown once the first route is settled: the session is known and any
+// redirect done (to /welcome without a workspace), so no other screen
+// flashes on the way. A failed one still shows the app, with its error.
+const mount = () => app.mount("#app");
+router.isReady().then(mount, mount);

@@ -28,6 +28,31 @@ defmodule Networth.Web.WorkspacesTest do
              request(:post, "/api/workspaces", %{name: "X", language: "de"}, alice)
   end
 
+  test "a new workspace starts with what was set up, or not at all" do
+    {alice, _} = register("alice@example.com")
+
+    body = %{
+      name: "Дом",
+      accounts: [
+        %{type: "cash", name: "Наличные", currency: "UZS", opening_balance: "1000"},
+        %{type: "card", name: "Карта", currency: "UZS"}
+      ]
+    }
+
+    assert {201, %{"workspace" => %{"id" => id}}} = request(:post, "/api/workspaces", body, alice)
+
+    assert {200, %{"accounts" => accounts}} =
+             request(:get, "/api/workspaces/#{id}/accounts", nil, alice)
+
+    assert accounts |> Enum.map(&{&1["name"], &1["balance"]}) |> Enum.sort() ==
+             [{"Карта", "0.00"}, {"Наличные", "1000.00"}]
+
+    bad = %{body | accounts: [%{type: "cash", currency: "UZS"}]}
+
+    assert {422, %{"errors" => %{"accounts.0.name" => _}}} =
+             request(:post, "/api/workspaces", bad, alice)
+  end
+
   test "invitation flow over HTTP" do
     {alice, _} = register("alice@example.com")
     {bob, _} = register("bob@example.com")

@@ -22,6 +22,20 @@ defmodule Networth.Ledger.EditingTest do
   end
 
   describe "update/3" do
+    test "a category chosen by mistake is taken off: the expense has none",
+         %{scope: scope, tx: tx, cash: cash} do
+      assert {:ok, updated} =
+               Ledger.update(scope, tx.id, %{
+                 "version" => tx.version,
+                 "type" => "expense",
+                 "account_id" => cash.id,
+                 "amount" => "10",
+                 "category_id" => nil
+               })
+
+      assert Enum.all?(updated.entries, &is_nil(&1.category_id))
+    end
+
     test "description, date and tags change in place; the event keeps both values",
          %{scope: scope, user: user, tx: tx} do
       {:ok, tag} = Tags.create(scope, %{"name" => "Home"})
