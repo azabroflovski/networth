@@ -15,7 +15,7 @@ defmodule Networth.Ledger.EditingTest do
           "type" => "expense",
           "account_id" => cash.id,
           "amount" => "10",
-          "category_id" => category_id(scope, "Food"),
+          "category_id" => category_id(scope, "Groceries"),
           "description" => "Prodcuts"
         })
     }

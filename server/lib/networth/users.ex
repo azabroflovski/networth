@@ -22,7 +22,16 @@ defmodule Networth.Users do
            ) do
       DB.transaction(fn ->
         user = insert_user(email, name, password)
-        workspace_params = %{"name" => "Personal", "timezone" => params["timezone"]}
+        # The personal workspace and its categories speak the language the
+        # person registered in.
+        language =
+          if params["language"] in Networth.Categories.languages(), do: params["language"]
+
+        workspace_params = %{
+          "name" => if(language == "ru", do: "Личное", else: "Personal"),
+          "timezone" => params["timezone"],
+          "language" => language
+        }
 
         workspace =
           case Workspaces.create(user.id, workspace_params) do

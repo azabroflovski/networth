@@ -22,8 +22,37 @@ defmodule Networth.UsersTest do
       %{scope: scope} = register!()
       categories = Categories.list(scope)
 
-      assert Enum.any?(categories, &(&1.name == "Food" and &1.kind == "expense" and &1.system))
+      assert Enum.any?(
+               categories,
+               &(&1.name == "Groceries" and &1.kind == "expense" and &1.system)
+             )
+
       assert Enum.any?(categories, &(&1.name == "Salary" and &1.kind == "income" and &1.system))
+    end
+
+    test "the personal workspace and its categories speak the language registered in" do
+      {:ok, %{user: user, workspace: workspace}} =
+        Users.register(%{
+          "email" => "ru@example.com",
+          "name" => "Р",
+          "password" => "password1",
+          "language" => "ru"
+        })
+
+      assert workspace.name == "Личное"
+      {:ok, scope} = Workspaces.authorize(user.id, workspace.id)
+      categories = Networth.Categories.list(scope)
+      transport = Enum.find(categories, &(&1.name == "Транспорт" and &1.kind == "expense"))
+      children = categories |> Enum.filter(&(&1.parent_id == transport.id)) |> Enum.map(& &1.name)
+
+      assert Enum.sort(children) == ["Общественный", "Такси", "Топливо"]
+      assert Enum.any?(categories, &(&1.name == "Зарплата" and &1.kind == "income"))
+      # A gift given and a gift got are two categories, one of each kind.
+      assert categories
+             |> Enum.filter(&(&1.name == "Подарки"))
+             |> Enum.map(& &1.kind)
+             |> Enum.sort() ==
+               ["expense", "income"]
     end
 
     test "rejects a duplicate email regardless of case and leaves nothing behind" do

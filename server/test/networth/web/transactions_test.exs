@@ -18,7 +18,7 @@ defmodule Networth.Web.TransactionsTest do
     {200, %{"categories" => categories}} =
       request(:get, "/api/workspaces/#{ws}/categories", nil, token)
 
-    food = Enum.find(categories, &(&1["name"] == "Food"))["id"]
+    food = Enum.find(categories, &(&1["name"] == "Groceries"))["id"]
 
     {201, %{"transaction" => tx}} =
       request(

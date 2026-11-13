@@ -20,7 +20,7 @@ defmodule Networth.BudgetsTest do
         "opened_on" => "2026-01-01"
       })
 
-    food = category_id(scope, "Food")
+    food = category_id(scope, "Groceries")
     {:ok, cafe} = Categories.create(scope, %{"name" => "Cafe", "parent_id" => food})
 
     Map.merge(ctx, %{
@@ -63,7 +63,7 @@ defmodule Networth.BudgetsTest do
 
     assert budget == %{
              category_id: ctx.food,
-             name: "Food",
+             name: "Groceries",
              currency: "UZS",
              limit: 50_000,
              spent: 15_000,

@@ -88,7 +88,7 @@ seed = fn ->
   sasha_person = ok!.(People.create(s, %{"name" => "Саша"}))
   sasha = account.(s, %{"type" => "person", "currency" => "UZS", "person_id" => sasha_person.id})
 
-  food = category.(s, "Food")
+  food = category.(s, "Groceries")
   cafe = ok!.(Categories.create(s, %{"name" => "Cafe", "parent_id" => food})).id
   household = ok!.(Categories.create(s, %{"name" => "Household", "kind" => "expense"})).id
   ok!.(Categories.create(s, %{"name" => "Utilities", "kind" => "expense"}))
@@ -279,7 +279,7 @@ seed = fn ->
     "description" => "Фриланс"
   })
 
-  recent.(3, expense.(visa, "12", "Food", "Обед в аэропорту", %{"tag_ids" => [trip]}))
+  recent.(3, expense.(visa, "12", "Groceries", "Обед в аэропорту", %{"tag_ids" => [trip]}))
 
   bobur_person = ok!.(People.create(s, %{"name" => "Бобур"}))
 
@@ -350,7 +350,7 @@ seed = fn ->
     "anchor_on" => iso.(start |> Date.shift(month: 3) |> Date.add(4))
   })
 
-  for {name, amount} <- [{"Food", "2000000"}, {"Transport", "500000"}] do
+  for {name, amount} <- [{"Groceries", "2000000"}, {"Transport", "500000"}] do
     ok!.(
       Budgets.set(s, %{
         "category_id" => category.(s, name),
@@ -379,7 +379,7 @@ seed = fn ->
     "type" => "expense",
     "account_id" => shared.id,
     "amount" => "450000",
-    "category_id" => category.(pf, "Food"),
+    "category_id" => category.(pf, "Groceries"),
     "description" => "Продукты на неделю"
   })
 

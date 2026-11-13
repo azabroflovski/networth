@@ -27,7 +27,7 @@ defmodule Networth.WorkspaceDeletionTest do
     uzs = account!(scope, %{"currency" => "UZS", "opening_balance" => "1000000"})
     usd = account!(scope, %{"currency" => "USD", "opening_balance" => "100"})
     {:ok, tag} = Tags.create(scope, %{"name" => "Home"})
-    food = category_id(scope, "Food")
+    food = category_id(scope, "Groceries")
     {:ok, cafe} = Categories.create(scope, %{"name" => "Cafe", "parent_id" => food})
 
     expense =

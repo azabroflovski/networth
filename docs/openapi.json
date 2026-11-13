@@ -158,6 +158,14 @@
                       "cookie"
                     ],
                     "description": "Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned"
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "ru"
+                    ],
+                    "description": "Language of the default categories (and, at registration, the personal workspace's name); en when absent"
                   }
                 },
                 "required": [
@@ -428,6 +436,14 @@
                   },
                   "timezone": {
                     "type": "string"
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "ru"
+                    ],
+                    "description": "Language of the default categories (and, at registration, the personal workspace's name); en when absent"
                   }
                 },
                 "required": [

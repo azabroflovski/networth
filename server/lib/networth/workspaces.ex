@@ -13,10 +13,11 @@ defmodule Networth.Workspaces do
 
   @doc "Creates a workspace owned by `user_id`, seeded with default categories."
   def create(user_id, params) do
-    with {:ok, %{name: name, timezone: timezone}} <-
+    with {:ok, %{name: name, timezone: timezone, language: language}} <-
            Params.all(
              name: Params.string(params, "name", required: true),
-             timezone: timezone(params, "UTC")
+             timezone: timezone(params, "UTC"),
+             language: Params.one_of(params, "language", Categories.languages(), default: "en")
            ) do
       DB.transaction(fn ->
         workspace =
@@ -31,7 +32,7 @@ defmodule Networth.Workspaces do
           [workspace.id, user_id]
         )
 
-        Categories.create_defaults(workspace.id)
+        Categories.create_defaults(workspace.id, language)
 
         scope = %Scope{user_id: user_id, workspace_id: workspace.id, role: "owner"}
         data = %{"name" => workspace.name, "timezone" => workspace.timezone}

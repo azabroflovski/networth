@@ -8,22 +8,88 @@ defmodule Networth.Categories do
   alias Networth.{Activity, DB, Params, Scope}
   alias Networth.Categories.Category
 
-  @defaults [
-    {"expense", ~w(Food Transport Housing Health Entertainment Shopping Travel)},
-    {"income", ["Salary", "Dividends", "Gifts", "Refunds", "Other income"]}
-  ]
+  # What a new workspace starts with, in the language of the person who made
+  # it: ordinary categories they rename or archive as they like.
+  @defaults %{
+    "ru" => [
+      {"expense", "Продукты", []},
+      {"expense", "Кафе и рестораны", []},
+      {"expense", "Транспорт", ["Такси", "Общественный", "Топливо"]},
+      {"expense", "Жильё", ["Аренда", "Коммунальные", "Интернет и связь"]},
+      {"expense", "Здоровье", ["Аптека", "Врачи"]},
+      {"expense", "Покупки", ["Одежда", "Техника", "Для дома"]},
+      {"expense", "Развлечения", []},
+      {"expense", "Подписки", []},
+      {"expense", "Подарки", []},
+      {"expense", "Путешествия", []},
+      {"expense", "Образование", []},
+      {"income", "Зарплата", []},
+      {"income", "Подработка", []},
+      {"income", "Подарки", []},
+      {"income", "Возвраты", []},
+      {"income", "Проценты и дивиденды", []},
+      {"income", "Другое", []}
+    ],
+    "en" => [
+      {"expense", "Groceries", []},
+      {"expense", "Eating out", []},
+      {"expense", "Transport", ["Taxi", "Public transport", "Fuel"]},
+      {"expense", "Housing", ["Rent", "Utilities", "Internet and phone"]},
+      {"expense", "Health", ["Pharmacy", "Doctors"]},
+      {"expense", "Shopping", ["Clothes", "Electronics", "Home"]},
+      {"expense", "Entertainment", []},
+      {"expense", "Subscriptions", []},
+      {"expense", "Gifts", []},
+      {"expense", "Travel", []},
+      {"expense", "Education", []},
+      {"income", "Salary", []},
+      {"income", "Side jobs", []},
+      {"income", "Gifts", []},
+      {"income", "Refunds", []},
+      {"income", "Interest and dividends", []},
+      {"income", "Other", []}
+    ]
+  }
 
-  @doc "Inserts the system categories every new workspace starts with."
-  def create_defaults(workspace_id) do
-    {kinds, names} = Enum.unzip(for {kind, names} <- @defaults, name <- names, do: {kind, name})
+  def languages, do: Map.keys(@defaults)
 
-    DB.query!(
-      """
-      INSERT INTO categories (workspace_id, kind, name, system)
-      SELECT $1, kind, name, true FROM unnest($2::text[], $3::text[]) AS t(kind, name)
-      """,
-      [workspace_id, kinds, names]
-    )
+  @doc "Inserts the categories a new workspace starts with, in `language`."
+  def create_defaults(workspace_id, language) do
+    defaults = Map.fetch!(@defaults, language)
+
+    insert = fn kinds, names, parents ->
+      DB.query!(
+        """
+        INSERT INTO categories (workspace_id, kind, name, parent_id, system)
+        SELECT $1, kind, name, parent_id, true
+        FROM unnest($2::text[], $3::text[], $4::uuid[]) AS t(kind, name, parent_id)
+        RETURNING id, kind, name
+        """,
+        [workspace_id, kinds, names, parents]
+      )
+    end
+
+    %{rows: rows} =
+      insert.(
+        Enum.map(defaults, &elem(&1, 0)),
+        Enum.map(defaults, &elem(&1, 1)),
+        Enum.map(defaults, fn _ -> nil end)
+      )
+
+    parent_ids = Map.new(rows, fn [id, kind, name] -> {{kind, name}, id} end)
+
+    children =
+      for {kind, parent, names} <- defaults,
+          name <- names,
+          do: {kind, name, parent_ids[{kind, parent}]}
+
+    if children != [] do
+      insert.(
+        Enum.map(children, &elem(&1, 0)),
+        Enum.map(children, &elem(&1, 1)),
+        Enum.map(children, &elem(&1, 2))
+      )
+    end
 
     :ok
   end

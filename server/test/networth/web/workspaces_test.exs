@@ -13,6 +13,21 @@ defmodule Networth.Web.WorkspacesTest do
              request(:post, "/api/workspaces/#{alice_ws}/transactions", %{type: "income"}, bob)
   end
 
+  test "a new workspace starts with categories in the language asked for" do
+    {alice, _} = register("alice@example.com")
+
+    assert {201, %{"workspace" => %{"id" => id}}} =
+             request(:post, "/api/workspaces", %{name: "Семья", language: "ru"}, alice)
+
+    assert {200, %{"categories" => categories}} =
+             request(:get, "/api/workspaces/#{id}/categories", nil, alice)
+
+    assert Enum.any?(categories, &(&1["name"] == "Продукты"))
+
+    assert {422, %{"error" => "invalid", "errors" => %{"language" => _}}} =
+             request(:post, "/api/workspaces", %{name: "X", language: "de"}, alice)
+  end
+
   test "invitation flow over HTTP" do
     {alice, _} = register("alice@example.com")
     {bob, _} = register("bob@example.com")

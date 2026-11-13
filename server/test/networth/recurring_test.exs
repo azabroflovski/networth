@@ -60,7 +60,7 @@ defmodule Networth.RecurringTest do
 
   describe "paying" do
     test "posts the operation and moves on to the next date", %{scope: scope, card: card} do
-      food = category_id(scope, "Food")
+      food = category_id(scope, "Groceries")
       template = netflix!(scope, card, %{"category_id" => food})
 
       {:ok, tx} = Recurring.pay(scope, template.id, %{"due_on" => "2026-01-31"})

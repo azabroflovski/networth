@@ -9,7 +9,7 @@ defmodule Networth.WorkspacesTest do
     assert [%{name: "Personal"}, %{name: "Family"}] = Workspaces.list_for_user(user.id)
 
     {:ok, scope} = Workspaces.authorize(user.id, family.id)
-    assert Enum.any?(Categories.list(scope), &(&1.name == "Food"))
+    assert Enum.any?(Categories.list(scope), &(&1.name == "Groceries"))
   end
 
   describe "timezone" do

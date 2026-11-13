@@ -9,7 +9,7 @@ defmodule Networth.Ledger.BatchTest do
     do: Map.merge(%{"type" => "expense", "account_id" => account.id, "amount" => amount}, extra)
 
   test "posts every operation in order", %{scope: scope, cash: cash, card: card, usd: usd} do
-    food = category_id(scope, "Food")
+    food = category_id(scope, "Groceries")
 
     {:ok, [taxi, groceries, transfer]} =
       Ledger.create_many(scope, %{

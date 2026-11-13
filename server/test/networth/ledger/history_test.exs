@@ -37,7 +37,7 @@ defmodule Networth.Ledger.HistoryTest do
       cash: cash,
       card: card
     } do
-      food = category_id(scope, "Food")
+      food = category_id(scope, "Groceries")
       {:ok, cafe} = Categories.create(scope, %{"name" => "Cafe", "parent_id" => food})
       {:ok, friends} = Tags.create(scope, %{"name" => "Friends"})
 
@@ -143,7 +143,7 @@ defmodule Networth.Ledger.HistoryTest do
       end
 
       hetzner = expense.("Hetzner server", nil)
-      lunch = expense.(nil, "Food")
+      lunch = expense.(nil, "Groceries")
       discount = expense.("100% off", nil)
       groceries = expense.("Продукты", nil)
       _other = expense.("Taxi", nil)
@@ -154,7 +154,7 @@ defmodule Networth.Ledger.HistoryTest do
       end
 
       assert ids.("hetzner") == [hetzner]
-      assert ids.("foo") == [lunch]
+      assert ids.("grocer") == [lunch]
       assert ids.("%") == [discount]
       assert ids.("_") == []
       assert ids.("прод") == [groceries]

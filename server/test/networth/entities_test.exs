@@ -54,7 +54,7 @@ defmodule Networth.EntitiesTest do
 
     assert {:ok, %Budget{}} =
              Budgets.set(scope, %{
-               "category_id" => category_id(scope, "Food"),
+               "category_id" => category_id(scope, "Groceries"),
                "currency" => "UZS",
                "amount" => "1"
              })

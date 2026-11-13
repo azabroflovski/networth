@@ -53,16 +53,18 @@ defmodule Networth.CategoriesTagsTest do
 
     test "names are unique per parent and kind, case-insensitively", %{scope: scope} do
       assert {:error, {:invalid, %{"name" => %{code: :already_exists}}}} =
-               Categories.create(scope, %{"name" => "food", "kind" => "expense"})
+               Categories.create(scope, %{"name" => "groceries", "kind" => "expense"})
 
-      assert {:ok, _} = Categories.create(scope, %{"name" => "Food", "kind" => "income"})
+      assert {:ok, _} = Categories.create(scope, %{"name" => "Groceries", "kind" => "income"})
       {:ok, travel} = Categories.create(scope, %{"name" => "Trips", "kind" => "expense"})
-      assert {:ok, _} = Categories.create(scope, %{"name" => "Food", "parent_id" => travel.id})
+
+      assert {:ok, _} =
+               Categories.create(scope, %{"name" => "Groceries", "parent_id" => travel.id})
     end
 
     test "archived categories cannot be used for new transactions", %{scope: scope} do
       cash = account!(scope)
-      food = category_id(scope, "Food")
+      food = category_id(scope, "Groceries")
 
       assert {:ok, %{archived_at: %DateTime{}}} =
                Categories.update(scope, food, %{"archived" => true})
@@ -98,11 +100,11 @@ defmodule Networth.CategoriesTagsTest do
 
       # any category on an asset account
       assert {:error, %Postgrex.Error{postgres: %{code: :foreign_key_violation}}} =
-               insert.(cash, "asset", category_id(scope, "Food"))
+               insert.(cash, "asset", category_id(scope, "Groceries"))
 
       # account_kind that does not match the account
       assert {:error, %Postgrex.Error{postgres: %{code: :foreign_key_violation}}} =
-               insert.(cash, "expense", category_id(scope, "Food"))
+               insert.(cash, "expense", category_id(scope, "Groceries"))
     end
   end
 

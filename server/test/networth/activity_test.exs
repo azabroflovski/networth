@@ -61,7 +61,7 @@ defmodule Networth.ActivityTest do
 
     {:ok, _} =
       Budgets.set(s, %{
-        "category_id" => category_id(s, "Food"),
+        "category_id" => category_id(s, "Groceries"),
         "currency" => "UZS",
         "amount" => "500"
       })
@@ -152,14 +152,14 @@ defmodule Networth.ActivityTest do
 
     {:ok, _} =
       Budgets.set(s, %{
-        "category_id" => category_id(s, "Food"),
+        "category_id" => category_id(s, "Groceries"),
         "currency" => "UZS",
         "amount" => "500"
       })
 
     {:ok, _} =
       Budgets.set(s, %{
-        "category_id" => category_id(s, "Food"),
+        "category_id" => category_id(s, "Groceries"),
         "currency" => "UZS",
         "amount" => "700"
       })
@@ -167,7 +167,7 @@ defmodule Networth.ActivityTest do
     assert %{
              action: "budget.updated",
              changes: %{"limit" => ["500.00", "700.00"]},
-             data: %{"category_name" => "Food"}
+             data: %{"category_name" => "Groceries"}
            } =
              last(s)
   end
@@ -180,7 +180,7 @@ defmodule Networth.ActivityTest do
     assert {:error, _} =
              Ledger.create(s, %{"type" => "expense", "account_id" => cash.id, "amount" => "0"})
 
-    assert {:error, _} = Categories.create(s, %{"name" => "Food", "kind" => "expense"})
+    assert {:error, _} = Categories.create(s, %{"name" => "Groceries", "kind" => "expense"})
     assert {:error, _} = Tags.update(s, missing_id(), %{"name" => "x"})
     {:ok, _} = Accounts.update(s, cash.id, %{"name" => cash.name})
     {:ok, _} = Workspaces.update(s, %{"name" => "Family"})

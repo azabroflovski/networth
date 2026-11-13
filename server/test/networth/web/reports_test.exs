@@ -89,7 +89,7 @@ defmodule Networth.Web.ReportsTest do
     {200, %{"categories" => categories}} =
       request(:get, "/api/workspaces/#{ws}/categories", nil, token)
 
-    food = Enum.find(categories, &(&1["name"] == "Food"))["id"]
+    food = Enum.find(categories, &(&1["name"] == "Groceries"))["id"]
 
     assert {200, %{"budget" => %{"month" => "2026-11", "amount" => "500.00"}}} =
              request(
@@ -118,7 +118,7 @@ defmodule Networth.Web.ReportsTest do
 
     assert budget == %{
              "category_id" => food,
-             "name" => "Food",
+             "name" => "Groceries",
              "currency" => "UZS",
              "limit" => "500.00",
              "spent" => "125.00",

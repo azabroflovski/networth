@@ -8,7 +8,7 @@ defmodule Networth.Ledger.PostingTest do
       scope: scope,
       cash: cash
     } do
-      food = category_id(scope, "Food")
+      food = category_id(scope, "Groceries")
 
       tx =
         post!(scope, %{
@@ -170,7 +170,7 @@ defmodule Networth.Ledger.PostingTest do
             {%{"fee" => "-1"}, "fee"},
             {%{"fee" => "0.001"}, "fee"},
             {%{"fee" => 1}, "fee"},
-            {%{"fee_category_id" => category_id(scope, "Food")}, "fee_category_id"},
+            {%{"fee_category_id" => category_id(scope, "Groceries")}, "fee_category_id"},
             {%{"fee" => "1", "fee_category_id" => category_id(scope, "Salary")},
              "fee_category_id"},
             {%{"fee" => "1", "fee_category_id" => missing_id()}, "fee_category_id"}
@@ -272,7 +272,7 @@ defmodule Networth.Ledger.PostingTest do
       card: card
     } do
       {:ok, household} = Categories.create(scope, %{"name" => "Household", "kind" => "expense"})
-      food = category_id(scope, "Food")
+      food = category_id(scope, "Groceries")
 
       tx =
         post!(scope, %{
@@ -321,7 +321,7 @@ defmodule Networth.Ledger.PostingTest do
     end
 
     test "editing a split replaces every line", %{scope: scope, cash: cash} do
-      food = category_id(scope, "Food")
+      food = category_id(scope, "Groceries")
       transport = category_id(scope, "Transport")
 
       tx =
@@ -390,7 +390,7 @@ defmodule Networth.Ledger.PostingTest do
 
     test "validates lines", %{scope: scope, cash: cash} do
       base = %{"type" => "expense", "account_id" => cash.id}
-      food = category_id(scope, "Food")
+      food = category_id(scope, "Groceries")
 
       for {params, field} <- [
             {%{"lines" => []}, "lines"},

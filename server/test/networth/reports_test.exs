@@ -16,7 +16,7 @@ defmodule Networth.ReportsTest do
     card = account!(scope, Map.merge(opening, %{"type" => "card", "currency" => "UZS"}))
     usd = account!(scope, Map.merge(opening, %{"currency" => "USD", "opening_balance" => "500"}))
 
-    food = category_id(scope, "Food")
+    food = category_id(scope, "Groceries")
     transport = category_id(scope, "Transport")
     {:ok, cafe} = Categories.create(scope, %{"name" => "Cafe", "parent_id" => food})
 

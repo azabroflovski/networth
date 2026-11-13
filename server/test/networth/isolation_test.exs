@@ -42,8 +42,8 @@ defmodule Networth.IsolationTest do
     assert Accounts.get(ctx.family_scope, ctx.alice_cash.id) == {:error, :not_found}
     assert {:ok, %{transactions: []}} = Ledger.list(ctx.family_scope)
 
-    family_food = category_id(ctx.family_scope, "Food")
-    personal_food = category_id(ctx.alice.scope, "Food")
+    family_food = category_id(ctx.family_scope, "Groceries")
+    personal_food = category_id(ctx.alice.scope, "Groceries")
     refute family_food == personal_food
   end
 
@@ -70,7 +70,7 @@ defmodule Networth.IsolationTest do
                "type" => "expense",
                "account_id" => ctx.alice_cash.id,
                "amount" => "1",
-               "category_id" => category_id(ctx.bob.scope, "Food")
+               "category_id" => category_id(ctx.bob.scope, "Groceries")
              })
 
     assert {:error, {:invalid, %{"tag_ids" => _}}} =
@@ -93,7 +93,7 @@ defmodule Networth.IsolationTest do
     assert {:error, {:invalid, %{"parent_id" => %{code: :not_found}}}} =
              Categories.create(s, %{
                "name" => "X",
-               "parent_id" => category_id(ctx.bob.scope, "Food")
+               "parent_id" => category_id(ctx.bob.scope, "Groceries")
              })
 
     assert balance(ctx.bob.scope, ctx.bob_cash.id) == 9900
