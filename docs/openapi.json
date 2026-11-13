@@ -4452,6 +4452,13 @@
                 "type": "null"
               }
             ]
+          },
+          "debts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransactionDebt"
+            },
+            "description": "What the operation did to a debt with each person's account in it; empty without a person"
           }
         },
         "required": [
@@ -4462,7 +4469,8 @@
           "tag_ids",
           "created_by",
           "inserted_at",
-          "version"
+          "version",
+          "debts"
         ]
       },
       "ActivityEvent": {
@@ -5289,6 +5297,53 @@
           "last_seen_at",
           "inserted_at",
           "current"
+        ]
+      },
+      "TransactionDebt": {
+        "type": "object",
+        "properties": {
+          "person_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "person_name": {
+            "type": "string"
+          },
+          "account_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "lend",
+              "repay",
+              "borrow",
+              "get_back",
+              "written_off",
+              "forgiven_me",
+              "opening",
+              "adjustment"
+            ],
+            "description": "Money given (their balance grows) is lend, or repay when I owed them before; money got is get_back when they owed me before, else borrow. Read against the person's balance before the operation, in date order"
+          },
+          "amount": {
+            "type": "string",
+            "description": "Change of the person's balance: plus when they owe me more"
+          },
+          "balance_after": {
+            "type": "string",
+            "description": "The person's balance after the operation: plus when they owe me"
+          }
+        },
+        "required": [
+          "person_id",
+          "person_name",
+          "account_id",
+          "currency",
+          "action",
+          "amount",
+          "balance_after"
         ]
       }
     },

@@ -2,7 +2,7 @@ defmodule Networth.Ledger.History do
   @moduledoc "Reading transactions: one by id, a filtered page, and the snapshot for the activity log."
 
   alias Networth.{DB, Money, Params, Scope}
-  alias Networth.Ledger.{Entry, Exchange, Posting, Transaction}
+  alias Networth.Ledger.{Debts, Entry, Exchange, Posting, Transaction}
 
   @select """
   SELECT t.id, t.workspace_id, t.type, t.occurred_on, t.description, t.version,
@@ -219,13 +219,17 @@ defmodule Networth.Ledger.History do
         &{&1.transaction_id, struct!(Exchange, Map.drop(&1, [:transaction_id, :workspace_id]))}
       )
 
-    Enum.map(transactions, fn t ->
-      Map.merge(t, %{
-        entries: Map.get(entries, t.id, []),
-        tag_ids: Map.get(tags, t.id, []),
-        exchange: Map.get(exchanges, t.id)
-      })
-    end)
+    transactions =
+      Enum.map(transactions, fn t ->
+        Map.merge(t, %{
+          entries: Map.get(entries, t.id, []),
+          tag_ids: Map.get(tags, t.id, []),
+          exchange: Map.get(exchanges, t.id)
+        })
+      end)
+
+    debts = Debts.of(transactions)
+    Enum.map(transactions, &%{&1 | debts: Map.get(debts, &1.id, [])})
   end
 
   @system_account_types ~w(income expense opening_balance exchange adjustment)

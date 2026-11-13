@@ -4,7 +4,8 @@ defmodule Networth.Ledger.Transaction do
 
   `version` grows with every edit; an edit or deletion names the version it
   applies to. `exchange` holds the details of a currency exchange, nil for
-  other types.
+  other types. `debts` says what it did to a debt with each person in it
+  (`Networth.Ledger.Debts`).
   """
 
   alias Networth.Ledger.{Entry, Exchange}
@@ -22,7 +23,8 @@ defmodule Networth.Ledger.Transaction do
           updated_at: DateTime.t() | nil,
           entries: [Entry.t()],
           tag_ids: [String.t()],
-          exchange: Exchange.t() | nil
+          exchange: Exchange.t() | nil,
+          debts: [map()]
         }
 
   defstruct [
@@ -38,6 +40,7 @@ defmodule Networth.Ledger.Transaction do
     :updated_at,
     :exchange,
     entries: [],
-    tag_ids: []
+    tag_ids: [],
+    debts: []
   ]
 end

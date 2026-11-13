@@ -87,6 +87,7 @@ defmodule Networth.Web.Serializer do
     ])
     |> Map.put(:entries, Enum.map(t.entries, &entry/1))
     |> Map.put(:exchange, t.exchange && exchange(t.exchange))
+    |> Map.put(:debts, Enum.map(t.debts, &debt/1))
   end
 
   def activity_event(e) do
@@ -99,6 +100,18 @@ defmodule Networth.Web.Serializer do
     e
     |> Map.take([:account_id, :account_name, :account_type, :currency, :category_id])
     |> Map.put(:amount, Money.format(e.amount, e.currency))
+  end
+
+  defp debt(d) do
+    %{
+      person_id: d.person_id,
+      person_name: d.person_name,
+      account_id: d.account_id,
+      currency: d.currency,
+      action: d.action,
+      amount: Money.format(d.change, d.currency),
+      balance_after: Money.format(d.balance_after, d.currency)
+    }
   end
 
   defp exchange(x) do
