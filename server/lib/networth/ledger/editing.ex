@@ -52,23 +52,98 @@ defmodule Networth.Ledger.Editing do
          {:ok, version} <- version(params) do
       DB.transaction(fn ->
         lock(scope, current.id, version)
-
-        Activity.record(scope, "transaction.deleted", "transaction", current.id,
-          data: History.snapshot(current)
-        )
-
-        for table <- ~w(transaction_tags exchanges ledger_entries) do
-          DB.query!("DELETE FROM #{table} WHERE transaction_id = $1", [current.id])
-        end
-
-        DB.query!("DELETE FROM transactions WHERE id = $1", [current.id])
-        :ok
+        delete_locked(scope, current)
       end)
       |> case do
         {:ok, :ok} -> :ok
         error -> error
       end
     end
+  end
+
+  # The deletion itself, the row locked: the event keeps a snapshot.
+  defp delete_locked(scope, current) do
+    Activity.record(scope, "transaction.deleted", "transaction", current.id,
+      data: History.snapshot(current)
+    )
+
+    for table <- ~w(transaction_tags exchanges ledger_entries) do
+      DB.query!("DELETE FROM #{table} WHERE transaction_id = $1", [current.id])
+    end
+
+    DB.query!("DELETE FROM transactions WHERE id = $1", [current.id])
+    :ok
+  end
+
+  @doc """
+  Moves an operation from account `from` to account `to` (same currency and
+  kind): an edit like any other, its entries and exchange details written
+  anew with `to` in place of `from`, the version bumped, an event logged. An
+  operation between the two would become a move within one account: it is
+  deleted instead, also logged. Returns `{:ok, :moved | :deleted}`.
+  """
+  def move_to_account(%Scope{} = scope, id, from_id, to_id) do
+    with {:ok, current} <- History.get(scope, id) do
+      DB.transact(fn ->
+        lock(scope, current.id, current.version)
+
+        rows =
+          DB.all(
+            """
+            SELECT account_id, currency, account_kind, amount, category_id
+            FROM ledger_entries WHERE transaction_id = $1
+            """,
+            [current.id]
+          )
+
+        between = Enum.any?(rows, &(&1.account_id == to_id))
+
+        if between do
+          :ok = delete_locked(scope, current)
+          {:ok, :deleted}
+        else
+          swap = &if(&1 == from_id, do: to_id, else: &1)
+          entries = Enum.map(rows, &%{&1 | account_id: swap.(&1.account_id)})
+          DB.query!("DELETE FROM exchanges WHERE transaction_id = $1", [current.id])
+          DB.query!("DELETE FROM ledger_entries WHERE transaction_id = $1", [current.id])
+
+          Posting.insert_money(scope, current.id, %{
+            entries: entries,
+            exchange: moved_exchange(current.exchange, swap)
+          })
+
+          DB.query!(
+            "UPDATE transactions SET version = version + 1, updated_at = now() WHERE id = $1",
+            [current.id]
+          )
+
+          {:ok, updated} = History.get(scope, current.id)
+          before = History.summary(current)
+          after_ = History.summary(updated)
+
+          Activity.record(scope, "transaction.updated", "transaction", current.id,
+            changes: Activity.diff(before, after_, Map.keys(after_)),
+            data: after_
+          )
+
+          {:ok, :moved}
+        end
+      end)
+    end
+  end
+
+  # The exchange details as `Posting.insert_money/3` takes them.
+  defp moved_exchange(nil, _swap), do: nil
+
+  defp moved_exchange(x, swap) do
+    %{
+      from: %{id: swap.(x.from_account_id), currency: x.from_currency},
+      to: %{id: swap.(x.to_account_id), currency: x.to_currency},
+      from_amount: x.from_amount,
+      to_amount: x.to_amount,
+      rate: x.rate,
+      fee_amount: x.fee_amount
+    }
   end
 
   defp version(params) do

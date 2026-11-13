@@ -77,6 +77,9 @@ defmodule Networth.Ledger do
   @doc "Deletes a transaction (`version` required); the activity event keeps a snapshot."
   defdelegate delete(scope, id, params), to: Editing
 
+  @doc "Moves an operation from one account to another of the same currency and kind; see `Networth.Ledger.Editing.move_to_account/4`."
+  defdelegate move_to_account(scope, id, from_id, to_id), to: Editing
+
   @doc "A transaction with its entries, tag ids and exchange details."
   defdelegate get(scope, id), to: History
 

@@ -71,6 +71,11 @@ defmodule Networth.Web.ErrorMessages do
 
   def text(:before_from, _), do: "must not be before from"
   def text(:confirmation_mismatch, _), do: "must match the workspace name"
+  def text(:name_mismatch, _), do: "must match the account's name"
+
+  def text(:cannot_receive, _),
+    do: "must be another active account of the same currency and kind, not a person's"
+
   # A code without its own text still gets a readable message rather than a crash.
   def text(code, _), do: code |> to_string() |> String.replace("_", " ")
 end

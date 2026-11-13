@@ -1479,6 +1479,53 @@
             }
           }
         ]
+      },
+      "delete": {
+        "summary": "Delete an account",
+        "description": "An account with nothing but its opening balance and no recurring payment goes with its opening balance. One with history needs `operations`: `move` (to `to_account_id`, another active account of the same currency and kind, neither a person's; each operation moves as a logged edit, operations between the two are deleted, recurring payments follow or go) or `delete` (operations and recurring payments go, each logged; `confirm` = the account's name). Without it: 409 account_in_use (archive instead). Preview with GET …/removal.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operations": {
+                    "type": "string",
+                    "enum": [
+                      "move",
+                      "delete"
+                    ]
+                  },
+                  "to_account_id": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "confirm": {
+                    "type": "string",
+                    "description": "The account's name, for operations: delete"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        }
       }
     },
     "/api/workspaces/{wid}/accounts/{id}/adjust": {
@@ -3901,6 +3948,51 @@
           }
         }
       }
+    },
+    "/api/workspaces/{wid}/accounts/{id}/removal": {
+      "get": {
+        "summary": "What deleting the account would do",
+        "parameters": [
+          {
+            "name": "to_account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "An account to move the operations to: adds between and can_receive"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "removal": {
+                      "$ref": "#/components/schemas/AccountRemoval"
+                    }
+                  },
+                  "required": [
+                    "removal"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5360,6 +5452,70 @@
           "action",
           "amount",
           "balance_after"
+        ]
+      },
+      "AccountRemoval": {
+        "type": "object",
+        "properties": {
+          "empty": {
+            "type": "boolean",
+            "description": "Nothing but the opening balance and no recurring payment: deleted without a choice"
+          },
+          "operations": {
+            "type": "integer"
+          },
+          "recurring": {
+            "type": "integer"
+          },
+          "balance": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "affected": {
+            "type": "array",
+            "description": "Other accounts whose balances change if the operations are deleted, in their natural sign",
+            "items": {
+              "type": "object",
+              "properties": {
+                "account_id": {
+                  "$ref": "#/components/schemas/Id"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "change": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "account_id",
+                "name",
+                "currency",
+                "change"
+              ]
+            }
+          },
+          "between": {
+            "type": "integer",
+            "description": "With to_account_id: operations between the two, deleted on moving"
+          },
+          "can_receive": {
+            "type": "boolean",
+            "description": "With to_account_id: whether it can take the operations"
+          }
+        },
+        "required": [
+          "empty",
+          "operations",
+          "recurring",
+          "balance",
+          "currency",
+          "affected"
         ]
       }
     },

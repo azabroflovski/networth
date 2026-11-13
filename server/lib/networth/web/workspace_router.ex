@@ -142,6 +142,15 @@ defmodule Networth.Web.WorkspaceRouter do
     )
   end
 
+  get "/accounts/:id/removal" do
+    result = Accounts.removal(scope(conn), id, conn.query_params)
+    send_result(conn, result, :removal, &Serializer.account_removal/1)
+  end
+
+  delete "/accounts/:id" do
+    send_empty(conn, Accounts.delete(scope(conn), id, conn.body_params))
+  end
+
   post "/accounts/:id/adjust" do
     case Ledger.adjust_balance(scope(conn), id, conn.body_params) do
       {:ok, nil} -> send_json(conn, 200, %{transaction: nil})

@@ -14,7 +14,7 @@ defmodule Networth.Accounts do
   """
 
   alias Networth.{Activity, DB, Ledger, Money, Params, Scope, Workspaces}
-  alias Networth.Accounts.Account
+  alias Networth.Accounts.{Account, Removal}
 
   @user_types ~w(cash bank card deposit savings person credit_card loan)
 
@@ -266,6 +266,17 @@ defmodule Networth.Accounts do
       end)
     end
   end
+
+  @doc """
+  What removing the account would do: `Networth.Accounts.Removal.preview/3`.
+  """
+  defdelegate removal(scope, id, params), to: Removal, as: :preview
+
+  @doc """
+  Removes an account: an empty one simply, one with history by an explicit
+  choice of what becomes of its operations (`Networth.Accounts.Removal`).
+  """
+  defdelegate delete(scope, id, params \\ %{}), to: Removal
 
   defp editable(account),
     do: %{

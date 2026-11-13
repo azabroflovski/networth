@@ -39,6 +39,16 @@ defmodule Networth.Recurring do
     )
   end
 
+  @doc "Templates that take money from or bring it to the account."
+  def of_account(%Scope{} = scope, account_id) do
+    DB.all(
+      @select <>
+        " WHERE r.workspace_id = $1 AND (r.account_id = $2 OR r.to_account_id = $2) ORDER BY r.id",
+      [scope.workspace_id, account_id],
+      Template
+    )
+  end
+
   def get(%Scope{} = scope, id) do
     with id when is_binary(id) <- Params.cast_id(id),
          %Template{} = template <-

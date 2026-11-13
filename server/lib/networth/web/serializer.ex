@@ -71,6 +71,8 @@ defmodule Networth.Web.Serializer do
 
   def tag(t), do: Map.take(t, [:id, :name, :color, :inserted_at])
 
+  def account_removal(r), do: r
+
   def transaction(t) do
     t
     |> Map.take([

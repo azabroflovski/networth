@@ -65,6 +65,7 @@ defmodule Networth.Web.Response do
         :stale -> 409
         :id_taken -> 409
         :last_owner -> 409
+        :account_in_use -> 409
         :idempotency_key_reused -> 409
       end
 

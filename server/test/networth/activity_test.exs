@@ -101,6 +101,17 @@ defmodule Networth.ActivityTest do
            )
   end
 
+  test "deleting an account opened by mistake logs its opening balance and itself", ctx do
+    s = ctx.scope
+    wrong = account!(s, %{"name" => "Typo", "currency" => "UZS", "opening_balance" => "1000"})
+    {:ok, nil} = Accounts.delete(s, wrong.id)
+
+    assert ["account.created", "transaction.deleted", "account.deleted"] =
+             actions(s) |> Enum.take(-3)
+
+    assert %{data: %{"name" => "Typo", "type" => "cash", "currency" => "UZS"}} = last(s)
+  end
+
   test "events carry the actor, the changes and a snapshot to render them", ctx do
     s = ctx.scope
     cash = account!(s, %{"name" => "Cash", "currency" => "UZS", "opening_balance" => "1000"})
