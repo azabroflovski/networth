@@ -1,0 +1,216 @@
+<script setup lang="ts">
+import { PhPlus } from "@phosphor-icons/vue";
+import { computed, nextTick, ref } from "vue";
+import type { Category } from "@/api/types";
+import { createCategory, store, updateCategory } from "@/data";
+import { t } from "@/i18n";
+import { showError } from "@/notice";
+import UiButton from "@/ui/UiButton.vue";
+import UiInlineText from "@/ui/UiInlineText.vue";
+import UiConfirm from "@/ui/UiConfirm.vue";
+
+const showArchived = ref(false);
+const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
+
+const tree = (kind: Category["kind"]) => {
+  const visible = store.categories.filter(
+    (c) => c.kind === kind && (showArchived.value || !c.archived_at),
+  );
+  return visible
+    .filter((c) => c.parent_id === null)
+    .map((parent) => ({ parent, children: visible.filter((c) => c.parent_id === parent.id) }));
+};
+const groups = computed(() => [
+  { kind: "expense" as const, title: t("target.expenses"), items: tree("expense") },
+  { kind: "income" as const, title: t("target.income"), items: tree("income") },
+]);
+const archivedCount = computed(() => store.categories.filter((c) => c.archived_at).length);
+
+const adding = ref<{ kind: Category["kind"]; parentId: string | null } | null>(null);
+const name = ref("");
+
+async function startAdding(kind: Category["kind"], parentId: string | null) {
+  adding.value = { kind, parentId };
+  name.value = "";
+  await nextTick();
+  document.querySelector<HTMLInputElement>(".new-category input")?.focus();
+}
+
+async function add() {
+  const target = adding.value;
+  const value = name.value.trim();
+  if (!target || !value) return (adding.value = null);
+  try {
+    await createCategory(value, target.kind, target.parentId);
+    name.value = "";
+  } catch (e) {
+    fail(e);
+  }
+}
+</script>
+
+<template>
+  <div class="columns">
+    <div v-for="group in groups" :key="group.kind">
+      <h3>{{ group.title }}</h3>
+      <ul>
+        <template v-for="{ parent, children } in group.items" :key="parent.id">
+          <li :class="{ archived: parent.archived_at }">
+            <UiInlineText
+              :value="parent.name"
+              @save="(n) => updateCategory(parent.id, { name: n }).catch(fail)"
+            />
+            <span class="actions">
+              <button type="button" @click="startAdding(group.kind, parent.id)">
+                {{ t("settings.add_sub") }}
+              </button>
+              <button
+                v-if="parent.archived_at"
+                type="button"
+                @click="updateCategory(parent.id, { archived: false }).catch(fail)"
+              >
+                {{ t("settings.unarchive") }}
+              </button>
+              <UiConfirm
+                v-else
+                v-slot="{ armed, bind }"
+                @confirm="updateCategory(parent.id, { archived: true }).catch(fail)"
+              >
+                <button type="button" v-bind="bind">
+                  {{ armed ? t("settings.archive_confirm") : t("settings.archive") }}
+                </button>
+              </UiConfirm>
+            </span>
+          </li>
+          <li
+            v-for="child in children"
+            :key="child.id"
+            class="child"
+            :class="{ archived: child.archived_at }"
+          >
+            <UiInlineText
+              :value="child.name"
+              @save="(n) => updateCategory(child.id, { name: n }).catch(fail)"
+            />
+            <span class="actions">
+              <button
+                v-if="child.archived_at"
+                type="button"
+                @click="updateCategory(child.id, { archived: false }).catch(fail)"
+              >
+                {{ t("settings.unarchive") }}
+              </button>
+              <UiConfirm
+                v-else
+                v-slot="{ armed, bind }"
+                @confirm="updateCategory(child.id, { archived: true }).catch(fail)"
+              >
+                <button type="button" v-bind="bind">
+                  {{ armed ? t("settings.archive_confirm") : t("settings.archive") }}
+                </button>
+              </UiConfirm>
+            </span>
+          </li>
+          <li v-if="adding?.parentId === parent.id" class="child new-category">
+            <input
+              v-model="name"
+              class="new-input"
+              :placeholder="t('settings.new_sub')"
+              @keydown.enter.prevent="add"
+              @keydown.esc="adding = null"
+              @blur="adding = null"
+            />
+          </li>
+        </template>
+        <li v-if="adding?.kind === group.kind && adding.parentId === null" class="new-category">
+          <input
+            v-model="name"
+            class="new-input"
+            :placeholder="t('settings.new_category')"
+            @keydown.enter.prevent="add"
+            @keydown.esc="adding = null"
+            @blur="adding = null"
+          />
+        </li>
+      </ul>
+      <UiButton variant="quiet" @click="startAdding(group.kind, null)"
+        ><PhPlus /> {{ t("settings.category") }}</UiButton
+      >
+    </div>
+  </div>
+  <UiButton v-if="archivedCount" variant="quiet" @click="showArchived = !showArchived">
+    {{
+      showArchived
+        ? t("settings.hide_archived")
+        : t("settings.show_archived", { count: archivedCount })
+    }}
+  </UiButton>
+</template>
+
+<style scoped>
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 34px;
+  border-bottom: 1px solid var(--rule);
+}
+li.child {
+  padding-left: var(--space-5);
+}
+li.archived {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.actions {
+  display: flex;
+  gap: var(--space-1);
+  opacity: 0;
+}
+li:hover .actions,
+.actions:focus-within {
+  opacity: 1;
+}
+.actions button {
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.actions button:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+.new-input {
+  width: 100%;
+  height: 28px;
+  padding: 0 var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+</style>

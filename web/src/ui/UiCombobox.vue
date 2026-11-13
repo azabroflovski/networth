@@ -14,19 +14,43 @@ import {
 } from "reka-ui";
 import { t } from "@/i18n";
 
-export type Option = { value: string; label: string; group?: string; hint?: string };
+// `chip`: how a chosen option reads where it is shown alone (UiLabelField).
+export type Option = { value: string; label: string; group?: string; hint?: string; chip?: string };
 
-const props = defineProps<{ options: Option[]; placeholder?: string; invalid?: boolean }>();
+const props = defineProps<{
+  options: Option[];
+  placeholder?: string;
+  invalid?: boolean;
+  defaultOpen?: boolean;
+}>();
 const model = defineModel<string | null>({ default: null });
+const search = defineModel<string>("search", { default: "" });
+const emit = defineEmits<{ "update:open": [open: boolean] }>();
+
+const visible = computed(() => {
+  const term = search.value.trim().toLowerCase();
+  return term ? props.options.filter((o) => o.label.toLowerCase().includes(term)) : props.options;
+});
 
 const groups = computed(() => {
   const map = new Map<string, Option[]>();
-  for (const option of props.options) {
+  for (const option of visible.value) {
     const key = option.group ?? "";
     map.set(key, [...(map.get(key) ?? []), option]);
   }
   return [...map];
 });
+
+function onFocus(event: FocusEvent) {
+  search.value = "";
+  (event.target as HTMLInputElement).select();
+}
+
+// The input shows the chosen label; until the user types something else it
+// is not a search, so every option stays listed.
+function onType(text: string) {
+  search.value = text === label(model.value) ? "" : text;
+}
 
 function label(value: unknown) {
   return props.options.find((o) => o.value === value)?.label ?? "";
@@ -34,9 +58,22 @@ function label(value: unknown) {
 </script>
 
 <template>
-  <ComboboxRoot v-model="model" open-on-focus reset-search-term-on-blur>
+  <ComboboxRoot
+    v-model="model"
+    @update:open="(open: boolean) => emit('update:open', open)"
+    :default-open="defaultOpen"
+    open-on-focus
+    reset-search-term-on-blur
+    ignore-filter
+  >
     <ComboboxAnchor class="anchor" :data-invalid="invalid || undefined">
-      <ComboboxInput class="input" :display-value="label" :placeholder="placeholder" />
+      <ComboboxInput
+        class="input"
+        :display-value="label"
+        :placeholder="placeholder"
+        @update:model-value="onType"
+        @focus="onFocus"
+      />
     </ComboboxAnchor>
     <ComboboxPortal>
       <ComboboxContent class="ui-combobox-content" position="popper" :side-offset="2" align="start">
@@ -93,8 +130,9 @@ function label(value: unknown) {
 
 <style>
 /* Unscoped: content is portalled to body. */
+/* Above dialogs (20–21), like the other popups. */
 .ui-combobox-content {
-  z-index: 10;
+  z-index: 30;
   min-width: var(--reka-combobox-trigger-width);
   max-height: min(320px, var(--reka-combobox-content-available-height));
   overflow: auto;
@@ -119,6 +157,9 @@ function label(value: unknown) {
   padding: 5px var(--space-2);
   border-radius: 3px;
   cursor: default;
+}
+.ui-combobox-item:focus-visible {
+  outline: none;
 }
 .ui-combobox-item[data-highlighted] {
   background: var(--hover);

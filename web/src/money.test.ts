@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import {
+  caretAfter,
   formatAmount,
   formatAmountParts,
+  formatInput,
+  groupTyped,
+  keptBefore,
+  localCurrency,
   negate,
   parseAmount,
   sumDecimals,
@@ -20,6 +25,31 @@ describe("parseAmount", () => {
   test("sums terms exactly", () => {
     expect(parseAmount("120+35", 2)).toEqual({ ok: true, value: "155.00" });
     expect(parseAmount("0.1+0.2", 2)).toEqual({ ok: true, value: "0.30" });
+  });
+
+  test("thousands and millions by suffix", () => {
+    expect(parseAmount("25к", 2)).toEqual({ ok: true, value: "25000.00" });
+    expect(parseAmount("25 K", 2)).toEqual({ ok: true, value: "25000.00" });
+    expect(parseAmount("1.2м", 2)).toEqual({ ok: true, value: "1200000.00" });
+    expect(parseAmount("1,5млн", 0)).toEqual({ ok: true, value: "1500000" });
+    expect(parseAmount("3тыс+500", 2)).toEqual({ ok: true, value: "3500.00" });
+    expect(parseAmount("1.23456к", 2)).toEqual({ ok: true, value: "1234.56" });
+    expect(parseAmount("1.234567к", 2)).toEqual({ ok: false, error: "too_precise" });
+    expect(parseAmount("25кк", 2)).toEqual({ ok: false, error: "invalid" });
+  });
+
+  test("a bare number after a suffix counts in the next place down", () => {
+    expect(parseAmount("1m 250", 2)).toEqual({ ok: true, value: "1250000.00" });
+    expect(parseAmount("1м 250к", 2)).toEqual({ ok: true, value: "1250000.00" });
+    expect(parseAmount("1м 250к 300", 2)).toEqual({ ok: true, value: "1250300.00" });
+    expect(parseAmount("25к 500", 2)).toEqual({ ok: true, value: "25500.00" });
+    expect(parseAmount("1м 5", 2)).toEqual({ ok: true, value: "1005000.00" });
+    expect(parseAmount("1м 250+35", 2)).toEqual({ ok: true, value: "1250035.00" });
+  });
+
+  test("places must go down and stay below a thousand", () => {
+    for (const input of ["1м 2500", "250к 1м", "25к 500 3", "1м 250.5", "1м 250к 300 4", "25 к1м"])
+      expect(parseAmount(input, 2)).toEqual({ ok: false, error: "invalid" });
     expect(parseAmount("90071992547409.93+0.01", 2)).toEqual({
       ok: true,
       value: "90071992547409.94",
@@ -75,4 +105,39 @@ test("toMinor, sumDecimals, negate", () => {
   expect(negate("12.50")).toBe("-12.50");
   expect(negate("-12.50")).toBe("12.50");
   expect(negate("0.00")).toBe("0.00");
+});
+
+describe("amount field", () => {
+  test("shows thousands with spaces and the language's decimal sign", () => {
+    expect(formatInput("1250000.50", 2, "ru")).toBe("1\u00a0250\u00a0000,50");
+    expect(formatInput("1250000.50", 2, "en")).toBe("1\u00a0250\u00a0000.50");
+    expect(formatInput("250000.00", 2, "ru", "UZS")).toBe("250\u00a0000");
+    expect(formatInput("1200", 0, "ru")).toBe("1\u00a0200");
+  });
+
+  test("groups a plain number while typing, leaves the rest as typed", () => {
+    expect(groupTyped("1250000")).toBe("1\u00a0250\u00a0000");
+    expect(groupTyped("12 50,5")).toBe("1\u00a0250,5");
+    expect(groupTyped("1250,")).toBe("1\u00a0250,");
+    expect(groupTyped("25к")).toBe("25к");
+    expect(groupTyped("1200+35")).toBe("1200+35");
+  });
+
+  test("keeps the caret after the same characters", () => {
+    const typed = "12500";
+    const kept = keptBefore(typed, 3);
+    const grouped = groupTyped(typed);
+    expect(grouped.slice(0, caretAfter(grouped, kept)).replace(/\D/g, "")).toBe("125");
+    expect(caretAfter("1\u00a0250", 0)).toBe(0);
+    expect(caretAfter("1\u00a0250", 2)).toBe(3);
+  });
+});
+
+describe("localCurrency", () => {
+  test("by the clock's zone, euro for the rest of Europe, else unknown", () => {
+    expect(localCurrency("Asia/Tashkent")).toBe("UZS");
+    expect(localCurrency("Europe/Moscow")).toBe("RUB");
+    expect(localCurrency("Europe/Berlin")).toBe("EUR");
+    expect(localCurrency("America/New_York")).toBeNull();
+  });
 });

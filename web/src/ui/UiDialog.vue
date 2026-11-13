@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PhX } from "@phosphor-icons/vue";
 import {
   DialogClose,
   DialogContent,
@@ -10,19 +11,28 @@ import {
 import { t } from "@/i18n";
 import UiButton from "./UiButton.vue";
 
-defineProps<{ title: string }>();
+// over: a dialog that can open on top of another one (a confirmation);
+// wide: room for a row of choices.
+defineProps<{ title: string; over?: boolean; wide?: boolean }>();
 const open = defineModel<boolean>("open", { default: false });
+// Lets a dialog choose its first focus instead of the first button (×).
+const emit = defineEmits<{ openAutoFocus: [event: Event] }>();
 </script>
 
 <template>
   <DialogRoot v-model:open="open">
     <DialogPortal>
-      <DialogOverlay class="ui-dialog-overlay" />
-      <DialogContent class="ui-dialog" :aria-describedby="undefined">
+      <DialogOverlay class="ui-dialog-overlay" :class="{ over }" />
+      <DialogContent
+        class="ui-dialog"
+        :class="{ over, wide }"
+        :aria-describedby="undefined"
+        @open-auto-focus="(event: Event) => emit('openAutoFocus', event)"
+      >
         <header class="ui-dialog-head">
           <DialogTitle class="ui-dialog-title">{{ title }}</DialogTitle>
           <DialogClose as-child>
-            <UiButton variant="quiet" :aria-label="t('dialog.close')">✕</UiButton>
+            <UiButton variant="quiet" v-tip="t('dialog.close')"><PhX /></UiButton>
           </DialogClose>
         </header>
         <slot />
@@ -37,7 +47,8 @@ const open = defineModel<boolean>("open", { default: false });
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: rgb(0 0 0 / 0.25);
+  background: rgb(0 0 0 / 0.28);
+  backdrop-filter: blur(3px);
 }
 .ui-dialog {
   position: fixed;
@@ -52,11 +63,21 @@ const open = defineModel<boolean>("open", { default: false });
   background: var(--bg);
   color: var(--fg);
 }
+.ui-dialog.wide {
+  width: min(600px, calc(100vw - 32px));
+}
 .ui-dialog-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: var(--space-3);
+}
+/* Above other dialogs (20–21) and their popups (30). */
+.ui-dialog-overlay.over {
+  z-index: 40;
+}
+.ui-dialog.over {
+  z-index: 41;
 }
 .ui-dialog-title {
   margin: 0;

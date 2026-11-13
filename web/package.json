@@ -1,5 +1,6 @@
 {
   "name": "networth-web",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,6 +16,8 @@
   },
   "dependencies": {
     "@fontsource/onest": "^5.3.1",
+    "@internationalized/date": "^3",
+    "@phosphor-icons/vue": "^2.2.1",
     "reka-ui": "^2.11.0",
     "vue": "^3.5.45",
     "vue-router": "^5.5.0"

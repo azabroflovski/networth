@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { formatMonth, shiftDays, shiftMonth } from "./dates";
+import { formatMonth, monthRange, shiftDays, shiftMonth } from "./dates";
 
 test("shifts across month and year boundaries", () => {
   expect(shiftDays("2026-03-01", -1)).toBe("2026-02-28");
@@ -10,4 +10,9 @@ test("shifts across month and year boundaries", () => {
 test("month label without the year suffix", () => {
   expect(formatMonth("2026-11", "ru")).toBe("Ноябрь 2026");
   expect(formatMonth("2026-11", "en")).toBe("November 2026");
+});
+
+test("month range covers the whole month", () => {
+  expect(monthRange("2026-02")).toEqual({ from: "2026-02-01", to: "2026-02-28" });
+  expect(monthRange("2026-12")).toEqual({ from: "2026-12-01", to: "2026-12-31" });
 });

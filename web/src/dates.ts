@@ -32,3 +32,7 @@ export function formatMonth(month: string, locale: string): string {
     .join(" ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+export function monthRange(month: string): { from: string; to: string } {
+  return { from: `${month}-01`, to: shiftDays(`${shiftMonth(month, 1)}-01`, -1) };
+}

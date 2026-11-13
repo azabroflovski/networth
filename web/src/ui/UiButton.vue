@@ -1,7 +1,7 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    variant?: "default" | "primary" | "danger" | "quiet";
+    variant?: "default" | "primary" | "danger" | "quiet" | "link";
     type?: "button" | "submit";
   }>(),
   { variant: "default", type: "button" },
@@ -35,6 +35,10 @@ withDefaults(
   cursor: default;
   background: none;
 }
+.primary:disabled {
+  background: var(--accent);
+  filter: none;
+}
 .btn :slotted(kbd) {
   border: 0;
   background: none;
@@ -59,5 +63,19 @@ withDefaults(
 }
 .quiet:hover {
   color: var(--fg);
+}
+/* An action inside text: no frame, underlined on hover. */
+.link {
+  height: auto;
+  padding: 0;
+  font: inherit;
+}
+.link:hover {
+  background: none;
+  text-decoration: underline;
+}
+.link:disabled {
+  opacity: 0.4;
+  text-decoration: none;
 }
 </style>

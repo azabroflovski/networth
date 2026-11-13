@@ -1,0 +1,95 @@
+<script setup lang="ts">
+import { nextTick, ref } from "vue";
+
+const props = defineProps<{
+  value: string;
+  disabled?: boolean;
+  placeholder?: string;
+  // An empty value is saved too (clearing a description).
+  clearable?: boolean;
+  // What the input starts with when the shown value is formatted (an amount).
+  editValue?: string;
+}>();
+const emit = defineEmits<{ save: [value: string] }>();
+
+const editing = ref(false);
+const draft = ref("");
+const input = ref<HTMLInputElement>();
+
+async function start() {
+  if (props.disabled) return;
+  draft.value = props.editValue ?? props.value;
+  editing.value = true;
+  await nextTick();
+  input.value?.select();
+}
+
+function finish(save: boolean) {
+  if (!editing.value) return;
+  editing.value = false;
+  const value = draft.value.trim();
+  const before = props.editValue ?? props.value;
+  if (save && (value || props.clearable) && value !== before) emit("save", value);
+}
+</script>
+
+<template>
+  <input
+    v-if="editing"
+    ref="input"
+    v-model="draft"
+    class="inline-input"
+    :placeholder="placeholder"
+    @keydown.enter.prevent="finish(true)"
+    @keydown.esc.prevent="finish(false)"
+    @blur="finish(true)"
+  />
+  <span
+    v-else
+    class="inline-text"
+    :class="{ disabled, empty: !value }"
+    tabindex="0"
+    @click="start"
+    @keydown.enter="start"
+  >
+    {{ value || placeholder }}
+  </span>
+</template>
+
+<style scoped>
+.inline-text,
+.inline-input {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px var(--space-2);
+  margin: -2px calc(-1 * var(--space-2));
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  line-height: inherit;
+}
+.inline-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  cursor: text;
+}
+.inline-text:not(.disabled):hover {
+  border-color: var(--rule-strong);
+}
+.inline-text.empty {
+  color: var(--muted);
+}
+.inline-text.disabled {
+  cursor: default;
+}
+.inline-input {
+  width: 100%;
+  min-width: 160px;
+  border-color: var(--accent);
+  background: var(--bg);
+  color: inherit;
+  outline: none;
+}
+</style>

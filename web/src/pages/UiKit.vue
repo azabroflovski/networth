@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { locale } from "@/i18n";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
+import UiBadge from "@/ui/UiBadge.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
 import UiDialog from "@/ui/UiDialog.vue";
 import UiTextField from "@/ui/UiTextField.vue";
@@ -44,7 +45,7 @@ const dialog = ref(false);
         <UiTextField v-model="description" placeholder="Описание" />
         <UiCombobox v-model="category" :options="categories" placeholder="Категория" />
         <UiCombobox v-model="account" :options="accounts" placeholder="Счёт" />
-        <UiAmountField v-model="amount" :exponent="2" placeholder="0.00" />
+        <UiAmountField v-model="amount" :exponent="2" currency="UZS" placeholder="0" />
       </form>
       <p class="state num">
         description={{ JSON.stringify(description) }} category={{ category }} account={{
@@ -57,8 +58,8 @@ const dialog = ref(false);
     <section>
       <h2>Сумма</h2>
       <div class="row">
-        <label>UZS, 2 знака <UiAmountField v-model="amount" :exponent="2" /></label>
-        <label>JPY, 0 знаков <UiAmountField v-model="jpy" :exponent="0" /></label>
+        <label>USD, 2 знака <UiAmountField v-model="amount" :exponent="2" currency="USD" /></label>
+        <label>JPY, 0 знаков <UiAmountField v-model="jpy" :exponent="0" currency="JPY" /></label>
       </div>
       <p class="note">
         Попробуйте: <span class="num">200 000</span>, <span class="num">120+35</span>,
@@ -74,6 +75,20 @@ const dialog = ref(false);
         <UiButton variant="danger">Удалить</UiButton>
         <UiButton variant="quiet">+ Счёт</UiButton>
         <UiButton disabled>Недоступно</UiButton>
+      </div>
+    </section>
+
+    <section>
+      <h2>Бейдж</h2>
+      <p class="note">
+        Ненажимаемая метка состояния или свойства. Спокойная уточняет текст рядом, заметная выделяет
+        один пункт среди соседних. Не тег (#имя — данные пользователя) и не чип (это кнопка).
+      </p>
+      <div class="row">
+        <UiBadge>долг</UiBadge>
+        <UiBadge>3</UiBadge>
+        <UiBadge variant="strong">рекомендуем</UiBadge>
+        <UiBadge variant="strong">Это устройство</UiBadge>
       </div>
     </section>
 

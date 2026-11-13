@@ -16,6 +16,10 @@
   gap: var(--space-4);
   margin-bottom: var(--space-5);
 }
+.titles {
+  flex: 1;
+  min-width: 0;
+}
 h1 {
   margin: 0;
   font-size: 22px;

@@ -1,0 +1,234 @@
+<script setup lang="ts">
+import {
+  PhDevices,
+  PhFolders,
+  PhGear,
+  PhPaintBrush,
+  PhTag,
+  PhUserCircle,
+  PhUsers,
+  PhX,
+} from "@phosphor-icons/vue";
+import {
+  DialogClose,
+  DialogContent,
+  DialogOverlay,
+  DialogPortal,
+  DialogRoot,
+  DialogTitle,
+} from "reka-ui";
+import { computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { t } from "@/i18n";
+import { workspace } from "@/session";
+import CategorySettings from "./CategorySettings.vue";
+import MemberSettings from "./MemberSettings.vue";
+import AppearanceSettings from "./AppearanceSettings.vue";
+import ProfileSettings from "./ProfileSettings.vue";
+import SessionsSettings from "./SessionsSettings.vue";
+import TagSettings from "./TagSettings.vue";
+import WorkspaceSettings from "./WorkspaceSettings.vue";
+
+// Settings open over the page they were called from, as in Notion: the
+// person's own (profile) and the workspace's, in one window. The section is
+// in the address (?settings=tags), so a link opens it and Back closes it.
+const sections = {
+  profile: ProfileSettings,
+  appearance: AppearanceSettings,
+  sessions: SessionsSettings,
+  workspace: WorkspaceSettings,
+  categories: CategorySettings,
+  tags: TagSettings,
+  members: MemberSettings,
+} as const;
+export type Section = keyof typeof sections;
+
+const icons = {
+  profile: PhUserCircle,
+  appearance: PhPaintBrush,
+  sessions: PhDevices,
+  workspace: PhGear,
+  categories: PhFolders,
+  tags: PhTag,
+  members: PhUsers,
+} as const;
+
+const version = import.meta.env.APP_VERSION;
+
+const route = useRoute();
+const router = useRouter();
+
+const current = computed<Section | null>(() => {
+  const value = route.query.settings;
+  return typeof value === "string" && value in sections ? (value as Section) : null;
+});
+
+const open = computed({
+  get: () => current.value !== null,
+  set: (value: boolean) => {
+    if (value) return;
+    // Opened from a page of the app: step back to it, so Back does not
+    // reopen the window. Opened by a link: just drop the parameter.
+    if (window.history.state?.back) {
+      router.back();
+      return;
+    }
+    const { settings: _, ...query } = route.query;
+    router.replace({ query });
+  },
+});
+
+const go = (section: Section) => router.replace({ query: { ...route.query, settings: section } });
+
+const groups = computed(() => [
+  { title: t("settings.group.account"), items: ["profile", "appearance", "sessions"] as Section[] },
+  {
+    title: t("settings.group.workspace", { name: workspace.value?.name ?? "" }),
+    items: ["workspace", "categories", "tags", "members"] as Section[],
+  },
+]);
+</script>
+
+<template>
+  <DialogRoot v-model:open="open">
+    <DialogPortal>
+      <DialogOverlay class="ui-dialog-overlay" />
+      <DialogContent v-if="current" class="ui-settings" :aria-describedby="undefined">
+        <nav class="ui-settings-nav">
+          <section v-for="group in groups" :key="group.title" class="ui-settings-group">
+            <h3>{{ group.title }}</h3>
+            <button
+              v-for="item in group.items"
+              :key="item"
+              type="button"
+              :class="{ current: item === current }"
+              @click="go(item)"
+            >
+              <component :is="icons[item]" class="ui-settings-icon" />
+              {{ t(`settings.section.${item}`) }}
+            </button>
+          </section>
+          <p class="ui-settings-version">networth v{{ version }}</p>
+        </nav>
+        <div class="ui-settings-body">
+          <header class="ui-settings-head">
+            <DialogTitle class="ui-settings-title">
+              {{ t(`settings.section.${current}`) }}
+            </DialogTitle>
+            <DialogClose class="ui-settings-close" :aria-label="t('dialog.close')">
+              <PhX />
+            </DialogClose>
+          </header>
+          <component :is="sections[current]" :key="current" />
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+</template>
+
+<style>
+/* Unscoped: content is portalled to body. */
+.ui-settings {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 21;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  width: min(920px, calc(100vw - 32px));
+  height: min(640px, calc(100vh - 64px));
+  translate: -50% -50%;
+  overflow: hidden;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+}
+.ui-settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-2);
+  overflow-y: auto;
+  border-right: 1px solid var(--rule);
+  background: var(--hover);
+}
+.ui-settings-group {
+  display: flex;
+  flex-direction: column;
+}
+.ui-settings-group h3 {
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-settings-group button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ui-settings-group button:hover {
+  background: var(--hover-strong);
+}
+.ui-settings-icon {
+  flex: none;
+  color: var(--muted);
+}
+.ui-settings-group button.current .ui-settings-icon {
+  color: var(--fg);
+}
+.ui-settings-group button.current {
+  background: var(--bg);
+  font-weight: 500;
+}
+.ui-settings-version {
+  margin: auto 0 0;
+  padding: 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.ui-settings-body {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  overflow-y: auto;
+}
+.ui-settings-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+.ui-settings-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.ui-settings-close {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.ui-settings-close:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+</style>
