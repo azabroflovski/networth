@@ -256,10 +256,10 @@ defmodule Networth.Web.AuthTest do
     end
 
     test "only the providers that are on are listed" do
-      assert {200, %{"providers" => [%{"key" => "google"}]}} =
+      assert {200, %{"providers" => [%{"key" => "google"}, %{"key" => "github"}]}} =
                request(:get, "/api/auth/providers")
 
-      assert {404, _} = request(:get, "/api/auth/apple")
+      assert {404, _} = request(:get, "/api/auth/telegram")
     end
   end
 end

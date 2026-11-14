@@ -11,9 +11,8 @@ defmodule Networth.Auth.Providers do
 
   @providers [
     google: [strategy: Assent.Strategy.Google, trusts_email: true],
-    apple: [strategy: Assent.Strategy.Apple, trusts_email: true],
-    # Its tokens may carry an email nobody proved ("nOAuth"): never linked by it.
-    microsoft: [strategy: Assent.Strategy.AzureAD, trusts_email: false]
+    # Its primary email, verified or not, as GitHub says.
+    github: [strategy: Assent.Strategy.Github, trusts_email: true]
   ]
 
   @doc "The providers that are on, for the sign-in page."
@@ -51,10 +50,10 @@ defmodule Networth.Auth.Providers do
   @doc "What the provider said of the person, in one shape."
   def claims(user) do
     %{
-      subject: user["sub"],
+      # GitHub's id is a number.
+      subject: to_string(user["sub"]),
       email: user["email"],
-      # Apple says "true" as a string.
-      email_verified: user["email_verified"] in [true, "true"],
+      email_verified: user["email_verified"] == true,
       name: user["name"]
     }
   end

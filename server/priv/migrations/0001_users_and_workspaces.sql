@@ -33,7 +33,7 @@ CREATE TABLE user_sessions (
 CREATE UNIQUE INDEX user_sessions_token_hash_index ON user_sessions (token_hash);
 CREATE INDEX user_sessions_user_id_index ON user_sessions (user_id);
 
--- A way in through a provider (Google, Apple, …): the person as the provider
+-- A way in through a provider (Google, GitHub, …): the person as the provider
 -- knows them. subject is the provider's lasting id for them (an email may
 -- change there); email and email_verified are what the provider said, kept
 -- for showing and for linking. One per provider and person.

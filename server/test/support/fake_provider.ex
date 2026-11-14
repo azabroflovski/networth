@@ -1,9 +1,10 @@
 defmodule Networth.FakeProvider do
   @moduledoc """
-  Google as a test sees it, without the network: its OpenID configuration,
-  token endpoint and keys answered through `Req.Test`, and an `id_token`
-  signed with a key made here. `start/0` answers in the test's process;
-  `serve/2` sets what the next token says.
+  Google and GitHub as a test sees them, without the network: Google's
+  OpenID configuration, token endpoint and keys answered through `Req.Test`,
+  with an `id_token` signed with a key made here; GitHub's token, user and
+  emails. `start/0` answers in the test's process; `serve/2` sets what the
+  next Google token says, `serve_github/2` what GitHub says next.
   """
 
   @issuer "https://accounts.google.com"
@@ -22,6 +23,9 @@ defmodule Networth.FakeProvider do
 
   @doc "The next token carries `claims` and `nonce`."
   def serve(claims, nonce), do: Process.put(__MODULE__, Map.put(claims, "nonce", nonce))
+
+  @doc "GitHub's next answers: the user and their emails."
+  def serve_github(user, emails), do: Process.put({__MODULE__, :github}, {user, emails})
 
   @doc "Answers the provider's requests in this test."
   def start do
@@ -46,6 +50,15 @@ defmodule Networth.FakeProvider do
 
         "/oauth2/v3/certs" ->
           Req.Test.json(conn, %{keys: [jwk()]})
+
+        "/login/oauth/access_token" ->
+          Req.Test.json(conn, %{access_token: "access", token_type: "bearer"})
+
+        "/user" ->
+          Req.Test.json(conn, elem(Process.get({__MODULE__, :github}), 0))
+
+        "/user/emails" ->
+          Req.Test.json(conn, elem(Process.get({__MODULE__, :github}), 1))
       end
     end)
   end

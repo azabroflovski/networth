@@ -20,7 +20,7 @@ mix run --no-halt             # API на http://localhost:4000
 | `TEST_DATABASE_URL` | БД для тестов (отдельная, чтобы тесты с `TRUNCATE` не попали в рабочую) | `…/networth_test` |
 | `PORT`, `POOL_SIZE` | порт HTTP, размер пула | `4000`, `10` |
 | `PUBLIC_URL` | адрес приложения, куда провайдеры возвращают человека (`…/api/auth/<provider>/callback`) | dev: `http://localhost:5173`, prod: обязательна |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ключи OAuth-клиента Google; без них вход через Google выключен | — |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | ключи OAuth-клиентов Google и GitHub; без ключей провайдер выключен | — |
 
 | Команда | Что делает |
 |---|---|

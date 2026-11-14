@@ -111,8 +111,37 @@ defmodule Networth.Auth.OAuthTest do
     end
   end
 
+  test "GitHub gives its primary email, and says whether it is verified" do
+    github = fn emails ->
+      {:ok, %{url: url, state: state}} =
+        Auth.start_provider("github", redirect_uri: @redirect)
+
+      assert url =~ "https://github.com/login/oauth/authorize"
+      FakeProvider.serve_github(%{"id" => 42, "login" => "aza", "name" => nil}, emails)
+
+      Auth.finish_provider("github", %{"state" => state, "code" => "c"},
+        browser_state: state,
+        redirect_uri: @redirect
+      )
+    end
+
+    other = %{"email" => "old@test.com", "primary" => false, "verified" => true}
+    primary = %{"email" => "aza@test.com", "primary" => true, "verified" => false}
+    assert {:error, :email_unconfirmed, nil} = github.([other, primary])
+
+    assert {:ok, %{user: user, created: true}} =
+             github.([other, %{primary | "verified" => true}])
+
+    assert {user.email, user.name} == {"aza@test.com", "aza"}
+    assert [%{provider: "github"}] = Auth.list_identities(user)
+  end
+
   test "a provider without keys is not there" do
-    assert {:error, :not_found} = Auth.start_provider("apple", redirect_uri: @redirect)
+    keys = Application.get_env(:networth, :providers)
+    on_exit(fn -> Application.put_env(:networth, :providers, keys) end)
+    Application.put_env(:networth, :providers, Keyword.delete(keys, :github))
+
+    assert {:error, :not_found} = Auth.start_provider("github", redirect_uri: @redirect)
     assert {:error, :not_found} = Auth.start_provider("nope", redirect_uri: @redirect)
     assert Auth.providers() == [%{key: "google"}]
   end

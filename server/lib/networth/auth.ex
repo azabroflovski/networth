@@ -24,7 +24,7 @@ defmodule Networth.Auth do
   defdelegate set_password(user, keep_session, params), to: Passwords, as: :set
   defdelegate remove_password(user, keep_session), to: Passwords, as: :remove
 
-  # Providers (Google, Apple, …)
+  # Providers (Google, GitHub)
   defdelegate providers(), to: Providers, as: :list
   defdelegate start_provider(name, opts), to: OAuth, as: :start
   defdelegate finish_provider(name, params, opts), to: OAuth, as: :finish

@@ -4,8 +4,8 @@ defmodule Networth.Auth.Identities do
 
   `claims` are what the provider said, already in one shape:
   `%{subject, email, email_verified, name}`. `trusts_email` is whether its
-  word on an email is good enough to link by it (Google, Apple: yes;
-  Microsoft: no, its tokens may carry an email nobody proved).
+  word on an email is good enough to link by it (Google and GitHub
+  say whether they checked it).
 
     1. Known `(provider, subject)` -> that person.
     2. Signed in already (`user` given) -> linked to them.
