@@ -57,10 +57,12 @@ watch(
   margin-inline: auto;
   padding: var(--space-5) var(--space-6) var(--space-6);
 }
+/* Above everything, open dialogs too. */
 .notice {
   position: fixed;
   right: var(--space-5);
   bottom: var(--space-5);
+  z-index: 60;
   max-width: 360px;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius);

@@ -407,6 +407,7 @@ export const en: Messages = {
   "activity.field.color": "color",
   "profile.title": "Profile",
   "profile.name": "Name",
+  "profile.created": "Account created",
   "profile.language": "Language",
   "profile.password": "Password",
   "profile.current": "Current password",
@@ -604,7 +605,8 @@ export const en: Messages = {
   "appearance.theme.system": "Same as the system",
   "appearance.theme.light": "Light",
   "appearance.theme.dark": "Dark",
-  "appearance.hint": "These settings apply to this device only.",
+  "appearance.hint":
+    "The theme applies to this device only, the language to every device you sign in on.",
   "entry.add_line": "Line",
   "debt.lend": "Lend: {name}",
   "debt.repay": "Pay back: {name}",

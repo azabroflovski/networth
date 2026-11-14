@@ -4,7 +4,7 @@ import type { Invitation } from "@/api/types";
 import { timeZoneOptions } from "@/dates";
 import { LANGUAGES, type Locale, locale, t } from "@/i18n";
 import { showError } from "@/notice";
-import { session } from "@/session";
+import { session, setLanguage } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";
 import UiSelect from "@/ui/UiSelect.vue";
@@ -72,7 +72,7 @@ async function join(id: string) {
           <UiSelect
             :model-value="locale"
             :options="languages"
-            @update:model-value="(l) => (locale = l as Locale)"
+            @update:model-value="(l) => setLanguage(l as Locale)"
           />
         </label>
         <div class="field">

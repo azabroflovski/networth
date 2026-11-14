@@ -7,7 +7,8 @@ defmodule Networth.Auth.OAuth do
   state; the state also goes to the browser in a cookie, and coming back
   must bring both: the sign-in is bound to the browser that began it. An
   attempt lives ten minutes and is spent on return. `return_to` is a path
-  in the app only. With `user` (signed in) the provider is linked to them.
+  in the app only. With `user` (signed in) the provider is linked to them;
+  `language`, the sign-in screen's, is a new person's.
   """
 
   alias Networth.{DB, Users}
@@ -21,14 +22,16 @@ defmodule Networth.Auth.OAuth do
   """
   def start(name, opts) do
     with {:ok, provider} <- Providers.fetch(name),
+         {:ok, language} <- Users.language(%{"language" => opts[:language]}),
          {:ok, %{url: url, session_params: params}} <-
            provider.strategy.authorize_url(Providers.config(provider, opts[:redirect_uri])) do
       {state, kept} = Map.pop(params, :state)
 
       DB.query!(
         """
-        INSERT INTO oauth_requests (state_hash, provider, session_params, return_to, user_id, expires_at)
-        VALUES ($1, $2, $3, $4, $5, now() + make_interval(mins => $6))
+        INSERT INTO oauth_requests
+          (state_hash, provider, session_params, return_to, user_id, language, expires_at)
+        VALUES ($1, $2, $3, $4, $5, $6, now() + make_interval(mins => $7))
         """,
         [
           hash(state),
@@ -36,6 +39,7 @@ defmodule Networth.Auth.OAuth do
           kept,
           return_to(opts[:return_to]),
           opts[:user] && opts[:user].id,
+          language,
           @ttl_minutes
         ]
       )
@@ -80,7 +84,8 @@ defmodule Networth.Auth.OAuth do
          {:ok, %{user: user, created: created}} <-
            Identities.sign_in(name, Providers.claims(said),
              trusts_email: provider.trusts_email,
-             user: linking
+             user: linking,
+             language: attempt.language
            ) do
       token = unless linking, do: Sessions.create(user.id, name, opts[:device] || %{})
       {:ok, %{user: user, created: created, token: token}}
@@ -100,7 +105,7 @@ defmodule Networth.Auth.OAuth do
       """
       DELETE FROM oauth_requests
       WHERE state_hash = $1 AND provider = $2 AND expires_at > now()
-      RETURNING session_params, return_to, user_id
+      RETURNING session_params, return_to, user_id, language
       """,
       [hash(state), name]
     )

@@ -79,7 +79,10 @@ defmodule Networth.Web.Router do
   end
 
   get "/api/auth/:provider" do
-    leave_for(conn, provider, return_to: conn.query_params["return_to"])
+    leave_for(conn, provider,
+      return_to: conn.query_params["return_to"],
+      language: conn.query_params["language"]
+    )
   end
 
   match "/api/auth/:provider/callback", via: [:get, :post] do

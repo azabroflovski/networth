@@ -30,7 +30,7 @@ defmodule Networth.Auth.EmailCodes do
         |> Integer.to_string()
         |> String.pad_leading(6, "0")
 
-      language = if params["language"] in Mail.languages(), do: params["language"], else: "en"
+      language = if params["language"] in Users.languages(), do: params["language"], else: "en"
 
       with :ok <- Mail.login_code(email, code, language), do: keep(email, code)
     end
@@ -112,7 +112,10 @@ defmodule Networth.Auth.EmailCodes do
     case Users.by_email(email) do
       nil ->
         with {:ok, user} <-
-               Users.create(%{"email" => email, "name" => params["name"]}, verified: true),
+               Users.create(
+                 %{"email" => email, "name" => params["name"], "language" => params["language"]},
+                 verified: true
+               ),
              do: {:ok, user, true}
 
       user ->

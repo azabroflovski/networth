@@ -71,7 +71,10 @@ defmodule Networth.Auth.Identities do
         name = present(claims[:name]) || email(claims) |> String.split("@") |> hd()
 
         with {:ok, user} <-
-               Users.create(%{"email" => email(claims), "name" => name}, verified: true),
+               Users.create(
+                 %{"email" => email(claims), "name" => name, "language" => opts[:language]},
+                 verified: true
+               ),
              do: link(user, provider, claims, true)
     end
   end

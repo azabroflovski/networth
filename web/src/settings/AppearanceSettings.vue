@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { LANGUAGES, locale, t } from "@/i18n";
+import { LANGUAGES, type Locale, locale, t } from "@/i18n";
+import { setLanguage } from "@/session";
 import { THEMES, type Theme, theme } from "@/theme";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 
-// How the interface looks on this device: kept in the browser, not the account.
+// The theme is this device's, kept in the browser; the language is the account's.
 const themes = computed(() =>
   THEMES.map((value) => ({
     value,
@@ -28,7 +29,7 @@ const themes = computed(() =>
       <UiInlineCombobox
         :value="locale"
         :options="LANGUAGES"
-        @save="(value) => (locale = value as typeof locale)"
+        @save="(value) => setLanguage(value as Locale)"
       />
     </dd>
   </dl>

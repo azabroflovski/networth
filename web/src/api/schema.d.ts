@@ -189,6 +189,12 @@ export interface paths {
                          * @enum {string}
                          */
                         session?: "cookie";
+                        /**
+                         * @description For an email without an account: the language of the sign-in screen
+                         * @default en
+                         * @enum {string}
+                         */
+                        language?: "en" | "ru";
                     };
                 };
             };
@@ -341,6 +347,8 @@ export interface paths {
                 query?: {
                     /** @description A path in the app to come back to */
                     return_to?: string;
+                    /** @description The sign-in screen's language, for a new person */
+                    language?: "en" | "ru";
                 };
                 header?: never;
                 path: {
@@ -496,7 +504,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change the user's name */
+        /** Change the user's name or language, whichever is given */
         patch: {
             parameters: {
                 query?: never;
@@ -507,7 +515,9 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        name: string;
+                        name?: string;
+                        /** @enum {string} */
+                        language?: "en" | "ru";
                     };
                 };
             };
@@ -3170,6 +3180,11 @@ export interface components {
             /** Format: email */
             email: string;
             name: string;
+            /**
+             * @description BCP 47 tag of the language the app and its mail speak
+             * @enum {string}
+             */
+            language: "en" | "ru";
             inserted_at: components["schemas"]["DateTime"];
             /** @description Whether a password is set; signing in by a code needs none */
             has_password: boolean;

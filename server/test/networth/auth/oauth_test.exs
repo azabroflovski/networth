@@ -29,12 +29,12 @@ defmodule Networth.Auth.OAuthTest do
 
   @claims %{"sub" => "g-1", "email" => "aza@test.com", "email_verified" => true, "name" => "Аза"}
 
-  test "a new person signs up through Google, with a session" do
-    {state, nonce} = leave(return_to: "/report")
+  test "a new person signs up through Google, with a session, in the screen's language" do
+    {state, nonce} = leave(return_to: "/report", language: "ru")
     FakeProvider.serve(@claims, nonce)
 
     assert {:ok, %{user: user, created: true, token: token, return_to: "/report"}} = back(state)
-    assert user.email == "aza@test.com"
+    assert {user.email, user.language} == {"aza@test.com", "ru"}
     assert %{user: %{id: id}} = Auth.get_session(token)
     assert id == user.id
     assert [%{method: "google"}] = Auth.list_sessions(user, nil)
@@ -134,6 +134,11 @@ defmodule Networth.Auth.OAuthTest do
 
     assert {user.email, user.name} == {"aza@test.com", "aza"}
     assert [%{provider: "github"}] = Auth.list_identities(user)
+  end
+
+  test "a language the app does not speak is refused before leaving" do
+    assert {:error, {:invalid, %{"language" => %{code: :invalid_choice}}}} =
+             Auth.start_provider("google", redirect_uri: @redirect, language: "de")
   end
 
   test "a provider without keys is not there" do

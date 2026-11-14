@@ -45,7 +45,15 @@ defmodule Networth.Web.AuthTest do
   test "the browser session lives in an HttpOnly cookie; changes need the same origin" do
     {204, nil} = request(:post, "/api/auth/email/code", %{email: "cookie@example.com"})
     assert_received {:mail, :login_code, "cookie@example.com", code}
-    signup = %{email: "cookie@example.com", code: code, name: "U", session: "cookie"}
+
+    signup = %{
+      email: "cookie@example.com",
+      code: code,
+      name: "U",
+      language: "ru",
+      session: "cookie"
+    }
+
     conn = build(:post, "/api/auth/email/verify", signup) |> call()
 
     assert conn.status == 201
@@ -59,7 +67,7 @@ defmodule Networth.Web.AuthTest do
     with_cookie = fn conn -> put_req_cookie(conn, "networth_session", token) end
 
     me = build(:get, "/api/me") |> with_cookie.() |> call()
-    assert me.status == 200
+    assert %{"user" => %{"language" => "ru"}} = Jason.decode!(me.resp_body)
 
     create = fn origin ->
       conn =
@@ -116,8 +124,11 @@ defmodule Networth.Web.AuthTest do
     assert {200, %{"user" => %{"name" => "Анна"}}} =
              request(:patch, "/api/me", %{name: "  Анна "}, token)
 
-    assert {422, %{"errors" => %{"name" => %{"code" => "required"}}}} =
-             request(:patch, "/api/me", %{}, token)
+    assert {200, %{"user" => %{"name" => "Анна", "language" => "ru"}}} =
+             request(:patch, "/api/me", %{language: "ru"}, token)
+
+    assert {422, %{"errors" => %{"name" => %{"code" => "blank"}, "language" => %{}}}} =
+             request(:patch, "/api/me", %{name: " ", language: "ru-RU"}, token)
 
     password = "/api/me/password"
 

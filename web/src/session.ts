@@ -1,6 +1,8 @@
 import { computed, reactive } from "vue";
 import { api, ApiError } from "@/api/client";
 import type { Identity, Provider, Session, User, Workspace } from "@/api/types";
+import { type Locale, locale, t } from "@/i18n";
+import { showError } from "@/notice";
 
 const storageKey = "workspace";
 
@@ -19,6 +21,7 @@ export async function loadSession() {
   try {
     const me = await api<{ user: User; workspaces: Workspace[] }>("GET", "/me");
     session.user = me.user;
+    locale.value = me.user.language;
     session.workspaces = me.workspaces;
     const saved = localStorage.getItem(storageKey);
     session.workspaceId = me.workspaces.some((w) => w.id === saved)
@@ -44,7 +47,13 @@ export const sendCode = (email: string, language: string) =>
   api("POST", "/auth/email/code", { email, language });
 
 export async function signInWithCode(email: string, code: string, name?: string) {
-  await api("POST", "/auth/email/verify", { email, code, name, session: "cookie" });
+  await api("POST", "/auth/email/verify", {
+    email,
+    code,
+    name,
+    language: locale.value,
+    session: "cookie",
+  });
   await loadSession();
 }
 
@@ -65,9 +74,21 @@ function clear() {
   session.workspaceId = null;
 }
 
-export async function updateProfile(name: string) {
-  const { user } = await api<{ user: User }>("PATCH", "/me", { name });
+export async function updateProfile(changes: { name?: string; language?: Locale }) {
+  const { user } = await api<{ user: User }>("PATCH", "/me", changes);
   session.user = user;
+}
+
+// The language shows at once; signed in, it is the account's, on every device,
+// and goes back if the account did not take it.
+export function setLanguage(language: Locale) {
+  const before = locale.value;
+  locale.value = language;
+  if (session.user && session.user.language !== language)
+    updateProfile({ language }).catch((e) => {
+      locale.value = before;
+      showError(e, (code) => t("error.save", { code }));
+    });
 }
 
 // Providers (Google, …): signing in with one, or linking it from the
@@ -77,7 +98,7 @@ export async function providers(): Promise<Provider[]> {
 }
 
 export const providerSignInUrl = (key: string, returnTo?: string) =>
-  `/api/auth/${key}${returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : ""}`;
+  `/api/auth/${key}?${new URLSearchParams({ language: locale.value, ...(returnTo && { return_to: returnTo }) })}`;
 
 export const providerLinkUrl = (key: string, returnTo: string) =>
   `/api/me/identities/${key}/link?return_to=${encodeURIComponent(returnTo)}`;

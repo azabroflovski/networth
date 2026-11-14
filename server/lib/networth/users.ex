@@ -3,11 +3,17 @@ defmodule Networth.Users do
   People. A person is their email: proved by a code or by a provider
   vouching for it (`email_verified_at`), which invitations by email rely
   on. How one signs in is `Networth.Auth`'s; a user starts without a
-  workspace (the client has them make one).
+  workspace (the client has them make one). `language` is the one the app
+  and its mail speak to them in, a BCP 47 tag; the client sends the one it
+  shows, English when none is given.
   """
 
   alias Networth.{DB, Params}
   alias Networth.Users.User
+
+  @languages ["en", "ru"]
+
+  def languages, do: @languages
 
   def get(id), do: DB.one("SELECT #{User.columns()} FROM users WHERE id = $1", [id], User)
 
@@ -15,19 +21,23 @@ defmodule Networth.Users do
     do: DB.one("SELECT #{User.columns()} FROM users WHERE email = $1", [email], User)
 
   @doc """
-  Creates a user (email, name), without a password. `verified: true` when
+  Creates a user (email, name, language), without a password. `verified: true` when
   the email is proved already (a code, a provider vouching for it).
   """
   def create(params, opts \\ []) do
-    with {:ok, %{email: email, name: name}} <-
-           Params.all(email: email(params), name: Params.string(params, "name", required: true)) do
+    with {:ok, %{email: email, name: name, language: language}} <-
+           Params.all(
+             email: email(params),
+             name: Params.string(params, "name", required: true),
+             language: language(params, default: "en")
+           ) do
       sql = """
-      INSERT INTO users (email, name, email_verified_at)
-      VALUES ($1, $2, CASE WHEN $3 THEN now() END)
+      INSERT INTO users (email, name, language, email_verified_at)
+      VALUES ($1, $2, $3, CASE WHEN $4 THEN now() END)
       RETURNING #{User.columns()}
       """
 
-      case DB.query(sql, [email, name, opts[:verified] == true]) do
+      case DB.query(sql, [email, name, language, opts[:verified] == true]) do
         {:ok, result} ->
           {:ok, struct!(User, result |> DB.to_maps() |> hd())}
 
@@ -50,17 +60,27 @@ defmodule Networth.Users do
     :ok
   end
 
-  @doc "Changes the user's name."
+  @doc "Changes the user's name or language, whichever is given."
   def update_profile(%User{} = user, params) do
-    with {:ok, name} <- Params.string(params, "name", required: true) do
+    with {:ok, %{name: name, language: language}} <-
+           Params.all(
+             name: Params.string(params, "name", required: Map.has_key?(params, "name")),
+             language: language(params)
+           ) do
       {:ok,
        DB.one(
-         "UPDATE users SET name = $2 WHERE id = $1 RETURNING #{User.columns()}",
-         [user.id, name],
+         """
+         UPDATE users SET name = coalesce($2, name), language = coalesce($3, language)
+         WHERE id = $1 RETURNING #{User.columns()}
+         """,
+         [user.id, name, language],
          User
        )}
     end
   end
+
+  @doc "The `language` of `params`, one the app speaks."
+  def language(params, opts \\ []), do: Params.one_of(params, "language", @languages, opts)
 
   def normalize_email(email), do: email |> String.trim() |> String.downcase()
 

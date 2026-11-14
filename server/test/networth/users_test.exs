@@ -5,7 +5,7 @@ defmodule Networth.UsersTest do
     test "makes the user alone, without a password: the workspace is theirs to make" do
       {:ok, user} = Users.create(%{"email" => "Alice@Example.com", "name" => "A"})
 
-      assert {user.email, user.has_password} == {"alice@example.com", false}
+      assert {user.email, user.has_password, user.language} == {"alice@example.com", false, "en"}
       assert Workspaces.list_for_user(user.id) == []
     end
 
@@ -16,8 +16,12 @@ defmodule Networth.UsersTest do
                Users.create(%{"email" => "BOB@example.com", "name" => "Bob"})
 
       assert {:error,
-              {:invalid, %{"email" => %{code: :invalid_email}, "name" => %{code: :blank}}}} =
-               Users.create(%{"email" => "nope", "name" => " "})
+              {:invalid,
+               %{
+                 "email" => %{code: :invalid_email},
+                 "name" => %{code: :blank},
+                 "language" => %{code: :invalid_choice}
+               }}} = Users.create(%{"email" => "nope", "name" => " ", "language" => "de"})
 
       assert %{n: 1} = DB.one("SELECT count(*) AS n FROM users")
     end

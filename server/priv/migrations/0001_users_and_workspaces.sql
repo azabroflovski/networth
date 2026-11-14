@@ -8,6 +8,7 @@ CREATE TABLE users (
   name text NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
   email_verified_at timestamptz,
   password_hash text,
+  language text NOT NULL CHECK (language IN ('en', 'ru')),
   inserted_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -72,6 +73,7 @@ CREATE TABLE oauth_requests (
   session_params jsonb NOT NULL,
   return_to text CHECK (return_to ~ '^/'),
   user_id uuid REFERENCES users ON DELETE CASCADE,
+  language text CHECK (language IN ('en', 'ru')),
   expires_at timestamptz NOT NULL
 );
 

@@ -4,7 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { ApiError } from "@/api/client";
 import type { Identity, Provider } from "@/api/types";
 import { ask } from "@/confirm";
-import { errorText, t } from "@/i18n";
+import { errorText, locale, t } from "@/i18n";
 import { showError, showInfo } from "@/notice";
 import { providerLook } from "@/providers";
 import {
@@ -28,7 +28,15 @@ const route = useRoute();
 const router = useRouter();
 const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
 
-const saveName = (name: string) => updateProfile(name).catch(fail);
+const saveName = (name: string) => updateProfile({ name }).catch(fail);
+
+const created = computed(() =>
+  session.user
+    ? new Intl.DateTimeFormat(locale.value, { dateStyle: "long" }).format(
+        new Date(session.user.inserted_at),
+      )
+    : "",
+);
 
 const ways = ref<Provider[]>([]);
 const linked = ref<Identity[]>([]);
@@ -116,6 +124,8 @@ async function submit() {
     <dd><UiInlineText :value="session.user.name" @save="saveName" /></dd>
     <dt>{{ t("auth.email") }}</dt>
     <dd>{{ session.user.email }}</dd>
+    <dt>{{ t("profile.created") }}</dt>
+    <dd>{{ created }}</dd>
   </dl>
 
   <h2>{{ t("profile.ways") }}</h2>

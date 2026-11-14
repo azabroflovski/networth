@@ -20,7 +20,7 @@ import NewAccountDialog, { newAccountDialog } from "@/NewAccountDialog.vue";
 import NewDebtDialog from "@/people/NewDebtDialog.vue";
 import { showError } from "@/notice";
 import { LIABILITY_TYPES } from "@/operations/rows";
-import { logout, selectWorkspace, session, workspace } from "@/session";
+import { logout, selectWorkspace, session, setLanguage, workspace } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
@@ -79,7 +79,7 @@ const userMenu = computed<MenuItem[]>(() => [
     items: LANGUAGES.map((l) => ({
       label: l.label,
       checked: locale.value === l.value,
-      select: () => (locale.value = l.value),
+      select: () => setLanguage(l.value),
     })),
   },
   "separator",

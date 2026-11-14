@@ -1,17 +1,12 @@
 defmodule Networth.Mail do
   @moduledoc """
-  Mail to people, in their language (`en` or `ru`). Where it goes is
+  Mail to people, in their language (`Users.languages/0`). Where it goes is
   `config :networth, :mail`: `{:resend, api_key, from}` sends it through
   Resend; `:log` writes it to the log (no mail service set up); `:test` sends
   it to the calling process as `{:mail, kind, to, data}`.
   """
 
   require Logger
-
-  @languages ["en", "ru"]
-
-  @doc "The languages mail is written in."
-  def languages, do: @languages
 
   @doc "The sign-in code: `:ok`, or `{:error, :mail_failed}`."
   def login_code(email, code, language) do

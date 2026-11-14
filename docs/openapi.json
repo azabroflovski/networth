@@ -176,6 +176,15 @@
                       "cookie"
                     ],
                     "description": "Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned"
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "ru"
+                    ],
+                    "default": "en",
+                    "description": "For an email without an account: the language of the sign-in screen"
                   }
                 },
                 "required": [
@@ -372,6 +381,19 @@
               "type": "string"
             },
             "description": "A path in the app to come back to"
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "ru"
+              ],
+              "default": "en"
+            },
+            "description": "The sign-in screen's language, for a new person"
           }
         ],
         "responses": {
@@ -486,7 +508,7 @@
         ]
       },
       "patch": {
-        "summary": "Change the user's name",
+        "summary": "Change the user's name or language, whichever is given",
         "tags": [
           "auth"
         ],
@@ -500,11 +522,15 @@
                   "name": {
                     "type": "string",
                     "maxLength": 100
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "ru"
+                    ]
                   }
-                },
-                "required": [
-                  "name"
-                ]
+                }
               }
             }
           }
@@ -4428,6 +4454,14 @@
           "name": {
             "type": "string"
           },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ru"
+            ],
+            "description": "BCP 47 tag of the language the app and its mail speak"
+          },
           "inserted_at": {
             "$ref": "#/components/schemas/DateTime"
           },
@@ -4440,6 +4474,7 @@
           "id",
           "email",
           "name",
+          "language",
           "inserted_at",
           "has_password"
         ]
