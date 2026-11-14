@@ -21,8 +21,15 @@ type Action = {
   danger?: boolean;
   select: () => void;
 };
-// A submenu shows its current choice beside the label (Language · English).
-type Submenu = { label: string; icon?: Component; value?: string; items: Action[] };
+// A submenu shows its current choice beside the label (Language · English);
+// `empty` is what it says with nothing to choose.
+type Submenu = {
+  label: string;
+  icon?: Component;
+  value?: string;
+  items: (Action | { heading: string })[];
+  empty?: string;
+};
 export type MenuItem = Action | Submenu | { heading: string } | "separator";
 
 defineOptions({ inheritAttrs: false });
@@ -62,15 +69,18 @@ defineProps<{
             </DropdownMenuSubTrigger>
             <DropdownMenuPortal>
               <DropdownMenuSubContent class="ui-menu-content" :side-offset="4">
-                <DropdownMenuItem
-                  v-for="sub in item.items"
-                  :key="sub.label"
-                  class="ui-menu-item"
-                  @select="sub.select"
-                >
-                  <span class="ui-menu-label">{{ sub.label }}</span>
-                  <PhCheck v-if="sub.checked" class="ui-menu-check" />
-                </DropdownMenuItem>
+                <p v-if="!item.items.length && item.empty" class="ui-menu-empty">
+                  {{ item.empty }}
+                </p>
+                <template v-for="(sub, j) in item.items" :key="j">
+                  <DropdownMenuLabel v-if="'heading' in sub" class="ui-menu-heading">
+                    {{ sub.heading }}
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem v-else class="ui-menu-item" @select="sub.select">
+                    <span class="ui-menu-label">{{ sub.label }}</span>
+                    <PhCheck v-if="sub.checked" class="ui-menu-check" />
+                  </DropdownMenuItem>
+                </template>
               </DropdownMenuSubContent>
             </DropdownMenuPortal>
           </DropdownMenuSub>

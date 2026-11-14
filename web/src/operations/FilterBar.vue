@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { PhCaretDown, PhMagnifyingGlass, PhPlus, PhX } from "@phosphor-icons/vue";
-import { computed, ref, watch } from "vue";
+import { PhCaretDown, PhFunnelSimple, PhMagnifyingGlass, PhX } from "@phosphor-icons/vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { store } from "@/data";
-import { newAccountDialog } from "@/NewAccountDialog.vue";
 import { t } from "@/i18n";
 import PeriodSwitch from "@/PeriodSwitch.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
@@ -14,7 +13,8 @@ const props = defineProps<{ withAccount?: boolean }>();
 
 const { filters, active, sort, set, clear } = useFilters();
 
-const choices = (key: FilterKey, options: { value: string; label: string }[]): MenuItem[] =>
+type Choice = Exclude<MenuItem, "separator" | { items: unknown }>;
+const choices = (key: FilterKey, options: { value: string; label: string }[]): Choice[] =>
   options.map((o) => ({
     label: o.label,
     checked: filters.value[key] === o.value,
@@ -25,7 +25,7 @@ const menus = computed(() => {
   const list: {
     key: FilterKey;
     label: string;
-    items: MenuItem[];
+    items: Choice[];
     selected?: string;
     empty?: string;
   }[] = [
@@ -66,21 +66,26 @@ const menus = computed(() => {
       label: t("filter.account"),
       items: choices("account", accountOptions.value),
       selected: store.accounts.find((a) => a.id === filters.value.account)?.name,
+      empty: t("filter.no_accounts"),
     });
-    // No accounts yet: the menu offers to add one rather than opening blank.
-    const accounts = list.at(-1)!;
-    if (!accounts.items.length)
-      accounts.items = [
-        { heading: t("filter.no_accounts") },
-        {
-          label: t("account.new_title"),
-          icon: PhPlus,
-          select: () => (newAccountDialog.open = true),
-        },
-      ];
   }
   return list;
 });
+
+// The filters are in one menu, each its own submenu; the ones set show as
+// chips beside it, so a shorter list always says why.
+const filterMenu = computed<MenuItem[]>(() => [
+  ...menus.value.map((m) => ({
+    label: m.label,
+    value: m.selected,
+    items: m.items,
+    empty: m.empty,
+  })),
+  ...(active.value
+    ? (["separator", { label: t("filter.reset"), select: clear }] as MenuItem[])
+    : []),
+]);
+const setCount = computed(() => menus.value.filter((m) => m.selected).length);
 
 const sorts = computed<MenuItem[]>(() =>
   SORTS.map((value) => ({
@@ -101,43 +106,83 @@ watch(
   () => filters.value.q,
   (q) => {
     if ((q ?? "") !== search.value.trim()) search.value = q ?? "";
+    if (q) searching.value = true;
   },
 );
+
+// The search is a magnifier until wanted (a click, or / from anywhere out of
+// a field); with text in it, it stays open.
+const searching = ref(!!search.value);
+const input = ref<HTMLInputElement>();
+async function openSearch() {
+  searching.value = true;
+  await nextTick();
+  input.value?.focus();
+}
+function closeIfEmpty() {
+  if (!search.value.trim()) searching.value = false;
+}
+function onEsc() {
+  if (search.value) search.value = "";
+  else searching.value = false;
+}
+function onKey(event: KeyboardEvent) {
+  if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+  if ((event.target as HTMLElement).closest("input, textarea, [contenteditable]")) return;
+  event.preventDefault();
+  openSearch();
+}
+onMounted(() => window.addEventListener("keydown", onKey));
+onUnmounted(() => window.removeEventListener("keydown", onKey));
 </script>
 
 <template>
+  <!-- What narrows the list on the left, wrapping if it must; the order
+       stays at the right. -->
   <div class="filters">
-    <PeriodSwitch allow-all-time />
-    <label class="search">
-      <PhMagnifyingGlass class="search-icon" />
-      <input
-        v-model="search"
-        type="search"
-        :placeholder="t('filter.search')"
-        @keydown.esc="search = ''"
-      />
-    </label>
-    <template v-for="menu in menus" :key="menu.key">
-      <span v-if="menu.selected" class="chip">
-        <UiMenu :items="menu.items" :empty="menu.empty" class="chip-label">{{
-          menu.selected
-        }}</UiMenu>
-        <button
-          type="button"
-          class="chip-clear"
-          v-tip="t('filter.remove')"
-          @click="set(menu.key, null)"
-        >
-          <PhX />
-        </button>
-      </span>
-      <UiMenu v-else :items="menu.items" :empty="menu.empty" class="add">
-        {{ menu.label }} <PhCaretDown class="caret" />
+    <div class="narrow">
+      <PeriodSwitch allow-all-time />
+      <label v-if="searching" class="search">
+        <PhMagnifyingGlass class="search-icon" />
+        <input
+          ref="input"
+          v-model="search"
+          type="search"
+          :placeholder="t('filter.search')"
+          @keydown.esc="onEsc"
+          @blur="closeIfEmpty"
+        />
+      </label>
+      <button
+        v-else
+        type="button"
+        class="search-open"
+        :aria-label="t('filter.search')"
+        v-tip="t('filter.search_hint')"
+        @click="openSearch"
+      >
+        <PhMagnifyingGlass />
+      </button>
+      <UiMenu :items="filterMenu" class="add">
+        <PhFunnelSimple /> {{ t("filter.title") }}
+        <span v-if="setCount" class="count">{{ setCount }}</span>
       </UiMenu>
-    </template>
-    <button v-if="active" type="button" class="reset" @click="clear">
-      {{ t("filter.reset") }}
-    </button>
+      <template v-for="menu in menus" :key="menu.key">
+        <span v-if="menu.selected" class="chip">
+          <UiMenu :items="menu.items" :empty="menu.empty" class="chip-label">{{
+            menu.selected
+          }}</UiMenu>
+          <button
+            type="button"
+            class="chip-clear"
+            v-tip="t('filter.remove')"
+            @click="set(menu.key, null)"
+          >
+            <PhX />
+          </button>
+        </span>
+      </template>
+    </div>
     <UiMenu :items="sorts" align="end" class="add sort">
       {{ t(`sort.${sort}`) }} <PhCaretDown class="caret" />
     </UiMenu>
@@ -147,10 +192,17 @@ watch(
 <style scoped>
 .filters {
   display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.narrow {
+  display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  min-width: 0;
 }
 .search {
   display: flex;
@@ -172,6 +224,22 @@ watch(
 .search-icon {
   flex: none;
 }
+.search-open {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.search-open:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
 .search input {
   flex: 1;
   min-width: 0;
@@ -186,8 +254,7 @@ watch(
 .search input::-webkit-search-cancel-button {
   display: none;
 }
-.filters :deep(.add),
-.reset {
+.filters :deep(.add) {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -196,16 +263,19 @@ watch(
   border-radius: var(--radius);
   color: var(--muted);
 }
-.filters :deep(.add:hover),
-.reset:hover {
+.filters :deep(.add:hover) {
   background: var(--hover);
   color: var(--fg);
 }
 .filters :deep(.sort) {
-  margin-left: auto;
+  flex: none;
 }
 .caret {
   font-size: 12px;
+}
+.count {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
 }
 .chip {
   display: inline-flex;
@@ -230,11 +300,5 @@ watch(
 }
 .chip-clear:hover {
   color: var(--fg);
-}
-.reset {
-  border: 0;
-  background: none;
-  font: inherit;
-  cursor: pointer;
 }
 </style>
