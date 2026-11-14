@@ -26,7 +26,8 @@ const plus = computed(
   <span class="money num">
     <span>{{ plus ? "+" : "" }}{{ parts.whole }}</span>
     <span class="fraction">{{ parts.fraction }}</span>
-    <span v-if="!hideCode" class="currency">{{ currency }}</span>
+    <!-- A real space, not a margin: copied, the amount reads "730 000 UZS". -->
+    <span v-if="!hideCode" class="currency">&nbsp;{{ currency }}</span>
   </span>
 </template>
 
@@ -35,7 +36,6 @@ const plus = computed(
   opacity: 0.5;
 }
 .currency {
-  margin-left: 0.3em;
   color: var(--muted);
   font-size: 0.85em;
   font-weight: 400;

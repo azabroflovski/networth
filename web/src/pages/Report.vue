@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { PhPlus } from "@phosphor-icons/vue";
+import { PhArrowRight, PhPlus } from "@phosphor-icons/vue";
 import { computed, nextTick, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 import type { BudgetReport, IncomeExpenseReport } from "@/api/types";
 import PeriodSwitch from "@/PeriodSwitch.vue";
+import CurrencyMenu from "@/CurrencyMenu.vue";
+import { useCurrencyChoice } from "@/currencyChoice";
 import { budgetReport, exponentOf, incomeExpense, setBudget, store } from "@/data";
-import { localDate, monthRange } from "@/dates";
-import { t } from "@/i18n";
+import { formatDay, localDate, monthRange } from "@/dates";
+import { locale, t } from "@/i18n";
 import { negate } from "@/money";
 import { usePeriod, wholeMonth } from "@/period";
 import { showError } from "@/notice";
 import EmptyMonth from "@/operations/EmptyMonth.vue";
+import { comparison, keptPercent, percentChange, sharePercent } from "@/report/story";
 import { session } from "@/session";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
@@ -19,26 +22,36 @@ import UiMoney from "@/ui/UiMoney.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 import UiSelect from "@/ui/UiSelect.vue";
 
+// Where the money went, told: per currency a sentence (what was spent, how
+// that compares with before, what came in and what share stayed), then the
+// categories largest first with a note only where there is something to say
+// (a limit, spending ahead of the month, an unusual rise, money in no
+// category to sort out), then where the money came from. Limits are by the
+// month, so they show on a whole month only.
 const router = useRouter();
-
-// Any period; limits are by the month, so they show on a whole month only.
 const { period } = usePeriod();
 const shown = computed(() => period.value ?? monthRange(localDate().slice(0, 7)));
 const month = computed(() => wholeMonth(shown.value));
+const compare = computed(() => comparison(shown.value, localDate()));
+
 const report = ref<IncomeExpenseReport | null>(null);
+const before = ref<IncomeExpenseReport | null>(null);
 const budgets = ref<BudgetReport["budgets"]>([]);
 
 // The currency with most accounts first, like in the sidebar.
 const weight = (code: string) => store.accounts.filter((a) => a.currency === code).length;
 
 async function load() {
-  const { from, to } = shown.value;
+  const { from, to } = compare.value?.current ?? shown.value;
+  const previous = compare.value?.previous;
   try {
-    const [r, b] = await Promise.all([
+    const [r, p, b] = await Promise.all([
       incomeExpense(from, to),
+      previous ? incomeExpense(previous.from, previous.to) : null,
       month.value ? budgetReport(month.value) : null,
     ]);
     report.value = r;
+    before.value = p;
     budgets.value = b?.budgets ?? [];
   } catch (e) {
     showError(e, (code) => t("error.load", { code }));
@@ -46,12 +59,15 @@ async function load() {
 }
 watch([shown, () => session.workspaceId], load, { immediate: true });
 
+type Budget = BudgetReport["budgets"][number];
 type ExpenseRow = {
   id: string | null;
   name: string;
   spent: string;
   sub: { id: string; name: string; total: string }[];
-  budget?: BudgetReport["budgets"][number];
+  budget?: Budget;
+  // Up this much on the period before, when that is worth saying.
+  rise?: number;
 };
 
 const sections = computed(() => {
@@ -62,14 +78,24 @@ const sections = computed(() => {
   return [...currencies]
     .toSorted((x, y) => weight(y) - weight(x))
     .map((currency) => {
+      const exponent = exponentOf(currency);
       const data = report.value?.currencies.find((c) => c.currency === currency);
+      const was = before.value?.currencies.find((c) => c.currency === currency);
       const ownBudgets = budgets.value.filter((b) => b.currency === currency);
+      const spent = data?.expense.total ?? "0";
+      const income = data?.income.total ?? "0";
       const expenses: ExpenseRow[] = (data?.expense.categories ?? []).map((c) => ({
         id: c.category_id ?? null,
         name: c.name ?? t("operation.no_category"),
         spent: c.total,
         sub: c.subcategories.map((s) => ({ id: s.category_id, name: s.name, total: s.total })),
         budget: ownBudgets.find((b) => b.category_id === c.category_id),
+        rise: riseOf(
+          c.total,
+          spent,
+          was?.expense.categories.find((x) => x.category_id === c.category_id)?.total,
+          exponent,
+        ),
       }));
       for (const b of ownBudgets) {
         if (!expenses.some((row) => row.id === b.category_id)) {
@@ -78,22 +104,85 @@ const sections = computed(() => {
       }
       return {
         currency,
-        exponent: exponentOf(currency),
-        expense: data?.expense.total ?? "0",
-        income: data?.income.total ?? "0",
-        net: data?.net ?? "0",
+        exponent,
+        spent,
+        income,
+        change: was ? percentChange(spent, was.expense.total, exponent) : null,
+        kept: keptPercent(income, spent, exponent),
+        // Ordering only: the amounts shown are the strings.
         expenses: expenses.toSorted((a, b) => Number(b.spent) - Number(a.spent)),
         incomes: data?.income.categories ?? [],
       };
     });
 });
 
-const editing = ref<{ currency: string; id: string } | null>(null);
+// A rise worth a note: at least 30% on before, in a category that is at least
+// a twentieth of all spent (small ones swing a lot and mean little).
+function riseOf(now: string, all: string, was: string | undefined, exponent: number) {
+  if (!was) return undefined;
+  const rise = percentChange(now, was, exponent);
+  const share = sharePercent(now, all, exponent);
+  return rise !== null && rise >= 30 && share !== null && share >= 5 ? rise : undefined;
+}
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+const fmt = (date: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale.value, options).format(new Date(`${date}T00:00:00`));
+// "За октябрь", "С 1 по 15 ноября", "С 3 октября по 20 ноября", "15 ноября".
+const periodText = computed(() => {
+  const c = compare.value;
+  if (c?.kind === "month")
+    return t("report.in_month", { month: fmt(c.current.from, { month: "long" }) });
+  const { from, to } = c?.current ?? shown.value;
+  if (from === to) return capital(formatDay(from, locale.value));
+  const sameMonth = from.slice(0, 7) === to.slice(0, 7);
+  return t("report.from_to", {
+    from: sameMonth ? String(Number(from.slice(8, 10))) : formatDay(from, locale.value),
+    to: formatDay(to, locale.value),
+  });
+});
+// What the period is compared with: "за те же дни октября", "за сентябрь".
+const thanText = computed(() => {
+  const c = compare.value;
+  if (!c) return "";
+  if (c.kind === "month")
+    return t("report.than_month", { month: fmt(c.previous.from, { month: "long" }) });
+  const parts = new Intl.DateTimeFormat(locale.value, {
+    day: "numeric",
+    month: "long",
+  }).formatToParts(new Date(`${c.previous.from}T00:00:00`));
+  return t("report.than_days", { month: parts.find((p) => p.type === "month")?.value ?? "" });
+});
+const changeText = (change: number) =>
+  Math.abs(change) < 3
+    ? t("report.about_same", { than: thanText.value })
+    : t(change < 0 ? "report.less" : "report.more", {
+        percent: Math.abs(change),
+        than: thanText.value,
+      });
+
+// Spending ahead of the month: more of the limit gone than of the month.
+const ahead = (b: Budget) =>
+  compare.value?.kind === "days" && b.percent <= 100 && b.percent > compare.value.elapsed + 10;
+
+const uncategorized = computed(() => ({
+  name: "operations",
+  query: { category: "none", ...(compare.value?.current ?? shown.value) },
+}));
+
+// One currency at a time: they are never added up.
+const chosen = useCurrencyChoice(computed(() => sections.value.map((s) => s.currency)));
+const visible = computed(() => sections.value.find((s) => s.currency === chosen.value));
+
+// A limit being set: in its category's row, or, for a category picked to
+// get one (it may have no row yet: nothing spent), in the add row.
+const editing = ref<{ currency: string; id: string; name: string; picked?: boolean } | null>(null);
 const limit = ref<string | null>(null);
 
 async function editLimit(currency: string, row: ExpenseRow) {
-  if (!row.id) return;
-  editing.value = { currency, id: row.id };
+  if (!row.id || !month.value) return;
+  editing.value = { currency, id: row.id, name: row.name };
   limit.value = row.budget?.limit ?? null;
   await nextTick();
   document.querySelector<HTMLInputElement>(".limit-edit input")?.select();
@@ -138,16 +227,25 @@ const freeCategories = (currency: string) => {
 
 watch(newCategory, async (id) => {
   const currency = addingFor.value;
-  if (!id || !currency) return;
+  if (!id || !currency || !month.value) return;
   addingFor.value = null;
   const name = store.categories.find((c) => c.id === id)?.name ?? "";
-  await editLimit(currency, { id, name, spent: "0", sub: [] });
+  editing.value = { currency, id, name, picked: true };
+  limit.value = null;
+  await nextTick();
+  document.querySelector<HTMLInputElement>(".limit-edit input")?.focus();
 });
+
+const isEditing = (currency: string, row: ExpenseRow) =>
+  !editing.value?.picked && editing.value?.id === row.id && editing.value?.currency === currency;
 </script>
 
 <template>
   <UiPageHeader>
     {{ t("nav.report") }}
+    <template #actions>
+      <CurrencyMenu v-model="chosen" :currencies="sections.map((s) => s.currency)" />
+    </template>
   </UiPageHeader>
   <!-- Nothing written yet: what the report will be, instead of zeros. -->
   <UiEmpty
@@ -167,87 +265,102 @@ watch(newCategory, async (id) => {
 
     <EmptyMonth v-if="report && sections.length === 0" :title="t('report.empty')" />
 
-    <section v-for="s in sections" :key="s.currency" class="currency">
-      <div class="totals">
-        <div>
-          <span class="muted">{{ t("report.expense") }}</span>
-          <UiMoney :value="negate(s.expense)" :currency="s.currency" :exponent="s.exponent" />
-        </div>
-        <div>
-          <span class="muted">{{ t("report.income") }}</span>
-          <UiMoney
-            class="income"
-            :value="s.income"
-            :currency="s.currency"
-            :exponent="s.exponent"
-            signed
-          />
-        </div>
-        <div>
-          <span class="muted">{{ t("report.net") }}</span>
-          <UiMoney :value="s.net" :currency="s.currency" :exponent="s.exponent" signed />
-        </div>
-      </div>
+    <section v-for="s in visible ? [visible] : []" :key="s.currency" class="currency">
+      <!-- The period in a sentence or two. -->
+      <p class="told">
+        <template v-if="sections.length > 1">
+          {{ t("report.by_accounts", { code: s.currency }) }} {{ lower(periodText) }}
+        </template>
+        <template v-else>{{ periodText }}</template>
+        {{ t("report.you_spent") }}
+        <UiMoney :value="s.spent" :currency="s.currency" :exponent="s.exponent" /><template
+          v-if="s.change !== null"
+        >
+          — {{ changeText(s.change) }}</template
+        >.
+        <template v-if="/[1-9]/.test(s.income)">
+          {{ t("report.came") }}
+          <UiMoney :value="s.income" :currency="s.currency" :exponent="s.exponent" /><template
+            v-if="s.kept !== null"
+            >, {{ t("report.kept", { percent: s.kept }) }}</template
+          ><template v-else> — {{ t("report.came_less") }}</template>.
+        </template>
+      </p>
 
       <h2>{{ t("report.expense") }}</h2>
-      <p v-if="!month" class="muted note">{{ t("report.limits_monthly") }}</p>
-      <div class="table" :class="{ plain: !month }">
-        <div class="head expense-grid">
-          <span>{{ t("report.category") }}</span>
-          <span class="right">{{ t("report.spent") }}</span>
-          <template v-if="month">
-            <span class="right">{{ t("report.limit") }}</span>
-            <span class="right">{{ t("report.left") }}</span>
-          </template>
-        </div>
+      <div class="table">
         <template v-for="row in s.expenses" :key="row.id ?? 'none'">
-          <div class="row expense-grid">
-            <span>{{ row.name }}</span>
+          <div class="row expense">
+            <span class="name">{{ row.name }}</span>
+            <span class="note">
+              <span v-if="isEditing(s.currency, row)" class="limit-edit">
+                {{ t("report.limit_label") }}
+                <UiAmountField
+                  v-model="limit"
+                  :exponent="s.exponent"
+                  :currency="s.currency"
+                  @keydown="onLimitKey"
+                  @blur="saveLimit"
+                />
+              </span>
+              <button
+                v-else-if="row.budget"
+                type="button"
+                class="limit"
+                :class="{ over: row.budget.remaining.startsWith('-') }"
+                v-tip="t('report.change_limit')"
+                @click="editLimit(s.currency, row)"
+              >
+                <template v-if="row.budget.remaining.startsWith('-')">
+                  {{ t("report.over_by") }}
+                  <UiMoney
+                    :value="negate(row.budget.remaining)"
+                    :currency="s.currency"
+                    :exponent="s.exponent"
+                    hide-code
+                  />
+                </template>
+                <template v-else>
+                  {{ t("report.left") }}
+                  <UiMoney
+                    :value="row.budget.remaining"
+                    :currency="s.currency"
+                    :exponent="s.exponent"
+                    hide-code
+                  />
+                </template>
+                {{ t("report.of") }}
+                <UiMoney
+                  :value="row.budget.limit"
+                  :currency="s.currency"
+                  :exponent="s.exponent"
+                  hide-code
+                /><template v-if="ahead(row.budget)">
+                  — <span class="ahead">{{ t("report.ahead") }}</span></template
+                >
+              </button>
+              <RouterLink v-else-if="!row.id" :to="uncategorized" class="sort-out">
+                {{ t("report.sort_out") }} <PhArrowRight :size="12" />
+              </RouterLink>
+              <span v-else-if="row.rise" class="rise">
+                {{ t("report.rise", { percent: row.rise }) }}
+              </span>
+              <button
+                v-if="month && row.id && !row.budget && !isEditing(s.currency, row)"
+                type="button"
+                class="set-limit"
+                @click="editLimit(s.currency, row)"
+              >
+                {{ t("report.set_limit") }}
+              </button>
+            </span>
             <UiMoney
-              class="right"
+              class="amount"
               :value="row.spent"
               :currency="s.currency"
               :exponent="s.exponent"
               hide-code
             />
-            <span
-              v-if="month"
-              class="right limit"
-              :class="{
-                editable: row.id,
-                'limit-edit': editing?.id === row.id && editing?.currency === s.currency,
-              }"
-              @click="editLimit(s.currency, row)"
-            >
-              <UiAmountField
-                v-if="editing?.id === row.id && editing?.currency === s.currency"
-                v-model="limit"
-                :exponent="s.exponent"
-                :currency="s.currency"
-                @keydown="onLimitKey"
-                @blur="saveLimit"
-              />
-              <UiMoney
-                v-else-if="row.budget"
-                :value="row.budget.limit"
-                :currency="s.currency"
-                :exponent="s.exponent"
-                hide-code
-              />
-              <span v-else-if="row.id" class="muted add-limit">{{ t("report.set_limit") }}</span>
-            </span>
-            <span v-if="month" class="right">
-              <template v-if="row.budget">
-                <UiMoney
-                  :class="{ over: row.budget.remaining.startsWith('-') }"
-                  :value="row.budget.remaining"
-                  :currency="s.currency"
-                  :exponent="s.exponent"
-                  hide-code
-                />
-                <small class="muted percent">{{ row.budget.percent }}%</small>
-              </template>
-            </span>
           </div>
           <div
             v-if="row.budget"
@@ -255,24 +368,30 @@ watch(newCategory, async (id) => {
             :style="{ '--fill': `${Math.min(row.budget.percent, 100)}%` }"
             :class="{ over: row.budget.percent > 100 }"
           />
-          <div v-for="sub in row.sub" :key="sub.id" class="row sub expense-grid">
-            <span>{{ sub.name }}</span>
+          <div v-for="sub in row.sub" :key="sub.id" class="row sub">
+            <span class="name">{{ sub.name }}</span>
             <UiMoney
-              class="right"
+              class="amount"
               :value="sub.total"
               :currency="s.currency"
               :exponent="s.exponent"
               hide-code
             />
-            <template v-if="month">
-              <span />
-              <span />
-            </template>
           </div>
         </template>
         <div v-if="month" class="row add">
+          <span v-if="editing?.picked && editing.currency === s.currency" class="limit-edit picked">
+            {{ editing.name }} · {{ t("report.limit_label") }}
+            <UiAmountField
+              v-model="limit"
+              :exponent="s.exponent"
+              :currency="s.currency"
+              @keydown="onLimitKey"
+              @blur="saveLimit"
+            />
+          </span>
           <UiSelect
-            v-if="addingFor === s.currency"
+            v-else-if="addingFor === s.currency"
             v-model="newCategory"
             :options="freeCategories(s.currency)"
             :placeholder="t('report.pick_category')"
@@ -286,10 +405,10 @@ watch(newCategory, async (id) => {
       <template v-if="s.incomes.length">
         <h2>{{ t("report.income") }}</h2>
         <div class="table">
-          <div v-for="row in s.incomes" :key="row.category_id ?? 'none'" class="row income-grid">
-            <span>{{ row.name ?? t("operation.no_category") }}</span>
+          <div v-for="row in s.incomes" :key="row.category_id ?? 'none'" class="row income-row">
+            <span class="name">{{ row.name ?? t("operation.no_category") }}</span>
             <UiMoney
-              class="right income"
+              class="amount income"
               :value="row.total"
               :currency="s.currency"
               :exponent="s.exponent"
@@ -307,62 +426,31 @@ watch(newCategory, async (id) => {
 .report-period {
   margin-bottom: var(--space-5);
 }
-.currency + .currency {
-  margin-top: var(--space-6);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--rule-strong);
-}
-.totals {
-  display: flex;
-  gap: var(--space-6);
-  margin-bottom: var(--space-5);
-}
-.totals > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.told {
+  max-width: 640px;
+  margin: 0 0 var(--space-5);
   font-size: var(--text-lg);
-  font-weight: 600;
-}
-.totals .muted {
-  font-size: var(--text-sm);
-  font-weight: 400;
+  line-height: 1.6;
 }
 h2 {
   margin: var(--space-5) 0 var(--space-2);
   font-size: var(--text);
   font-weight: 600;
 }
-.head {
-  padding: 0 var(--space-2) var(--space-2);
-  border-bottom: 1px solid var(--rule-strong);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-.expense-grid,
-.income-grid {
-  display: grid;
-  gap: var(--space-3);
-  align-items: center;
-}
-.expense-grid {
-  grid-template-columns: minmax(0, 1fr) 160px 160px 180px;
-}
-.income-grid,
-.plain .expense-grid {
-  grid-template-columns: minmax(0, 1fr) 160px;
-}
-.note {
-  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
-  font-size: var(--text-sm);
-}
 .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  align-items: center;
   min-height: var(--row-h);
   padding: 0 var(--space-2);
   border-bottom: 1px solid var(--rule);
 }
+.row.expense {
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr) 140px;
+}
 .row.sub {
+  grid-template-columns: minmax(0, 1fr) 140px;
   min-height: 28px;
   padding-left: var(--space-5);
   color: var(--muted);
@@ -370,34 +458,87 @@ h2 {
 }
 /* The last row of a table ends it without a rule (the add row is not one). */
 .table > .row:last-child,
-.table > .row:has(+ .row.add) {
+.table > .row:has(+ .row.add),
+.table > .row:has(+ .bar + .row.add) {
   border-bottom: 0;
 }
 .row.add {
   display: flex;
-  align-items: center;
   border-bottom: 0;
   margin-left: calc(-1 * var(--space-3));
 }
 .row.add :deep(.trigger) {
   width: 260px;
 }
-.right {
+.amount {
   text-align: right;
 }
-.limit.editable {
-  cursor: text;
-  border-radius: var(--radius);
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
-.limit.editable:not(.limit-edit):hover {
+.limit {
+  padding: 2px var(--space-1);
+  margin-left: calc(-1 * var(--space-1));
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.limit:hover {
   box-shadow: inset 0 0 0 1px var(--rule-strong);
 }
-.add-limit {
-  font-size: var(--text-sm);
+.limit-edit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.limit-edit.picked {
+  margin-left: var(--space-3);
+  font-size: var(--text);
+}
+.limit-edit :deep(input) {
+  width: 140px;
+}
+.ahead,
+.over {
+  color: var(--danger);
+}
+.rise {
+  color: var(--fg);
+}
+.sort-out {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+  text-decoration: none;
+}
+.sort-out:hover {
+  text-decoration: underline;
+}
+.set-limit {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
   opacity: 0;
 }
-.row:hover .add-limit {
+.row:hover .set-limit,
+.set-limit:focus-visible {
   opacity: 1;
+}
+.set-limit:hover {
+  color: var(--fg);
 }
 .bar {
   height: 2px;
@@ -407,18 +548,7 @@ h2 {
 .bar.over {
   background: var(--danger);
 }
-.over {
-  color: var(--danger);
-}
-.percent {
-  display: inline-block;
-  min-width: 40px;
-  margin-left: var(--space-2);
-}
 .income {
   color: var(--income);
-}
-.muted {
-  color: var(--muted);
 }
 </style>

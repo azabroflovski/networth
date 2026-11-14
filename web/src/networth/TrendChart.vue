@@ -15,7 +15,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ select: [index: number] }>();
 
-const HEIGHT = 160;
+const HEIGHT = 280;
 const PAD = { top: 14, right: 12, bottom: 24, left: 12 };
 
 const box = ref<HTMLElement>();

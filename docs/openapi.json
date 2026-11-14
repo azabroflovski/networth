@@ -2021,9 +2021,16 @@
             "in": "query",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/Id"
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Id"
+                },
+                {
+                  "const": "none"
+                }
+              ]
             },
-            "description": "Includes subcategories"
+            "description": "A category with its subcategories, or `none`: income or spending put in no category"
           },
           {
             "name": "tag_id",

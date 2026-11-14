@@ -1493,8 +1493,8 @@ export interface paths {
                     account_id?: components["schemas"]["Id"];
                     /** @description Operations with the person: any of their accounts, in every currency */
                     person_id?: components["schemas"]["Id"];
-                    /** @description Includes subcategories */
-                    category_id?: components["schemas"]["Id"];
+                    /** @description A category with its subcategories, or `none`: income or spending put in no category */
+                    category_id?: components["schemas"]["Id"] | "none";
                     tag_id?: components["schemas"]["Id"];
                     /** @description Text in the description or a category name, case-insensitive */
                     q?: string;

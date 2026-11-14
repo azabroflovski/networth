@@ -33,12 +33,16 @@ defmodule Networth.Ledger.History do
     end
   end
 
+  # A category id, or "none": income or spending put in no category.
+  defp category(%{"category_id" => "none"}), do: {:ok, :none}
+  defp category(params), do: Params.id(params, "category_id")
+
   def list(%Scope{} = scope, params \\ %{}) do
     with {:ok, f} <-
            Params.all(
              account_id: Params.id(params, "account_id"),
              person_id: Params.id(params, "person_id"),
-             category_id: Params.id(params, "category_id"),
+             category_id: category(params),
              tag_id: Params.id(params, "tag_id"),
              q: Params.string(params, "q"),
              type:
@@ -69,10 +73,18 @@ defmodule Networth.Ledger.History do
           """
         )
         |> DB.where(
-          f.category_id,
+          if(f.category_id != :none, do: f.category_id),
           &"""
           EXISTS (SELECT 1 FROM ledger_entries e WHERE e.transaction_id = t.id
             AND e.category_id IN (SELECT id FROM categories WHERE id = #{&1} OR parent_id = #{&1}))
+          """
+        )
+        # Income or spending put in no category, to sort them out.
+        |> DB.where(
+          if(f.category_id == :none, do: ["income", "expense"]),
+          &"""
+          EXISTS (SELECT 1 FROM ledger_entries e WHERE e.transaction_id = t.id
+            AND e.account_kind = ANY(#{&1}) AND e.category_id IS NULL)
           """
         )
         |> DB.where(

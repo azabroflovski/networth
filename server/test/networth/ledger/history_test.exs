@@ -32,7 +32,7 @@ defmodule Networth.Ledger.HistoryTest do
       assert Enum.map(listed, & &1.id) |> Enum.sort() == Enum.sort([a.id, b.id])
     end
 
-    test "filters by account, category (with subcategories), tag, type and date", %{
+    test "filters by account, category (with subcategories, or none), tag, type and date", %{
       scope: scope,
       cash: cash,
       card: card
@@ -60,7 +60,7 @@ defmodule Networth.Ledger.HistoryTest do
           "occurred_on" => "2026-10-05"
         })
 
-      _c =
+      c =
         post!(scope, %{
           "type" => "income",
           "account_id" => card.id,
@@ -75,6 +75,8 @@ defmodule Networth.Ledger.HistoryTest do
 
       assert ids.(%{"category_id" => food}) == [b.id, a.id]
       assert ids.(%{"category_id" => cafe.id}) == [b.id]
+      # Income or spending in no category; opening balances are neither.
+      assert ids.(%{"category_id" => "none"}) == [c.id]
       assert ids.(%{"tag_id" => friends.id}) == [b.id]
       assert ids.(%{"type" => "expense", "account_id" => card.id}) == [b.id]
       assert ids.(%{"type" => "expense", "from" => "2026-10-02", "to" => "2026-10-09"}) == [b.id]

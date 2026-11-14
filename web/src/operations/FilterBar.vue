@@ -33,14 +33,18 @@ const menus = computed(() => {
       key: "category",
       label: t("filter.category"),
       items: [
+        // Income or spending put in no category, to sort them out.
+        ...choices("category", [{ value: "none", label: t("operation.no_category") }]),
         { heading: t("filter.expenses") },
         ...choices("category", categoryOptions("expense")),
         { heading: t("filter.income") },
         ...choices("category", categoryOptions("income")),
       ],
-      selected: [...categoryOptions("expense"), ...categoryOptions("income")].find(
-        (o) => o.value === filters.value.category,
-      )?.label,
+      selected: [
+        { value: "none", label: t("operation.no_category") },
+        ...categoryOptions("expense"),
+        ...categoryOptions("income"),
+      ].find((o) => o.value === filters.value.category)?.label,
     },
     {
       key: "tag",

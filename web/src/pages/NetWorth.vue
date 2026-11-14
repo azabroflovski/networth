@@ -3,6 +3,8 @@ import { PhArrowRight } from "@phosphor-icons/vue";
 import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import type { Account, IncomeExpenseReport, NetWorthReport } from "@/api/types";
+import CurrencyMenu from "@/CurrencyMenu.vue";
+import { useCurrencyChoice } from "@/currencyChoice";
 import { balancesOn, exponentOf, incomeExpense, netWorthHistory, store } from "@/data";
 import { formatDay, localDate, monthRange, shiftMonth } from "@/dates";
 import { locale, t } from "@/i18n";
@@ -18,11 +20,11 @@ import UiEmpty from "@/ui/UiEmpty.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 
-// From "how much" to "why", per currency (never added up): the total, its
-// change since the month began, what it is made of in one line (mine, my
-// debts, owed to me: by meaning, a credit card is a debt), the line by month
-// with its average, and why it changed this month (income, spending, the
-// rest). A month picked on the line shows the page at that month's end.
+// From "how much" to "why", in one currency at a time (never added up): the
+// total and its change since the month began, the line by month with its
+// average, and the month told (earned, spent, how the total moved, the share
+// of income kept, the months of spending the accounts hold). A month picked
+// on the line shows the page at that month's end.
 const history = ref<NetWorthReport[]>([]);
 // The month picked on the line, an index into `history`; null: today.
 const picked = ref<number | null>(null);
@@ -102,6 +104,9 @@ function partsOf(currency: string) {
   };
 }
 
+// One currency at a time: they are never added up.
+const chosen = useCurrencyChoice(currencies);
+
 const figures = computed(() =>
   currencies.value.map((currency) => {
     const exponent = exponentOf(currency);
@@ -150,7 +155,6 @@ function pick(line: { on: string }[], index: number) {
 }
 
 const nonzero = (amount: string) => /[1-9]/.test(amount);
-const plain = (amount: string) => amount.replace(/^-/, "");
 const monthStart = computed(() => formatDay(month.value.from, locale.value));
 const tenths = (n: number) =>
   new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(n);
@@ -167,7 +171,12 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
 <template>
   <UiPageHeader>
     {{ t("nav.networth") }}
-    <template #subtitle>{{ t("networth.subtitle") }}</template>
+    <template #subtitle>{{
+      currencies.length > 1 ? t("networth.subtitle_in", { code: chosen }) : t("networth.subtitle")
+    }}</template>
+    <template #actions>
+      <CurrencyMenu v-model="chosen" :currencies="currencies" />
+    </template>
   </UiPageHeader>
 
   <UiEmpty v-if="noAccounts" :title="t('empty.networth')" :text="t('empty.networth_text')">
@@ -181,7 +190,11 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
     </p>
 
     <section class="figures">
-      <div v-for="f in figures" :key="f.currency" class="figure">
+      <div
+        v-for="f in figures.filter((x) => x.currency === chosen)"
+        :key="f.currency"
+        class="figure"
+      >
         <UiMoney class="net" :value="f.net" :currency="f.currency" :exponent="f.exponent" />
         <span
           v-if="f.change"
@@ -198,17 +211,52 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
           {{ t("networth.since", { date: monthStart }) }}
         </span>
 
+        <!-- Where the change came from, right under it: in and out, the
+             rest, then what share of income stayed. -->
+        <div v-if="f.why && f.change" class="story">
+          <p v-if="f.why.moved" class="told">
+            {{ t("networth.earned") }}
+            <UiMoney :value="f.why.income" :currency="f.currency" :exponent="f.exponent" />
+            {{ t("networth.and_spent") }}
+            <UiMoney :value="f.why.expense" :currency="f.currency" :exponent="f.exponent" />.
+            <template v-if="nonzero(f.why.rest)">
+              {{ t("networth.also") }}
+              <UiMoney signed :value="f.why.rest" :currency="f.currency" :exponent="f.exponent" />
+              {{ t("networth.rest_is") }}
+            </template>
+          </p>
+          <p v-else class="told">{{ t("networth.no_flow") }}</p>
+          <p class="facts">
+            <template v-if="f.why.kept !== null">
+              {{ t("networth.kept", { percent: f.why.kept }) }} ·
+            </template>
+            <template v-if="f.cushion !== null && spent">
+              <span v-tip="t('networth.cushion_hint', { months: spent.months })">{{
+                cushionText(f.cushion)
+              }}</span>
+              ·
+            </template>
+            <RouterLink :to="reportLink" class="to-report">
+              {{ t("networth.to_report") }} <PhArrowRight :size="12" />
+            </RouterLink>
+          </p>
+        </div>
+
+        <!-- The long run: the line by month, its average as its title. -->
         <template v-if="f.line.length > 1">
-          <p v-if="f.average" class="average">
-            {{ t("networth.average") }}
-            <UiMoney
-              signed
-              :value="f.average.amount"
-              :currency="f.currency"
-              :exponent="f.exponent"
-              hide-code
-            />
-            {{ t("networth.average_over", { months: f.average.months }) }}
+          <p class="average">
+            {{ t("networth.by_month")
+            }}<template v-if="f.average">
+              · {{ t("networth.average") }}
+              <UiMoney
+                signed
+                :value="f.average.amount"
+                :currency="f.currency"
+                :exponent="f.exponent"
+                hide-code
+              />
+              {{ t("networth.average_over", { months: f.average.months }) }}</template
+            >
           </p>
           <TrendChart
             class="chart"
@@ -219,47 +267,6 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
             @select="(i: number) => pick(f.line, i)"
           />
         </template>
-
-        <!-- The month told: what came in and went out and what it did to the
-             total, then what share of income stayed. -->
-        <div v-if="f.why && f.change" class="story">
-          <h2>{{ t("networth.why", { date: monthStart }) }}</h2>
-          <p v-if="f.why.moved" class="told">
-            {{ t("networth.earned") }}
-            <UiMoney :value="f.why.income" :currency="f.currency" :exponent="f.exponent" />
-            {{ t("networth.and_spent") }}
-            <UiMoney :value="f.why.expense" :currency="f.currency" :exponent="f.exponent" />
-            —
-            {{ f.change.startsWith("-") ? t("networth.went_down") : t("networth.went_up") }}
-            <UiMoney :value="plain(f.change)" :currency="f.currency" :exponent="f.exponent" />.
-            <template v-if="nonzero(f.why.rest)">
-              {{ t("networth.also") }}
-              <UiMoney signed :value="f.why.rest" :currency="f.currency" :exponent="f.exponent" />
-              {{ t("networth.rest_is") }}
-            </template>
-          </p>
-          <p v-else class="told">
-            {{ t("networth.no_flow") }}
-            <UiMoney signed :value="f.change" :currency="f.currency" :exponent="f.exponent" />
-            {{ t("networth.rest_is") }}
-          </p>
-
-          <p class="facts">
-            <template v-if="f.why.kept !== null">
-              {{ t("networth.kept", { percent: f.why.kept }) }}
-            </template>
-            <template v-if="f.why.kept !== null && f.cushion !== null"> · </template>
-            <span
-              v-if="f.cushion !== null && spent"
-              v-tip="t('networth.cushion_hint', { months: spent.months })"
-            >
-              {{ cushionText(f.cushion) }}
-            </span>
-          </p>
-          <RouterLink :to="reportLink" class="to-report">
-            {{ t("networth.to_report") }} <PhArrowRight :size="12" />
-          </RouterLink>
-        </div>
       </div>
     </section>
   </template>
@@ -283,11 +290,7 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
 .past button:hover {
   text-decoration: underline;
 }
-.figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: var(--space-6);
-}
+
 .figure {
   display: flex;
   flex-direction: column;
@@ -308,7 +311,7 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
   color: var(--muted);
 }
 .average {
-  margin: var(--space-5) 0 0;
+  margin: var(--space-6) 0 0;
   font-size: var(--text-sm);
   font-weight: 500;
 }
@@ -318,14 +321,9 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
 .story {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  max-width: 480px;
-  margin-top: var(--space-6);
-}
-.story h2 {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 500;
+  gap: var(--space-1);
+  max-width: 640px;
+  margin-top: var(--space-3);
 }
 .told {
   margin: 0;
