@@ -176,7 +176,7 @@ defmodule Networth.WorkspaceDeletionTest do
   end
 
   test "deletion over HTTP", ctx do
-    token = Users.create_session(ctx.owner.user.id)
+    token = Auth.create_session(ctx.owner.user.id, "code")
 
     path = "/api/workspaces/#{ctx.family.id}"
 

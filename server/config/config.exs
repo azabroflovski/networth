@@ -17,6 +17,11 @@ config :networth,
 config :logger, :default_formatter, metadata: [:request_id]
 
 if config_env() == :test do
-  config :networth, password_iterations: 1_000, mail: :test
+  config :networth,
+    password_iterations: 1_000,
+    mail: :test,
+    providers: [google: [client_id: "test-client", client_secret: "test-secret"]],
+    http_adapter: {Assent.HTTPAdapter.Req, plug: {Req.Test, Networth.Auth.OAuth}}
+
   config :logger, level: :warning
 end

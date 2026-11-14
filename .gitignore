@@ -7,3 +7,6 @@ server/tmp/
 erl_crash.dump
 *.ez
 .elixir_ls/
+
+# Local settings and secrets
+.env

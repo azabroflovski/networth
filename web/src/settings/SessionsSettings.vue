@@ -55,6 +55,7 @@ async function endOthers() {
         </span>
         <small>
           {{ s.current ? t("sessions.now") : t("sessions.seen", { when: seen(s.last_seen_at) }) }}
+          · {{ t(`sessions.method.${s.method}` as never) }}
           <template v-if="s.ip"> · {{ s.ip }}</template>
         </small>
       </span>

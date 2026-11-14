@@ -12,18 +12,21 @@ defmodule Networth.Web.AuthTest do
              request(:get, "/api/me", nil, token)
 
     assert {200, %{"token" => token2}} =
-             request(:post, "/api/login", %{email: "auth@example.com", password: "password123"})
+             request(:post, "/api/auth/password", %{
+               email: "auth@example.com",
+               password: "password123"
+             })
 
     assert {401, %{"error" => "invalid_credentials"}} =
-             request(:post, "/api/login", %{email: "auth@example.com", password: "nope"})
+             request(:post, "/api/auth/password", %{email: "auth@example.com", password: "nope"})
 
     for _ <- 1..4,
-        do: request(:post, "/api/login", %{email: "auth@example.com", password: "nope"})
+        do: request(:post, "/api/auth/password", %{email: "auth@example.com", password: "nope"})
 
     conn =
       conn(
         :post,
-        "/api/login",
+        "/api/auth/password",
         Jason.encode!(%{email: "auth@example.com", password: "password123"})
       )
       |> put_req_header("content-type", "application/json")
@@ -34,16 +37,16 @@ defmodule Networth.Web.AuthTest do
     assert [retry_after] = get_resp_header(conn, "retry-after")
     assert String.to_integer(retry_after) > 0
 
-    assert {204, nil} = request(:post, "/api/logout", nil, token)
+    assert {204, nil} = request(:post, "/api/auth/logout", nil, token)
     assert {401, _} = request(:get, "/api/me", nil, token)
     assert {200, _} = request(:get, "/api/me", nil, token2)
   end
 
   test "the browser session lives in an HttpOnly cookie; changes need the same origin" do
-    {204, nil} = request(:post, "/api/login/code", %{email: "cookie@example.com"})
+    {204, nil} = request(:post, "/api/auth/email/code", %{email: "cookie@example.com"})
     assert_received {:mail, :login_code, "cookie@example.com", code}
     signup = %{email: "cookie@example.com", code: code, name: "U", session: "cookie"}
-    conn = build(:post, "/api/login/code/verify", signup) |> call()
+    conn = build(:post, "/api/auth/email/verify", signup) |> call()
 
     assert conn.status == 201
     refute Map.has_key?(Jason.decode!(conn.resp_body), "token")
@@ -75,7 +78,7 @@ defmodule Networth.Web.AuthTest do
     assert {201, _} = request(:post, "/api/workspaces", %{name: "Bearer"}, token)
 
     logout =
-      build(:post, "/api/logout")
+      build(:post, "/api/auth/logout")
       |> with_cookie.()
       |> Map.put(:host, "app.test")
       |> put_req_header("origin", "http://app.test")
@@ -85,11 +88,11 @@ defmodule Networth.Web.AuthTest do
     assert logout.resp_cookies["networth_session"].max_age == 0
     assert (build(:get, "/api/me") |> with_cookie.() |> call()).status == 401
 
-    {204, nil} = request(:post, "/api/login/code", %{email: "cookie@example.com"})
+    {204, nil} = request(:post, "/api/auth/email/code", %{email: "cookie@example.com"})
     assert_received {:mail, :login_code, "cookie@example.com", again}
 
     login =
-      build(:post, "/api/login/code/verify", %{
+      build(:post, "/api/auth/email/verify", %{
         email: "cookie@example.com",
         code: again,
         session: "cookie"
@@ -105,7 +108,10 @@ defmodule Networth.Web.AuthTest do
     {token, _ws} = register("profile@example.com")
 
     {200, %{"token" => other}} =
-      request(:post, "/api/login", %{email: "profile@example.com", password: "password123"})
+      request(:post, "/api/auth/password", %{
+        email: "profile@example.com",
+        password: "password123"
+      })
 
     assert {200, %{"user" => %{"name" => "Анна"}}} =
              request(:patch, "/api/me", %{name: "  Анна "}, token)
@@ -143,7 +149,7 @@ defmodule Networth.Web.AuthTest do
     assert {401, _} = request(:get, "/api/me", nil, other)
 
     assert {200, _} =
-             request(:post, "/api/login", %{
+             request(:post, "/api/auth/password", %{
                email: "profile@example.com",
                password: "new-password"
              })
@@ -154,13 +160,13 @@ defmodule Networth.Web.AuthTest do
     login = %{email: "devices@example.com", password: "password123"}
 
     phone =
-      Plug.Test.conn(:post, "/api/login", Jason.encode!(login))
+      Plug.Test.conn(:post, "/api/auth/password", Jason.encode!(login))
       |> Plug.Conn.put_req_header("content-type", "application/json")
       |> Plug.Conn.put_req_header("user-agent", "Mozilla/5.0 (iPhone) Safari")
       |> call()
       |> then(&Jason.decode!(&1.resp_body)["token"])
 
-    {200, %{"token" => laptop}} = request(:post, "/api/login", login)
+    {200, %{"token" => laptop}} = request(:post, "/api/auth/password", login)
 
     {200, %{"sessions" => [current | others]}} = request(:get, "/api/me/sessions", nil, laptop)
     assert current["current"]
@@ -188,7 +194,7 @@ defmodule Networth.Web.AuthTest do
     assert {200, _} = request(:get, "/health")
 
     assert {401, _} =
-             request(:post, "/api/login", %{email: "paths@example.com", password: "nope"})
+             request(:post, "/api/auth/password", %{email: "paths@example.com", password: "nope"})
 
     assert {404, %{"error" => "not_found"}} =
              request(:get, "/api/workspaces/#{ws}/nope", nil, token)
@@ -205,5 +211,56 @@ defmodule Networth.Web.AuthTest do
     conn = Router.call(conn(:get, "/health"), Router.init([]))
     assert [id] = get_resp_header(conn, "x-request-id")
     assert byte_size(id) > 0
+  end
+
+  describe "through a provider" do
+    setup do
+      Networth.FakeProvider.start()
+      :ok
+    end
+
+    test "leaving keeps the state in the browser; coming back starts the session" do
+      leave = build(:get, "/api/auth/google?return_to=/report") |> call()
+      assert leave.status == 302
+      [location] = get_resp_header(leave, "location")
+      assert location =~ "https://accounts.google.com/"
+      query = location |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+      state = leave.resp_cookies["networth_oauth"].value
+      assert state == query["state"]
+      assert get_resp_header(leave, "set-cookie") |> Enum.any?(&(&1 =~ ~r/SameSite=Lax/i))
+
+      claims = %{"sub" => "g-1", "email" => "web@test.com", "email_verified" => true}
+      Networth.FakeProvider.serve(claims, query["nonce"])
+
+      back =
+        build(:get, "/api/auth/google/callback?state=#{state}&code=c")
+        |> put_req_cookie("networth_oauth", state)
+        |> call()
+
+      assert back.status == 302
+      assert get_resp_header(back, "location") == ["http://localhost:5173/report"]
+      token = back.resp_cookies["networth_session"].value
+      me = build(:get, "/api/me") |> put_req_cookie("networth_session", token) |> call()
+      assert %{"user" => %{"email" => "web@test.com"}} = Jason.decode!(me.resp_body)
+    end
+
+    test "a return without this browser's state goes to the sign-in page with the reason" do
+      leave = build(:get, "/api/auth/google") |> call()
+      state = leave.resp_cookies["networth_oauth"].value
+      back = build(:get, "/api/auth/google/callback?state=#{state}&code=c") |> call()
+
+      assert get_resp_header(back, "location") ==
+               ["http://localhost:5173/login?auth_error=invalid_state"]
+
+      refute back.resp_cookies["networth_session"]
+    end
+
+    test "the providers are listed; one without keys is not there" do
+      assert {200, %{"providers" => [%{"key" => "google", "enabled" => true} | rest]}} =
+               request(:get, "/api/auth/providers")
+
+      assert Enum.all?(rest, &(&1["enabled"] == false))
+      assert {404, _} = request(:get, "/api/auth/apple")
+    end
   end
 end

@@ -7,7 +7,7 @@ defmodule Networth.SeedsTest do
   test "seeds demo data through the core, and running again changes nothing" do
     assert capture_io(fn -> Code.eval_file("priv/seeds.exs") end) =~ "Seeded"
 
-    {:ok, %{user: demo}} = Users.login("demo@networth.local", "demo-password", {127, 0, 0, 1})
+    {:ok, %{user: demo}} = Auth.login("demo@networth.local", "demo-password", {127, 0, 0, 1})
     assert [%{name: "Personal"} = personal, %{name: "Семья"}] = Workspaces.list_for_user(demo.id)
     {:ok, scope} = Workspaces.authorize(demo.id, personal.id)
 

@@ -9,7 +9,18 @@
 # family workspace shared by both. Everything goes through the core, like a
 # real client. Running it again changes nothing.
 
-alias Networth.{Accounts, Budgets, Categories, Ledger, People, Recurring, Tags, Users, Workspaces}
+alias Networth.{
+  Accounts,
+  Auth,
+  Budgets,
+  Categories,
+  Ledger,
+  People,
+  Recurring,
+  Tags,
+  Users,
+  Workspaces
+}
 
 password = "demo-password"
 ok! = fn {:ok, value} -> value end
@@ -17,7 +28,7 @@ iso = &Date.to_iso8601/1
 
 user! = fn email, name ->
   user = ok!.(Users.create(%{"email" => email, "name" => name}))
-  :ok = Users.set_password(user, nil, %{"password" => password})
+  :ok = Auth.set_password(user, nil, %{"password" => password})
   user
 end
 
@@ -385,7 +396,7 @@ seed = fn ->
   IO.puts("Seeded: demo@networth.local and partner@networth.local, password #{password}")
 end
 
-case Users.authenticate("demo@networth.local", password) do
+case Auth.authenticate("demo@networth.local", password) do
   {:ok, _} -> IO.puts("Demo data already present, nothing to do")
   {:error, :invalid_credentials} -> seed.()
 end

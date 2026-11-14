@@ -11,10 +11,22 @@ defmodule Networth.Web.OpenAPITest do
     {"lib/networth/web/workspace_router.ex", "/api/workspaces/{wid}"}
   ]
 
+  # `get "/path"`, and `match "/path", via: [:get, :post]` for several methods.
   defp routes do
     for {file, prefix} <- @routers,
-        [_, method, path] <-
-          Regex.scan(~r/^  (get|post|put|patch|delete) "([^"]+)"/m, File.read!(file)),
+        source = File.read!(file),
+        {methods, path} <-
+          Enum.map(
+            Regex.scan(~r/^  (get|post|put|patch|delete) "([^"]+)"/m, source),
+            fn [_, method, path] -> {[method], path} end
+          ) ++
+            Enum.map(
+              Regex.scan(~r/^  match "([^"]+)", via: \[([^\]]+)\]/m, source),
+              fn [_, path, via] ->
+                {Regex.scan(~r/:(\w+)/, via, capture: :all_but_first) |> List.flatten(), path}
+              end
+            ),
+        method <- methods,
         into: MapSet.new() do
       path = Regex.replace(~r/:(\w+)/, path, "{\\1}")
       {method, String.trim_trailing(prefix <> path, "/")}

@@ -4,6 +4,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Local settings and secrets (provider keys): .env, never committed; see .env.example.
+if [ -f .env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
+fi
+
 port=${POSTGRES_PORT:-5432}
 if ! (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
   docker compose up -d --wait

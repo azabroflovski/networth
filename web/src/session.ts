@@ -1,6 +1,6 @@
 import { computed, reactive } from "vue";
 import { api, ApiError } from "@/api/client";
-import type { Session, User, Workspace } from "@/api/types";
+import type { Identity, Provider, Session, User, Workspace } from "@/api/types";
 
 const storageKey = "workspace";
 
@@ -40,21 +40,21 @@ export function selectWorkspace(id: string) {
 // Signing in, and up, by a code sent to the email; a new email gives its
 // name too and becomes an account, without a workspace (made on the welcome
 // screen, named, in a language and time zone the person has seen).
-export const sendCode = (email: string) => api("POST", "/login/code", { email });
+export const sendCode = (email: string) => api("POST", "/auth/email/code", { email });
 
 export async function signInWithCode(email: string, code: string, name?: string) {
-  await api("POST", "/login/code/verify", { email, code, name, session: "cookie" });
+  await api("POST", "/auth/email/verify", { email, code, name, session: "cookie" });
   await loadSession();
 }
 
 // With a password set in the app.
 export async function login(email: string, password: string) {
-  await api("POST", "/login", { email, password, session: "cookie" });
+  await api("POST", "/auth/password", { email, password, session: "cookie" });
   await loadSession();
 }
 
 export async function logout() {
-  await api("POST", "/logout");
+  await api("POST", "/auth/logout");
   clear();
 }
 
@@ -69,6 +69,24 @@ export async function updateProfile(name: string) {
   session.user = user;
 }
 
+// Providers (Google, …): signing in with one, or linking it from the
+// profile, leaves the app for the provider and comes back.
+export async function providers(): Promise<Provider[]> {
+  return (await api<{ providers: Provider[] }>("GET", "/auth/providers")).providers;
+}
+
+export const providerSignInUrl = (key: string, returnTo?: string) =>
+  `/api/auth/${key}${returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : ""}`;
+
+export const providerLinkUrl = (key: string, returnTo: string) =>
+  `/api/me/identities/${key}/link?return_to=${encodeURIComponent(returnTo)}`;
+
+export async function identities(): Promise<Identity[]> {
+  return (await api<{ identities: Identity[] }>("GET", "/me/identities")).identities;
+}
+
+export const unlinkIdentity = (id: string) => api("DELETE", `/me/identities/${id}`);
+
 // Signed-in devices of the user, this one first.
 export async function listSessions(): Promise<Session[]> {
   const { sessions } = await api<{ sessions: Session[] }>("GET", "/me/sessions");
@@ -82,4 +100,10 @@ export const endOtherSessions = () => api("DELETE", "/me/sessions");
 export async function setPassword(password: string, current?: string) {
   await api("POST", "/me/password", { password, current_password: current });
   if (session.user) session.user.has_password = true;
+}
+
+// Signing in by a code stays (or a provider).
+export async function removePassword() {
+  await api("DELETE", "/me/password");
+  if (session.user) session.user.has_password = false;
 }

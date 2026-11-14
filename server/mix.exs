@@ -30,7 +30,11 @@ defmodule Networth.MixProject do
       {:bandit, "~> 1.5"},
       {:postgrex, "~> 0.19"},
       {:decimal, "~> 3.2"},
-      {:jason, "~> 1.4"}
+      {:jason, "~> 1.4"},
+      # Signing in through providers (OpenID Connect and OAuth): the protocol
+      # and each provider's quirks; who that is and sessions stay ours.
+      {:assent, "~> 0.4.0"},
+      {:req, "~> 0.7.5"}
     ]
   end
 

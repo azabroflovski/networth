@@ -19,6 +19,8 @@ mix run --no-halt             # API на http://localhost:4000
 | `DATABASE_URL` | БД для dev/prod | dev: `postgres://postgres:postgres@localhost:5432/networth_dev`, prod: обязательна |
 | `TEST_DATABASE_URL` | БД для тестов (отдельная, чтобы тесты с `TRUNCATE` не попали в рабочую) | `…/networth_test` |
 | `PORT`, `POOL_SIZE` | порт HTTP, размер пула | `4000`, `10` |
+| `PUBLIC_URL` | адрес приложения, куда провайдеры возвращают человека (`…/api/auth/<provider>/callback`) | dev: `http://localhost:5173`, prod: обязательна |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | ключи OAuth-клиента Google; без них вход через Google выключен | — |
 
 | Команда | Что делает |
 |---|---|
@@ -48,7 +50,8 @@ lib/networth/
   db.ex, db/            пул, запросы, транзакции, мигратор, uuid как строки
   params.ex, money.ex   проверка ввода, суммы
   scope.ex              %Scope{user_id, workspace_id, role}
-  users.ex              вход и регистрация кодом из письма, пароль, сессии устройств (rate_limit.ex — попытки входа и отправки кодов; mail.ex — письма, пока в лог)
+  users.ex              люди: почта, имя, подтверждена ли почта, профиль
+  auth.ex               вход и регистрация; части в auth/: email_codes.ex (код из письма), passwords.ex (необязательный пароль), identities.ex (провайдеры и правила связывания), providers.ex (какие провайдеры есть, assent), oauth.ex (уход к провайдеру и возврат), sessions.ex (устройства); rate_limit.ex — попытки входа и отправки кодов; mail.ex — письма, пока в лог
   workspaces.ex, workspaces/   workspace, участники, приглашения, удаление
   accounts.ex           счета, системные счета, балансы
   people.ex             люди и их счета-долги
@@ -78,7 +81,7 @@ lib/networth/
 
 ## Формат API
 
-Все маршруты — в [`openapi.json`](../docs/openapi.json). Кроме входа (`/api/login`, `/api/login/code`, `/api/login/code/verify`) и валют нужен `Authorization: Bearer <token>` или cookie браузера (`"session": "cookie"` при входе). Успех — объект под именем ресурса (`{"account": …}`, `{"accounts": […]}`, `{"transactions": […], "next_cursor": …}`, `{"report": …}`); ошибка — `{"error": "<код>"}`, у валидации ещё `"errors"` по полям:
+Все маршруты — в [`openapi.json`](../docs/openapi.json). Кроме входа (`/api/auth/email/code`, `/api/auth/email/verify`, `/api/auth/password`) и валют нужен `Authorization: Bearer <token>` или cookie браузера (`"session": "cookie"` при входе). Успех — объект под именем ресурса (`{"account": …}`, `{"accounts": […]}`, `{"transactions": […], "next_cursor": …}`, `{"report": …}`); ошибка — `{"error": "<код>"}`, у валидации ещё `"errors"` по полям:
 
 ```json
 {"error": "invalid", "errors": {

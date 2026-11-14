@@ -6,12 +6,12 @@ defmodule Networth.DataCase do
 
   use ExUnit.CaseTemplate
 
-  alias Networth.{Accounts, DB, Ledger, Users, Workspaces}
+  alias Networth.{Accounts, Auth, DB, Ledger, Users, Workspaces}
 
   using do
     quote do
       import Networth.DataCase
-      alias Networth.{Accounts, Categories, DB, Ledger, Scope, Tags, Users, Workspaces}
+      alias Networth.{Accounts, Auth, Categories, DB, Ledger, Scope, Tags, Users, Workspaces}
     end
   end
 
@@ -40,7 +40,7 @@ defmodule Networth.DataCase do
   """
   def register!(email \\ "user#{System.unique_integer([:positive])}@example.com") do
     {:ok, user} = Users.create(%{"email" => email, "name" => "Test User"})
-    :ok = Users.set_password(user, nil, %{"password" => "correct horse"})
+    :ok = Auth.set_password(user, nil, %{"password" => "correct horse"})
 
     {:ok, workspace} = Workspaces.create(user.id, %{"name" => "Personal", "language" => "en"})
 

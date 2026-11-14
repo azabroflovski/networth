@@ -13,7 +13,7 @@ defmodule Networth.Web.Router do
 
   import Networth.Web.{Auth, Response}
 
-  alias Networth.{Currencies, DB, Users, Workspaces}
+  alias Networth.{Auth, Currencies, DB, Users, Workspaces}
   alias Networth.Web.Serializer
 
   plug Plug.RequestId
@@ -37,13 +37,13 @@ defmodule Networth.Web.Router do
     send_list(conn, Currencies.list(), :currencies, &Serializer.currency/1)
   end
 
-  # Signing in, and up, by a code sent to the email.
-  post "/api/login/code" do
-    send_empty(conn, Users.send_code(conn.body_params, conn.remote_ip))
+  # Signing in, and up: by a code sent to the email, or a password if set.
+  post "/api/auth/email/code" do
+    send_empty(conn, Auth.send_code(conn.body_params, conn.remote_ip))
   end
 
-  post "/api/login/code/verify" do
-    case Users.sign_in_with_code(conn.body_params, device(conn)) do
+  post "/api/auth/email/verify" do
+    case Auth.sign_in_with_code(conn.body_params, device(conn)) do
       {:ok, %{user: user, token: token, created: created}} ->
         {conn, body} = deliver_token(conn, %{user: Serializer.user(user)}, token)
         send_json(conn, if(created, do: 201, else: 200), body)
@@ -53,10 +53,10 @@ defmodule Networth.Web.Router do
     end
   end
 
-  post "/api/login" do
+  post "/api/auth/password" do
     %{user_agent: user_agent} = device(conn)
 
-    case Users.login(
+    case Auth.login(
            conn.body_params["email"],
            conn.body_params["password"],
            conn.remote_ip,
@@ -73,8 +73,40 @@ defmodule Networth.Web.Router do
 
   # The signed-in user
 
-  post "/api/logout" do
-    :ok = Users.delete_session(conn.assigns.session_id)
+  # Through a provider (Google, …): leaving for it, coming back.
+  get "/api/auth/providers" do
+    send_list(conn, Auth.providers(), :providers, &Serializer.provider/1)
+  end
+
+  get "/api/auth/:provider" do
+    leave_for(conn, provider, return_to: conn.query_params["return_to"])
+  end
+
+  match "/api/auth/:provider/callback", via: [:get, :post] do
+    {conn, browser_state} = take_oauth_state(conn)
+    params = Map.merge(conn.query_params, conn.body_params)
+
+    opts = [
+      browser_state: browser_state,
+      redirect_uri: callback_url(provider),
+      device: device(conn)
+    ]
+
+    case Auth.finish_provider(provider, params, opts) do
+      {:ok, %{token: nil, return_to: return_to}} ->
+        redirect(conn, return_to || "/")
+
+      {:ok, %{token: token, return_to: return_to}} ->
+        conn |> put_session_cookie(token) |> redirect(return_to || "/")
+
+      # Linking from the profile goes back there; signing in, to its page.
+      {:error, reason, return_to} ->
+        redirect(conn, with_param(return_to || "/login", "auth_error", Atom.to_string(reason)))
+    end
+  end
+
+  post "/api/auth/logout" do
+    :ok = Auth.delete_session(conn.assigns.session_id)
     conn |> end_session() |> send_resp(204, "")
   end
 
@@ -94,26 +126,47 @@ defmodule Networth.Web.Router do
 
   post "/api/me/password" do
     result =
-      Users.set_password(conn.assigns.current_user, conn.assigns.session_id, conn.body_params)
+      Auth.set_password(conn.assigns.current_user, conn.assigns.session_id, conn.body_params)
 
     send_empty(conn, result)
   end
 
+  delete "/api/me/password" do
+    send_empty(conn, Auth.remove_password(conn.assigns.current_user, conn.assigns.session_id))
+  end
+
+  get "/api/me/identities" do
+    identities = Auth.list_identities(conn.assigns.current_user)
+    send_list(conn, identities, :identities, &Serializer.identity/1)
+  end
+
+  # Linking a provider: like signing in, as the person signed in.
+  get "/api/me/identities/:provider/link" do
+    leave_for(conn, provider,
+      return_to: conn.query_params["return_to"],
+      user: conn.assigns.current_user
+    )
+  end
+
+  delete "/api/me/identities/:id" do
+    send_empty(conn, Auth.unlink_identity(conn.assigns.current_user, id))
+  end
+
   get "/api/me/sessions" do
     %{current_user: user, session_id: current} = conn.assigns
-    send_list(conn, Users.list_sessions(user, current), :sessions, &Serializer.session/1)
+    send_list(conn, Auth.list_sessions(user, current), :sessions, &Serializer.session/1)
   end
 
   # Signs out every other device.
   delete "/api/me/sessions" do
     %{current_user: user, session_id: current} = conn.assigns
-    Users.end_other_sessions(user, current)
+    Auth.end_other_sessions(user, current)
     send_resp(conn, 204, "")
   end
 
   delete "/api/me/sessions/:id" do
     %{current_user: user, session_id: current} = conn.assigns
-    send_empty(conn, Users.end_session(user, id, current))
+    send_empty(conn, Auth.end_session(user, id, current))
   end
 
   get "/api/workspaces" do
@@ -156,5 +209,27 @@ defmodule Networth.Web.Router do
       end
 
     send_json(conn, status, %{error: error})
+  end
+
+  # Off to the provider, with the state kept by this browser.
+  defp leave_for(conn, provider, opts) do
+    case Auth.start_provider(provider, Keyword.put(opts, :redirect_uri, callback_url(provider))) do
+      {:ok, %{url: url, state: state}} -> conn |> put_oauth_state(state) |> redirect(url)
+      error -> send_error(conn, error)
+    end
+  end
+
+  # Where the provider sends the person back: the app's own address.
+  defp callback_url(provider),
+    do: Application.fetch_env!(:networth, :public_url) <> "/api/auth/#{provider}/callback"
+
+  defp redirect(conn, "/" <> _ = path),
+    do: redirect(conn, Application.fetch_env!(:networth, :public_url) <> path)
+
+  defp redirect(conn, url), do: conn |> put_resp_header("location", url) |> send_resp(302, "")
+
+  defp with_param(path, key, value) do
+    separator = if String.contains?(path, "?"), do: "&", else: "?"
+    path <> separator <> URI.encode_query([{key, value}])
   end
 end

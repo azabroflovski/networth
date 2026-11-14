@@ -25,5 +25,7 @@ export type Recurring = Schemas["Recurring"];
 export type RecurringInput = Schemas["RecurringInput"];
 export type DuePayment = { recurring: Recurring; due_on: string };
 export type Session = Schemas["Session"];
+export type Provider = Schemas["Provider"];
+export type Identity = Schemas["Identity"];
 export type NewWorkspace =
   paths["/api/workspaces"]["post"]["requestBody"]["content"]["application/json"];

@@ -13,4 +13,10 @@ defmodule Networth.Users.User do
         }
 
   defstruct [:id, :email, :name, :inserted_at, :has_password]
+
+  @doc "The columns of a user, of the table aliased `table`."
+  def columns(table \\ "users"),
+    do:
+      "#{table}.id, #{table}.email, #{table}.name, #{table}.inserted_at, " <>
+        "#{table}.password_hash IS NOT NULL AS has_password"
 end

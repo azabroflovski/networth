@@ -1,19 +1,22 @@
 <script setup lang="ts">
-import { PhAppleLogo, PhEye, PhEyeSlash, PhGoogleLogo, PhWindowsLogo } from "@phosphor-icons/vue";
+import { PhEye, PhEyeSlash } from "@phosphor-icons/vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ApiError } from "@/api/client";
 import { errorText, locale, t } from "@/i18n";
 import { showInfo } from "@/notice";
-import { login, sendCode, signInWithCode } from "@/session";
+import type { Provider } from "@/api/types";
+import { providerLook } from "@/providers";
+import { login, providerSignInUrl, providers, sendCode, signInWithCode } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 
 // Signing in, and up, on one page: the email, then the code sent to it; a
 // new email gives its name and becomes an account. A password, if one was
-// set in the app, signs in instead of the code. Other ways in (Google,
-// Apple, Microsoft) sit below; they are not there yet and say so. What
-// went wrong is said by its field, or once above the button.
+// set in the app, signs in instead of the code. Providers (Google, …) sit
+// below: one that is on leaves for it, one not yet set up says so. What
+// went wrong is said by its field, or once above the button (a provider's
+// failure comes back as ?auth_error).
 const route = useRoute();
 const router = useRouter();
 
@@ -32,7 +35,18 @@ const busy = ref(false);
 const form = ref<HTMLFormElement>();
 
 const focusFirst = () => nextTick(() => form.value?.querySelector("input")?.focus());
-onMounted(focusFirst);
+const ways = ref<Provider[]>([]);
+onMounted(async () => {
+  focusFirst();
+  const failed = route.query.auth_error;
+  if (typeof failed === "string") error.value = providerError(failed);
+  ways.value = await providers().catch(() => []);
+});
+
+const providerError = (reason: string) =>
+  ["cancelled", "email_unconfirmed", "invalid_state"].includes(reason)
+    ? t(`auth.provider_error.${reason}` as never)
+    : t("auth.provider_error.failed");
 watch([step, withPassword], () => {
   error.value = null;
   fieldErrors.value = {};
@@ -139,12 +153,15 @@ const heading = computed(() =>
       : t("auth.login_title"),
 );
 
-const providers = [
-  { key: "google", name: "Google", icon: PhGoogleLogo },
-  { key: "apple", name: "Apple", icon: PhAppleLogo },
-  { key: "microsoft", name: "Microsoft", icon: PhWindowsLogo },
-];
-const soon = (provider: string) => showInfo(t("auth.soon", { provider }));
+// Leaves the app for the provider; it comes back signed in.
+function signInWith(provider: Provider) {
+  if (!provider.enabled) {
+    showInfo(t("auth.soon", { provider: providerLook(provider.key).name }));
+    return;
+  }
+  const next = typeof route.query.next === "string" ? route.query.next : undefined;
+  window.location.href = providerSignInUrl(provider.key, next);
+}
 </script>
 
 <template>
@@ -243,14 +260,14 @@ const soon = (provider: string) => showInfo(t("auth.soon", { provider }));
         </p>
       </form>
 
-      <template v-if="step === 'email'">
+      <template v-if="step === 'email' && ways.length">
         <div class="or">
           <span>{{ t("auth.or") }}</span>
         </div>
         <div class="providers">
-          <UiButton v-for="p in providers" :key="p.key" class="provider" @click="soon(p.name)">
-            <component :is="p.icon" :size="18" />
-            {{ t("auth.continue_with", { provider: p.name }) }}
+          <UiButton v-for="p in ways" :key="p.key" class="provider" @click="signInWith(p)">
+            <component :is="providerLook(p.key).icon" :size="18" />
+            {{ t("auth.continue_with", { provider: providerLook(p.key).name }) }}
           </UiButton>
         </div>
       </template>

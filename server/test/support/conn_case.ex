@@ -18,7 +18,7 @@ defmodule Networth.ConnCase do
       import Plug.Test
       import Networth.{ConnCase, DataCase}
 
-      alias Networth.{Accounts, Categories, DB, Ledger, Scope, Tags, Users, Workspaces}
+      alias Networth.{Accounts, Auth, Categories, DB, Ledger, Scope, Tags, Users, Workspaces}
       alias Networth.Web.Router
     end
   end
@@ -53,11 +53,11 @@ defmodule Networth.ConnCase do
   a workspace; returns `{token, workspace_id}`.
   """
   def register(email) do
-    {204, nil} = request(:post, "/api/login/code", %{email: email})
+    {204, nil} = request(:post, "/api/auth/email/code", %{email: email})
     assert_received {:mail, :login_code, ^email, code}
 
     {201, %{"token" => token}} =
-      request(:post, "/api/login/code/verify", %{email: email, code: code, name: "U"})
+      request(:post, "/api/auth/email/verify", %{email: email, code: code, name: "U"})
 
     {204, nil} = request(:post, "/api/me/password", %{password: "password123"}, token)
 

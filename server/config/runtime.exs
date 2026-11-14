@@ -20,4 +20,21 @@ config :networth,
   pool_size: String.to_integer(System.get_env("POOL_SIZE", "10")),
   port: String.to_integer(System.get_env("PORT", "4000")),
   server: config_env() != :test,
-  secure_cookies: config_env() == :prod
+  secure_cookies: config_env() == :prod,
+  # The app's own address, where providers send people back.
+  public_url:
+    if(config_env() == :prod,
+      do: System.fetch_env!("PUBLIC_URL"),
+      else: System.get_env("PUBLIC_URL", "http://localhost:5173")
+    )
+
+# A provider is on once its keys are set.
+if config_env() != :test do
+  config :networth,
+    providers: [
+      google: [
+        client_id: System.get_env("GOOGLE_CLIENT_ID"),
+        client_secret: System.get_env("GOOGLE_CLIENT_SECRET")
+      ]
+    ]
+end

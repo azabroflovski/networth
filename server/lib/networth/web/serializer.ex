@@ -34,7 +34,12 @@ defmodule Networth.Web.Serializer do
     |> Map.put(:balance, Money.format(a.balance, a.currency))
   end
 
-  def session(s), do: Map.take(s, [:id, :user_agent, :ip, :last_seen_at, :inserted_at, :current])
+  def session(s),
+    do: Map.take(s, [:id, :method, :user_agent, :ip, :last_seen_at, :inserted_at, :current])
+
+  def provider(p), do: Map.take(p, [:key, :enabled])
+
+  def identity(i), do: Map.take(i, [:id, :provider, :email, :inserted_at, :last_used_at])
 
   def person(p), do: Map.take(p, [:id, :name, :description, :inserted_at])
 

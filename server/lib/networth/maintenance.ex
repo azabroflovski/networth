@@ -18,7 +18,7 @@ defmodule Networth.Maintenance do
 
   @impl true
   def handle_info(:run, state) do
-    Networth.Users.delete_expired_sessions()
+    Networth.Auth.delete_expired_sessions()
     Networth.Workspaces.purge_due_deletions()
     Networth.Recurring.post_auto()
     schedule()
