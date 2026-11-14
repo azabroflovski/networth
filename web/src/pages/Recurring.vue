@@ -14,6 +14,7 @@ import { costs, parseSchedule } from "@/recurring/schedule";
 import { scheduleOptions, targetChanges, targetOptions, targetValue } from "@/recurring/targets";
 import UiAddButton from "@/ui/UiAddButton.vue";
 import UiButton from "@/ui/UiButton.vue";
+import UiEmpty from "@/ui/UiEmpty.vue";
 import UiSegmented from "@/ui/UiSegmented.vue";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
@@ -122,15 +123,18 @@ function plainAmount(item: Recurring) {
       </span>
     </template>
     <template #actions>
-      <UiAddButton @click="creating = true" />
+      <UiAddButton v-if="items.length" :label="t('empty.add_recurring')" @click="creating = true" />
     </template>
   </UiPageHeader>
 
   <!-- Nothing yet: what this page is for, instead of an empty grid. -->
-  <section v-if="items.length === 0" class="empty">
-    <h2>{{ t("recurring.empty_title") }}</h2>
-    <p>{{ t("recurring.empty_text", { due: t("due.title") }) }}</p>
-  </section>
+  <UiEmpty
+    v-if="items.length === 0"
+    :title="t('recurring.empty_title')"
+    :text="t('recurring.empty_text', { due: t('due.title') })"
+  >
+    <UiAddButton :label="t('empty.add_recurring')" @click="creating = true" />
+  </UiEmpty>
 
   <div v-else class="table">
     <div class="head">
@@ -314,22 +318,5 @@ function plainAmount(item: Recurring) {
 }
 .skipped :deep(.link) {
   color: var(--fg);
-}
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  max-width: 520px;
-  padding-top: var(--space-4);
-}
-.empty h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-.empty p {
-  margin: 0;
-  color: var(--muted);
 }
 </style>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PhPlus } from "@phosphor-icons/vue";
 import { computed, nextTick, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 import type { BudgetReport, IncomeExpenseReport, NetWorthReport } from "@/api/types";
 import PeriodSwitch from "@/PeriodSwitch.vue";
 import { budgetReport, exponentOf, incomeExpense, netWorthOn, setBudget, store } from "@/data";
@@ -9,12 +10,16 @@ import { locale, t } from "@/i18n";
 import { negate } from "@/money";
 import { usePeriod, wholeMonth } from "@/period";
 import { showError } from "@/notice";
+import EmptyMonth from "@/operations/EmptyMonth.vue";
 import { session } from "@/session";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
+import UiEmpty from "@/ui/UiEmpty.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 import UiSelect from "@/ui/UiSelect.vue";
+
+const router = useRouter();
 
 // Any period; limits are by the month, so they show on a whole month only.
 const { period } = usePeriod();
@@ -150,173 +155,188 @@ watch(newCategory, async (id) => {
   <UiPageHeader>
     {{ t("nav.report") }}
   </UiPageHeader>
-  <PeriodSwitch class="report-period" />
+  <!-- Nothing written yet: what the report will be, instead of zeros. -->
+  <UiEmpty
+    v-if="store.hasOperations === false"
+    :title="t('empty.report')"
+    :text="t('empty.report_text')"
+  >
+    <UiButton
+      variant="primary"
+      @click="router.push({ name: 'operations', query: { entry: 'new' } })"
+    >
+      <PhPlus /> {{ t("empty.write") }}
+    </UiButton>
+  </UiEmpty>
+  <template v-else>
+    <PeriodSwitch class="report-period" />
 
-  <section v-if="worth?.currencies.length" class="worth">
-    <h2>{{ t("report.net_worth", { date: formatDay(worth.on, locale) }) }}</h2>
-    <div class="worth-grid">
-      <div v-for="n in worth.currencies" :key="n.currency" class="worth-item">
-        <UiMoney
-          class="worth-net"
-          :value="n.net"
-          :currency="n.currency"
-          :exponent="exponentOf(n.currency)"
-        />
-        <span class="muted">
-          {{ t("report.assets") }}
+    <section v-if="worth?.currencies.length" class="worth">
+      <h2>{{ t("report.net_worth", { date: formatDay(worth.on, locale) }) }}</h2>
+      <div class="worth-grid">
+        <div v-for="n in worth.currencies" :key="n.currency" class="worth-item">
           <UiMoney
-            :value="n.assets"
+            class="worth-net"
+            :value="n.net"
             :currency="n.currency"
             :exponent="exponentOf(n.currency)"
-            hide-code
           />
-          · {{ t("report.liabilities") }}
+          <span class="muted">
+            {{ t("report.assets") }}
+            <UiMoney
+              :value="n.assets"
+              :currency="n.currency"
+              :exponent="exponentOf(n.currency)"
+              hide-code
+            />
+            · {{ t("report.liabilities") }}
+            <UiMoney
+              :value="n.liabilities"
+              :currency="n.currency"
+              :exponent="exponentOf(n.currency)"
+              hide-code
+            />
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <EmptyMonth v-if="report && sections.length === 0" :title="t('report.empty')" />
+
+    <section v-for="s in sections" :key="s.currency" class="currency">
+      <div class="totals">
+        <div>
+          <span class="muted">{{ t("report.expense") }}</span>
+          <UiMoney :value="negate(s.expense)" :currency="s.currency" :exponent="s.exponent" />
+        </div>
+        <div>
+          <span class="muted">{{ t("report.income") }}</span>
           <UiMoney
-            :value="n.liabilities"
-            :currency="n.currency"
-            :exponent="exponentOf(n.currency)"
-            hide-code
-          />
-        </span>
-      </div>
-    </div>
-  </section>
-
-  <p v-if="report && sections.length === 0" class="muted">{{ t("report.empty") }}</p>
-
-  <section v-for="s in sections" :key="s.currency" class="currency">
-    <div class="totals">
-      <div>
-        <span class="muted">{{ t("report.expense") }}</span>
-        <UiMoney :value="negate(s.expense)" :currency="s.currency" :exponent="s.exponent" />
-      </div>
-      <div>
-        <span class="muted">{{ t("report.income") }}</span>
-        <UiMoney
-          class="income"
-          :value="s.income"
-          :currency="s.currency"
-          :exponent="s.exponent"
-          signed
-        />
-      </div>
-      <div>
-        <span class="muted">{{ t("report.net") }}</span>
-        <UiMoney :value="s.net" :currency="s.currency" :exponent="s.exponent" signed />
-      </div>
-    </div>
-
-    <h2>{{ t("report.expense") }}</h2>
-    <p v-if="!month" class="muted note">{{ t("report.limits_monthly") }}</p>
-    <div class="table" :class="{ plain: !month }">
-      <div class="head expense-grid">
-        <span>{{ t("report.category") }}</span>
-        <span class="right">{{ t("report.spent") }}</span>
-        <template v-if="month">
-          <span class="right">{{ t("report.limit") }}</span>
-          <span class="right">{{ t("report.left") }}</span>
-        </template>
-      </div>
-      <template v-for="row in s.expenses" :key="row.id ?? 'none'">
-        <div class="row expense-grid">
-          <span>{{ row.name }}</span>
-          <UiMoney
-            class="right"
-            :value="row.spent"
+            class="income"
+            :value="s.income"
             :currency="s.currency"
             :exponent="s.exponent"
-            hide-code
+            signed
           />
-          <span
-            v-if="month"
-            class="right limit"
-            :class="{
-              editable: row.id,
-              'limit-edit': editing?.id === row.id && editing?.currency === s.currency,
-            }"
-            @click="editLimit(s.currency, row)"
-          >
-            <UiAmountField
-              v-if="editing?.id === row.id && editing?.currency === s.currency"
-              v-model="limit"
-              :exponent="s.exponent"
-              :currency="s.currency"
-              @keydown="onLimitKey"
-              @blur="saveLimit"
-            />
+        </div>
+        <div>
+          <span class="muted">{{ t("report.net") }}</span>
+          <UiMoney :value="s.net" :currency="s.currency" :exponent="s.exponent" signed />
+        </div>
+      </div>
+
+      <h2>{{ t("report.expense") }}</h2>
+      <p v-if="!month" class="muted note">{{ t("report.limits_monthly") }}</p>
+      <div class="table" :class="{ plain: !month }">
+        <div class="head expense-grid">
+          <span>{{ t("report.category") }}</span>
+          <span class="right">{{ t("report.spent") }}</span>
+          <template v-if="month">
+            <span class="right">{{ t("report.limit") }}</span>
+            <span class="right">{{ t("report.left") }}</span>
+          </template>
+        </div>
+        <template v-for="row in s.expenses" :key="row.id ?? 'none'">
+          <div class="row expense-grid">
+            <span>{{ row.name }}</span>
             <UiMoney
-              v-else-if="row.budget"
-              :value="row.budget.limit"
+              class="right"
+              :value="row.spent"
               :currency="s.currency"
               :exponent="s.exponent"
               hide-code
             />
-            <span v-else-if="row.id" class="muted add-limit">{{ t("report.set_limit") }}</span>
-          </span>
-          <span v-if="month" class="right">
-            <template v-if="row.budget">
+            <span
+              v-if="month"
+              class="right limit"
+              :class="{
+                editable: row.id,
+                'limit-edit': editing?.id === row.id && editing?.currency === s.currency,
+              }"
+              @click="editLimit(s.currency, row)"
+            >
+              <UiAmountField
+                v-if="editing?.id === row.id && editing?.currency === s.currency"
+                v-model="limit"
+                :exponent="s.exponent"
+                :currency="s.currency"
+                @keydown="onLimitKey"
+                @blur="saveLimit"
+              />
               <UiMoney
-                :class="{ over: row.budget.remaining.startsWith('-') }"
-                :value="row.budget.remaining"
+                v-else-if="row.budget"
+                :value="row.budget.limit"
                 :currency="s.currency"
                 :exponent="s.exponent"
                 hide-code
               />
-              <small class="muted percent">{{ row.budget.percent }}%</small>
-            </template>
-          </span>
-        </div>
-        <div
-          v-if="row.budget"
-          class="bar"
-          :style="{ '--fill': `${Math.min(row.budget.percent, 100)}%` }"
-          :class="{ over: row.budget.percent > 100 }"
-        />
-        <div v-for="sub in row.sub" :key="sub.id" class="row sub expense-grid">
-          <span>{{ sub.name }}</span>
-          <UiMoney
-            class="right"
-            :value="sub.total"
-            :currency="s.currency"
-            :exponent="s.exponent"
-            hide-code
+              <span v-else-if="row.id" class="muted add-limit">{{ t("report.set_limit") }}</span>
+            </span>
+            <span v-if="month" class="right">
+              <template v-if="row.budget">
+                <UiMoney
+                  :class="{ over: row.budget.remaining.startsWith('-') }"
+                  :value="row.budget.remaining"
+                  :currency="s.currency"
+                  :exponent="s.exponent"
+                  hide-code
+                />
+                <small class="muted percent">{{ row.budget.percent }}%</small>
+              </template>
+            </span>
+          </div>
+          <div
+            v-if="row.budget"
+            class="bar"
+            :style="{ '--fill': `${Math.min(row.budget.percent, 100)}%` }"
+            :class="{ over: row.budget.percent > 100 }"
           />
-          <template v-if="month">
-            <span />
-            <span />
-          </template>
+          <div v-for="sub in row.sub" :key="sub.id" class="row sub expense-grid">
+            <span>{{ sub.name }}</span>
+            <UiMoney
+              class="right"
+              :value="sub.total"
+              :currency="s.currency"
+              :exponent="s.exponent"
+              hide-code
+            />
+            <template v-if="month">
+              <span />
+              <span />
+            </template>
+          </div>
+        </template>
+        <div v-if="month" class="row add">
+          <UiSelect
+            v-if="addingFor === s.currency"
+            v-model="newCategory"
+            :options="freeCategories(s.currency)"
+            :placeholder="t('report.pick_category')"
+          />
+          <UiButton v-else variant="quiet" @click="startAdding(s.currency)">
+            <PhPlus /> {{ t("report.add_limit") }}
+          </UiButton>
+        </div>
+      </div>
+
+      <template v-if="s.incomes.length">
+        <h2>{{ t("report.income") }}</h2>
+        <div class="table">
+          <div v-for="row in s.incomes" :key="row.category_id ?? 'none'" class="row income-grid">
+            <span>{{ row.name ?? t("operation.no_category") }}</span>
+            <UiMoney
+              class="right income"
+              :value="row.total"
+              :currency="s.currency"
+              :exponent="s.exponent"
+              hide-code
+              signed
+            />
+          </div>
         </div>
       </template>
-      <div v-if="month" class="row add">
-        <UiSelect
-          v-if="addingFor === s.currency"
-          v-model="newCategory"
-          :options="freeCategories(s.currency)"
-          :placeholder="t('report.pick_category')"
-        />
-        <UiButton v-else variant="quiet" @click="startAdding(s.currency)">
-          <PhPlus /> {{ t("report.add_limit") }}
-        </UiButton>
-      </div>
-    </div>
-
-    <template v-if="s.incomes.length">
-      <h2>{{ t("report.income") }}</h2>
-      <div class="table">
-        <div v-for="row in s.incomes" :key="row.category_id ?? 'none'" class="row income-grid">
-          <span>{{ row.name ?? t("operation.no_category") }}</span>
-          <UiMoney
-            class="right income"
-            :value="row.total"
-            :currency="s.currency"
-            :exponent="s.exponent"
-            hide-code
-            signed
-          />
-        </div>
-      </div>
-    </template>
-  </section>
+    </section>
+  </template>
 </template>
 
 <style scoped>

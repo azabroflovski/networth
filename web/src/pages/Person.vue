@@ -2,6 +2,7 @@
 import { PhArrowDownLeft, PhArrowUpRight, PhHandshake, PhX } from "@phosphor-icons/vue";
 import { computed, nextTick, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import NotFoundPlace from "@/NotFoundPlace.vue";
 import type { Account, Transaction } from "@/api/types";
 import { ask } from "@/confirm";
 import {
@@ -288,7 +289,7 @@ const save = (changes: { name?: string; description?: string | null }) =>
       </li>
     </ol>
   </template>
-  <p v-else-if="store.people.length" class="muted">{{ t("person.not_found") }}</p>
+  <NotFoundPlace v-else :title="t('person.not_found')" />
 </template>
 
 <style scoped>

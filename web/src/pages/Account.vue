@@ -22,6 +22,7 @@ import { negate } from "@/money";
 import { usePeriod } from "@/period";
 import { showError } from "@/notice";
 import UiAddButton from "@/ui/UiAddButton.vue";
+import NotFoundPlace from "@/NotFoundPlace.vue";
 import EmptyMonth from "@/operations/EmptyMonth.vue";
 import NothingFound from "@/operations/NothingFound.vue";
 import EntryForm from "@/operations/EntryForm.vue";
@@ -55,21 +56,22 @@ const activity = ref<AccountActivity | null>(null);
 const fail = (e: unknown) => showError(e, (code) => t("error.load", { code }));
 
 watch(
-  [range, () => route.params.id, params, sort],
+  [range, () => account.value?.id, params, sort],
   () => {
-    const account_id = String(route.params.id);
+    if (!account.value) return;
+    const account_id = account.value.id;
     loadTransactions({ ...range.value, ...params.value, account_id, sort: sort.value }).catch(fail);
   },
   { immediate: true },
 );
 
 watch(
-  [period, () => route.params.id, () => account.value?.balance],
+  [period, () => account.value?.id, () => account.value?.balance],
   async () => {
     activity.value = null;
-    if (!period.value) return;
+    if (!period.value || !account.value) return;
     const { from, to } = period.value;
-    activity.value = await accountActivity(String(route.params.id), from, to).catch((e) => {
+    activity.value = await accountActivity(account.value.id, from, to).catch((e) => {
       fail(e);
       return null;
     });
@@ -190,7 +192,7 @@ async function saveReconcile() {
         <template v-if="account.archived_at"> · {{ t("account.archived") }}</template>
       </template>
       <template #actions>
-        <UiAddButton @click="entry?.open()" />
+        <UiAddButton :label="t('action.record')" @click="entry?.open()" />
         <UiSettingsMenu :items="accountMenu" :label="t('account.settings')" />
       </template>
     </UiPageHeader>
@@ -254,7 +256,7 @@ async function saveReconcile() {
       {{ t("filter.more") }}
     </UiButton>
   </template>
-  <p v-else-if="store.accounts.length" class="muted">{{ t("account.not_found") }}</p>
+  <NotFoundPlace v-else :title="t('account.not_found')" />
   <!-- Outside the account's block: deleting it must not unmount the dialog
        before it reports back. -->
   <RemoveAccountDialog

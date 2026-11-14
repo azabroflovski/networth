@@ -4,8 +4,10 @@ import { onMounted, onUnmounted } from "vue";
 import { t } from "@/i18n";
 import UiButton from "./UiButton.vue";
 
-// The page's main "add" action; N (Т on a Russian layout) presses it from
-// anywhere outside a field.
+// The page's main "add" action, named for what it adds; N (Т on a Russian
+// layout) presses it from anywhere outside a field. One on a page: an empty
+// page has it in its empty place instead of the header.
+defineProps<{ label?: string }>();
 const emit = defineEmits<{ click: [] }>();
 
 function onKey(event: KeyboardEvent) {
@@ -21,6 +23,6 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 
 <template>
   <UiButton variant="primary" @click="emit('click')">
-    <PhPlus /> {{ t("action.add") }} <kbd>N</kbd>
+    <PhPlus /> {{ label ?? t("action.add") }} <kbd>N</kbd>
   </UiButton>
 </template>

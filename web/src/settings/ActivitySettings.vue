@@ -8,6 +8,7 @@ import { formatAmount } from "@/money";
 import { showError } from "@/notice";
 import { session } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
+import UiEmpty from "@/ui/UiEmpty.vue";
 
 type Snapshot = Record<string, unknown>;
 type Amount = { amount: string; currency: string; account_name?: string };
@@ -147,7 +148,7 @@ function details(event: ActivityEvent): string[] {
 <template>
   <p class="muted lead">{{ t("activity.subtitle") }}</p>
 
-  <p v-if="!loading && events.length === 0" class="muted">{{ t("activity.empty") }}</p>
+  <UiEmpty v-if="!loading && events.length === 0" line :title="t('activity.empty')" />
 
   <section v-for="[day, list] in days" :key="day" class="day">
     <h2>{{ dayLabel(day) }}</h2>

@@ -14,7 +14,9 @@ import OperationTable from "@/operations/OperationTable.vue";
 import DueList from "@/recurring/DueList.vue";
 import { session } from "@/session";
 import UiAddButton from "@/ui/UiAddButton.vue";
+import { newAccountDialog } from "@/NewAccountDialog.vue";
 import UiButton from "@/ui/UiButton.vue";
+import UiEmpty from "@/ui/UiEmpty.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 
 const { period, allTime, range, setAllTime } = usePeriod();
@@ -43,6 +45,8 @@ watch(
   { immediate: true },
 );
 
+const hasAccount = computed(() => store.accounts.some((a) => !a.person_id && !a.archived_at));
+
 const inPeriod = (date: string) =>
   !period.value || (period.value.from <= date && date <= period.value.to);
 
@@ -55,14 +59,18 @@ const list = computed(() =>
   <UiPageHeader>
     {{ t("nav.operations") }}
     <template #actions>
-      <UiAddButton @click="entry?.open()" />
+      <UiAddButton
+        v-if="store.hasOperations !== false"
+        :label="t('action.record')"
+        @click="entry?.open()"
+      />
     </template>
   </UiPageHeader>
   <EntryForm ref="entry" />
   <!-- What waits to be confirmed is a call to act now, not part of the list:
          no period or filter hides it. -->
   <DueList />
-  <FilterBar with-account />
+  <FilterBar v-if="store.hasOperations !== false" with-account />
   <OperationTable
     :transactions="list"
     :partial="!!store.nextCursor"
@@ -71,6 +79,18 @@ const list = computed(() =>
   >
     <template #empty>
       <NothingFound v-if="filtered || allTime" :all-time="allTime" @all-time="setAllTime" />
+      <template v-else-if="store.hasOperations === false">
+        <UiEmpty
+          v-if="hasAccount"
+          :title="t('empty.operations')"
+          :text="t('empty.operations_text')"
+        >
+          <UiAddButton :label="t('empty.write')" @click="entry?.open()" />
+        </UiEmpty>
+        <UiEmpty v-else :title="t('empty.operations')" :text="t('empty.operations_no_account')">
+          <UiAddButton :label="t('empty.add_account')" @click="newAccountDialog.open = true" />
+        </UiEmpty>
+      </template>
       <EmptyMonth v-else />
     </template>
   </OperationTable>

@@ -1,4 +1,6 @@
 export const ru = {
+  "sidebar.no_accounts": "Счетов пока нет",
+  "sidebar.no_debts": "Долгов пока нет",
   "locale.switch": "English",
 
   "nav.operations": "Операции",
@@ -8,8 +10,6 @@ export const ru = {
   "nav.settings": "Настройки",
 
   "sidebar.accounts": "Счета",
-  "sidebar.no_accounts": "Счетов пока нет",
-  "sidebar.no_debts": "Долгов пока нет",
   "sidebar.debts": "Долги",
 
   "period.previous": "Предыдущий период",
@@ -61,10 +61,12 @@ export const ru = {
   "edit.save": "Сохранить",
   "edit.new_version": "Изменение суммы, счёта или категории сохранится новой версией",
 
-  "account.not_found": "Такого счёта нет.",
+  "account.not_found": "Такого счёта нет",
   "list.balance": "остаток",
   "list.latest": "Последняя операция — {date}",
+  "filter.search_hint": "Поиск — /",
   "filter.search": "Поиск",
+  "filter.title": "Фильтры",
   "filter.category": "Категория",
   "filter.no_tags": "Тегов пока нет. Теги ставят у операций.",
   "filter.no_accounts": "Счетов пока нет",
@@ -135,6 +137,18 @@ export const ru = {
   "errors.out_of_range": "вне допустимых значений",
   "welcome.back": "Назад",
   "list.empty": "За этот период операций нет.",
+  "empty.report": "Здесь будет отчёт",
+  "empty.report_text":
+    "Доходы и расходы по категориям, лимиты на траты и сколько у вас всего — всё посчитается по операциям.",
+  "empty.add_recurring": "Добавить платёж",
+  "not_found.page": "Такой страницы нет",
+  "empty.operations": "Здесь будут все операции",
+  "empty.operations_text":
+    "Расходы, доходы, переводы и долги в одном списке. Остатки счетов посчитаются сами.",
+  "empty.operations_no_account":
+    "Операции записываются на счёт: карту, наличные или вклад. Начните с него.",
+  "empty.write": "Записать трату",
+  "empty.add_account": "Добавить счёт",
   "page.not_ready": "Этого экрана пока нет.",
 
   "amount.invalid": "Сумма: только цифры, запятая или точка и «+»",
@@ -434,16 +448,17 @@ export const ru = {
   "profile.hint": "После смены пароля вход на других устройствах завершится.",
   "profile.changed": "Пароль изменён. На других устройствах нужно войти заново.",
   "not_found.title": "Страница не найдена",
-  "not_found.text": "Такой страницы нет.",
+  "not_found.text": "Возможно, ссылка устарела или в ней ошибка.",
   "not_found.back": "К операциям",
   "errors.wrong_password": "неверный текущий пароль",
   "person.add_description": "Добавить описание",
   "person.no_debts": "Долгов нет.",
-  "person.not_found": "Такого человека нет.",
+  "person.not_found": "Такого человека нет",
   "person.all_debts": "все расчёты с человеком",
   "report.net_worth": "Нетворс на {date}",
   "report.assets": "активы",
   "report.liabilities": "обязательства",
+  "action.record": "Записать",
   "action.add": "Добавить",
   "entry.close": "Закрыть (Esc)",
   "entry.remove_line": "Убрать строку",

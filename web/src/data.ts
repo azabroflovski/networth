@@ -58,6 +58,9 @@ export const store = reactive({
   recurring: [] as Recurring[],
   due: [] as DuePayment[],
   range: null as Range | null,
+  // Whether the workspace has any operation; null until known. A new one
+  // hides what only sorts operations (filters, periods).
+  hasOperations: null as boolean | null,
   nextCursor: null as string | null,
   loading: false,
   // What was just written or changed, marked in the list for a moment.
@@ -101,7 +104,13 @@ export async function loadWorkspace() {
   store.categories = categories.categories;
   store.tags = tags.tags;
   store.people = people.people;
-  await Promise.all([loadNetWorth(), loadRecurring()]);
+  store.hasOperations = null;
+  await Promise.all([loadNetWorth(), loadRecurring(), checkOperations()]);
+}
+
+async function checkOperations() {
+  if (store.hasOperations) return;
+  store.hasOperations = !!(await latest({}));
 }
 
 async function loadNetWorth() {
@@ -155,8 +164,10 @@ export async function loadMoreTransactions() {
 }
 
 // The latest operation before a date, to point an empty month to it.
-export async function latestBefore(date: string, accountId?: string) {
-  const page = await fetchPage({ to: shiftDays(date, -1), account_id: accountId }, 1);
+// The latest operation, before a date if given.
+export async function latest({ before, accountId }: { before?: string; accountId?: string }) {
+  const to = before && shiftDays(before, -1);
+  const page = await fetchPage({ to, account_id: accountId }, 1);
   return page.transactions[0] ?? null;
 }
 
@@ -174,6 +185,7 @@ async function refresh() {
   await Promise.all([
     loadNetWorth(),
     loadRecurring(),
+    checkOperations(),
     store.range ? loadTransactions(store.range, store.transactions.length) : null,
   ]);
 }

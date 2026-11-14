@@ -1,6 +1,8 @@
 import type { Messages } from "@/i18n";
 
 export const en: Messages = {
+  "sidebar.no_accounts": "No accounts yet",
+  "sidebar.no_debts": "No debts yet",
   "locale.switch": "Русский",
 
   "nav.operations": "Transactions",
@@ -10,8 +12,6 @@ export const en: Messages = {
   "nav.settings": "Settings",
 
   "sidebar.accounts": "Accounts",
-  "sidebar.no_accounts": "No accounts yet",
-  "sidebar.no_debts": "No debts yet",
   "sidebar.debts": "Debts",
 
   "period.previous": "Previous period",
@@ -63,10 +63,12 @@ export const en: Messages = {
   "edit.save": "Save",
   "edit.new_version": "Changing the amount, account or category saves a new version",
 
-  "account.not_found": "No such account.",
+  "account.not_found": "No such account",
   "list.balance": "balance",
   "list.latest": "Latest on {date}",
+  "filter.search_hint": "Search — /",
   "filter.search": "Search",
+  "filter.title": "Filters",
   "filter.category": "Category",
   "filter.no_tags": "No tags yet. Tags are set on transactions.",
   "filter.no_accounts": "No accounts yet",
@@ -137,6 +139,18 @@ export const en: Messages = {
   "errors.duplicate": "repeats another",
   "errors.out_of_range": "is out of range",
   "welcome.back": "Back",
+  "empty.report": "Your report will be here",
+  "empty.report_text":
+    "Income and expenses by category, spending limits and what you have in all — counted from your operations.",
+  "empty.add_recurring": "Add a payment",
+  "not_found.page": "There is no such page",
+  "empty.operations": "All your operations will be here",
+  "empty.operations_text":
+    "Expenses, income, transfers and debts in one list. Account balances add up by themselves.",
+  "empty.operations_no_account":
+    "Operations go to an account: a card, cash or savings. Start with one.",
+  "empty.write": "Record an expense",
+  "empty.add_account": "Add an account",
   "list.empty": "No transactions in this period.",
   "page.not_ready": "This screen isn't built yet.",
 
@@ -438,16 +452,17 @@ export const en: Messages = {
   "profile.hint": "Changing the password signs you out on other devices.",
   "profile.changed": "Password changed. Other devices need to sign in again.",
   "not_found.title": "Page not found",
-  "not_found.text": "There is no such page.",
+  "not_found.text": "The link may be outdated or mistyped.",
   "not_found.back": "To transactions",
   "errors.wrong_password": "wrong current password",
   "person.add_description": "Add a description",
   "person.no_debts": "No debts.",
-  "person.not_found": "No such person.",
+  "person.not_found": "No such person",
   "person.all_debts": "all debts of the person",
   "report.net_worth": "Net worth on {date}",
   "report.assets": "assets",
   "report.liabilities": "liabilities",
+  "action.record": "Record",
   "action.add": "Add",
   "entry.close": "Close (Esc)",
   "entry.remove_line": "Remove line",
