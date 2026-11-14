@@ -72,6 +72,7 @@ function attemptText(e: unknown) {
   if (!(e instanceof ApiError)) return t("auth.network");
   if (e.code === "invalid_credentials") return t("auth.wrong");
   if (e.code === "rate_limited") return t("auth.too_many");
+  if (e.code === "mail_failed") return t("auth.mail_failed");
   return errorText(e.code);
 }
 
@@ -101,7 +102,7 @@ const done = () => router.replace(typeof route.query.next === "string" ? route.q
 
 const askCode = () =>
   attempt(async () => {
-    await sendCode(email.value.trim());
+    await sendCode(email.value.trim(), locale.value);
     code.value = "";
     step.value = "code";
     startWait();

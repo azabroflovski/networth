@@ -67,6 +67,7 @@ defmodule Networth.Web.Response do
         :last_owner -> 409
         :account_in_use -> 409
         :idempotency_key_reused -> 409
+        :mail_failed -> 503
       end
 
     send_json(conn, status, %{error: Atom.to_string(reason)})

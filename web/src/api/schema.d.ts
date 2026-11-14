@@ -104,7 +104,7 @@ export interface paths {
         put?: never;
         /**
          * Send a six-digit sign-in code to the email (a new one replaces the old)
-         * @description The same answer whether the email has an account or not. Until a mail service is set up the code is written to the server log.
+         * @description The same answer whether the email has an account or not. The mail goes through Resend when RESEND_API_KEY is set, otherwise the code is written to the server log.
          */
         post: {
             parameters: {
@@ -117,6 +117,12 @@ export interface paths {
                 content: {
                     "application/json": {
                         email: string;
+                        /**
+                         * @description The language of the mail; anything else is English
+                         * @default en
+                         * @enum {string}
+                         */
+                        language?: "en" | "ru";
                     };
                 };
             };
@@ -131,6 +137,13 @@ export interface paths {
                 422: components["responses"]["422"];
                 /** @description Too many codes for this email or address; Retry-After says when */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The mail could not be sent (`mail_failed`); no code was made */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };

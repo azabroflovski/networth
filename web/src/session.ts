@@ -40,7 +40,8 @@ export function selectWorkspace(id: string) {
 // Signing in, and up, by a code sent to the email; a new email gives its
 // name too and becomes an account, without a workspace (made on the welcome
 // screen, named, in a language and time zone the person has seen).
-export const sendCode = (email: string) => api("POST", "/auth/email/code", { email });
+export const sendCode = (email: string, language: string) =>
+  api("POST", "/auth/email/code", { email, language });
 
 export async function signInWithCode(email: string, code: string, name?: string) {
   await api("POST", "/auth/email/verify", { email, code, name, session: "cookie" });

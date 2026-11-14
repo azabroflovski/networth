@@ -188,6 +188,7 @@ export const en: Messages = {
   "auth.hide_password": "Hide password",
   "auth.wrong": "Wrong email or password.",
   "auth.too_many": "Too many tries — wait a minute and try again.",
+  "auth.mail_failed": "Couldn't send the email — try again in a minute.",
   "auth.get_code": "Get a code",
   "auth.code_title": "Check your email",
   "auth.code_sent": "We sent a code to {email}.",

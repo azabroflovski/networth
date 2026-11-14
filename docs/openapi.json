@@ -101,7 +101,7 @@
     "/api/auth/email/code": {
       "post": {
         "summary": "Send a six-digit sign-in code to the email (a new one replaces the old)",
-        "description": "The same answer whether the email has an account or not. Until a mail service is set up the code is written to the server log.",
+        "description": "The same answer whether the email has an account or not. The mail goes through Resend when RESEND_API_KEY is set, otherwise the code is written to the server log.",
         "requestBody": {
           "required": true,
           "content": {
@@ -111,6 +111,15 @@
                 "properties": {
                   "email": {
                     "type": "string"
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "ru"
+                    ],
+                    "default": "en",
+                    "description": "The language of the mail; anything else is English"
                   }
                 },
                 "required": [
@@ -129,6 +138,9 @@
           },
           "429": {
             "description": "Too many codes for this email or address; Retry-After says when"
+          },
+          "503": {
+            "description": "The mail could not be sent (`mail_failed`); no code was made"
           }
         },
         "security": [],

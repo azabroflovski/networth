@@ -20,6 +20,7 @@ mix run --no-halt             # API на http://localhost:4000
 | `TEST_DATABASE_URL` | БД для тестов (отдельная, чтобы тесты с `TRUNCATE` не попали в рабочую) | `…/networth_test` |
 | `PORT`, `POOL_SIZE` | порт HTTP, размер пула | `4000`, `10` |
 | `PUBLIC_URL` | адрес приложения, куда провайдеры возвращают человека (`…/api/auth/<provider>/callback`) | dev: `http://localhost:5173`, prod: обязательна |
+| `RESEND_API_KEY`, `MAIL_FROM` | ключ Resend и отправитель (домен подтверждается в Resend); без ключа письма пишутся в лог | —, `networth <onboarding@resend.dev>` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | ключи OAuth-клиентов Google и GitHub; без ключей провайдер выключен | — |
 
 | Команда | Что делает |
@@ -51,7 +52,7 @@ lib/networth/
   params.ex, money.ex   проверка ввода, суммы
   scope.ex              %Scope{user_id, workspace_id, role}
   users.ex              люди: почта, имя, подтверждена ли почта, профиль
-  auth.ex               вход и регистрация; части в auth/: email_codes.ex (код из письма), passwords.ex (необязательный пароль), identities.ex (провайдеры и правила связывания), providers.ex (какие провайдеры есть, assent), oauth.ex (уход к провайдеру и возврат), sessions.ex (устройства); rate_limit.ex — попытки входа и отправки кодов; mail.ex — письма, пока в лог
+  auth.ex               вход и регистрация; части в auth/: email_codes.ex (код из письма), passwords.ex (необязательный пароль), identities.ex (провайдеры и правила связывания), providers.ex (какие провайдеры есть, assent), oauth.ex (уход к провайдеру и возврат), sessions.ex (устройства); rate_limit.ex — попытки входа и отправки кодов; mail.ex — письма через Resend или в лог
   workspaces.ex, workspaces/   workspace, участники, приглашения, удаление
   accounts.ex           счета, системные счета, балансы
   people.ex             люди и их счета-долги

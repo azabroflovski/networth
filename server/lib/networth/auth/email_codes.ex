@@ -13,8 +13,9 @@ defmodule Networth.Auth.EmailCodes do
   @tries 5
 
   @doc """
-  Sends a six-digit code to the email. The same answer whether it has an
-  account or not; too many codes are `{:error, {:rate_limited, seconds}}`.
+  Sends a six-digit code to the email, in `language`. The same answer whether
+  it has an account or not; too many codes are `{:error, {:rate_limited,
+  seconds}}`. The code is kept only once the mail is sent.
   """
   def send(params, client_ip) do
     limits = Application.fetch_env!(:networth, :code_limits)
@@ -29,18 +30,24 @@ defmodule Networth.Auth.EmailCodes do
         |> Integer.to_string()
         |> String.pad_leading(6, "0")
 
-      DB.query!(
-        """
-        INSERT INTO email_codes (email, code_hash, attempts, expires_at)
-        VALUES ($1, $2, 0, now() + make_interval(mins => $3))
-        ON CONFLICT (email) DO UPDATE
-          SET code_hash = EXCLUDED.code_hash, attempts = 0, expires_at = EXCLUDED.expires_at
-        """,
-        [email, code_hash(email, code), @ttl_minutes]
-      )
+      language = if params["language"] in Mail.languages(), do: params["language"], else: "en"
 
-      Mail.login_code(email, code)
+      with :ok <- Mail.login_code(email, code, language), do: keep(email, code)
     end
+  end
+
+  defp keep(email, code) do
+    DB.query!(
+      """
+      INSERT INTO email_codes (email, code_hash, attempts, expires_at)
+      VALUES ($1, $2, 0, now() + make_interval(mins => $3))
+      ON CONFLICT (email) DO UPDATE
+        SET code_hash = EXCLUDED.code_hash, attempts = 0, expires_at = EXCLUDED.expires_at
+      """,
+      [email, code_hash(email, code), @ttl_minutes]
+    )
+
+    :ok
   end
 
   defp limited(key, {limit, window}) do

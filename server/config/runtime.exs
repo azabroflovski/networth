@@ -28,6 +28,16 @@ config :networth,
       else: System.get_env("PUBLIC_URL", "http://localhost:5173")
     )
 
+# Mail goes through Resend once its key is set, to the log until then.
+if config_env() != :test do
+  config :networth,
+    mail:
+      if(key = System.get_env("RESEND_API_KEY"),
+        do: {:resend, key, System.get_env("MAIL_FROM", "networth <onboarding@resend.dev>")},
+        else: :log
+      )
+end
+
 # A provider is on once its keys are set.
 if config_env() != :test do
   config :networth,

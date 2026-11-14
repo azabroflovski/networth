@@ -9,8 +9,8 @@ config :networth,
   login_limits: [per_email: {5, :timer.minutes(15)}, per_ip: {20, :timer.minutes(5)}],
   # {codes sent, window in ms}: sign-in codes per email, per client IP.
   code_limits: [per_email: {5, :timer.minutes(15)}, per_ip: {20, :timer.minutes(15)}],
-  # Where mail goes: :log until a mail service is set up; :test hands it to
-  # the calling process.
+  # Where mail goes: :log until a mail service is set up (config/runtime.exs
+  # sets Resend when its key is there); :test hands it to the calling process.
   mail: :log
 
 # The request id from Plug.RequestId ties every log line to its request.
