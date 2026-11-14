@@ -24,6 +24,7 @@ import { logout, selectWorkspace, session, setLanguage, workspace } from "@/sess
 import UiButton from "@/ui/UiButton.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
+import StartGuide from "@/StartGuide.vue";
 import { acceptInvitation, myInvitations } from "@/workspaces";
 import UiBadge from "@/ui/UiBadge.vue";
 
@@ -287,6 +288,7 @@ const isCurrent = (name: string, id?: string) =>
     />
 
     <footer class="footer">
+      <StartGuide />
       <UiMenu :items="userMenu" side="top" class="user">
         <PhUserCircle class="user-icon" />
         <span class="user-name">{{ session.user?.name }}</span>

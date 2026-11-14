@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { loadMoreTransactions, loadTransactions, store, transactions } from "@/data";
 import { t } from "@/i18n";
 import { usePeriod } from "@/period";
@@ -10,7 +11,6 @@ import EntryForm from "@/operations/EntryForm.vue";
 import FilterBar from "@/operations/FilterBar.vue";
 import { useFilters } from "@/operations/filters";
 import OperationTable from "@/operations/OperationTable.vue";
-import StartGuide from "@/operations/StartGuide.vue";
 import DueList from "@/recurring/DueList.vue";
 import { session } from "@/session";
 import UiAddButton from "@/ui/UiAddButton.vue";
@@ -21,6 +21,21 @@ const { period, allTime, range, setAllTime } = usePeriod();
 const { active: filtered, params, sort } = useFilters();
 const entry = ref<InstanceType<typeof EntryForm>>();
 const fail = (e: unknown) => showError(e, (code) => t("error.load", { code }));
+
+// ?entry=new, from elsewhere in the app, opens the entry form.
+const route = useRoute();
+const router = useRouter();
+watch(
+  () => route.query.entry,
+  async (value) => {
+    if (value !== "new") return;
+    const { entry: _, ...query } = route.query;
+    await router.replace({ query });
+    await nextTick();
+    entry.value?.open();
+  },
+  { immediate: true },
+);
 
 watch(
   [range, params, sort, () => session.workspaceId],
@@ -43,7 +58,6 @@ const list = computed(() =>
       <UiAddButton @click="entry?.open()" />
     </template>
   </UiPageHeader>
-  <StartGuide @entry="entry?.open()" />
   <EntryForm ref="entry" />
   <!-- What waits to be confirmed is a call to act now, not part of the list:
          no period or filter hides it. -->
