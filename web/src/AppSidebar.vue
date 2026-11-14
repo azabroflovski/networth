@@ -165,6 +165,9 @@ const isCurrent = (name: string, id?: string) =>
       <RouterLink :to="{ name: 'report' }" :class="{ current: isCurrent('report') }">
         {{ t("nav.report") }}
       </RouterLink>
+      <RouterLink :to="{ name: 'networth' }" :class="{ current: isCurrent('networth') }">
+        {{ t("nav.networth") }}
+      </RouterLink>
       <RouterLink :to="{ name: 'recurring' }" :class="{ current: isCurrent('recurring') }">
         {{ t("nav.recurring") }}
         <UiBadge v-if="dueNow" class="due">{{ dueNow }}</UiBadge>

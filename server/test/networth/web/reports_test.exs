@@ -52,6 +52,14 @@ defmodule Networth.Web.ReportsTest do
              "net" => "1000.00"
            }
 
+    history = "/api/workspaces/#{ws}/reports/net-worth/history?months=2&to=2026-10-04"
+
+    assert {200, %{"report" => %{"points" => [september, october]}}} =
+             request(:get, history, nil, token)
+
+    assert september["on"] == "2026-09-30"
+    assert october == %{"on" => "2026-10-04", "currencies" => [net_worth]}
+
     assert {200,
             %{"report" => %{"on" => "2026-10-04", "accounts" => [%{"balance" => "1000.00"}]}}} =
              request(:get, "/api/workspaces/#{ws}/reports/balances?on=2026-10-04", nil, token)

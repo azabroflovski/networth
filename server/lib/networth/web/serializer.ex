@@ -208,6 +208,8 @@ defmodule Networth.Web.Serializer do
     }
   end
 
+  def net_worth_history(report), do: %{points: Enum.map(report.points, &net_worth/1)}
+
   def balances(report), do: %{on: report.on, accounts: Enum.map(report.accounts, &account/1)}
 
   def account_activity(r) do

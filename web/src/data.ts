@@ -415,6 +415,23 @@ export async function personHistory(personId: string): Promise<Transaction[]> {
   return all;
 }
 
+export async function balancesOn(on: string) {
+  const { report } = await api<{ report: { on: string; accounts: Account[] } }>(
+    "GET",
+    `${ws()}/reports/balances${query({ on })}`,
+  );
+  return report.accounts;
+}
+
+// Net worth at the end of each of the last `months` months, the last on `to`.
+export async function netWorthHistory(to: string, months = 12) {
+  const { report } = await api<{ report: { points: NetWorthReport[] } }>(
+    "GET",
+    `${ws()}/reports/net-worth/history${query({ to, months })}`,
+  );
+  return report.points;
+}
+
 export async function netWorthOn(on: string) {
   const { report } = await api<{ report: NetWorthReport }>(
     "GET",

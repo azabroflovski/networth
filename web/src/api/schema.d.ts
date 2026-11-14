@@ -2633,6 +2633,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{wid}/reports/net-worth/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Net worth at the end of each of the last months, for the trend */
+        get: {
+            parameters: {
+                query?: {
+                    months?: number;
+                    /** @description Default: today in the workspace timezone */
+                    to?: components["schemas"]["Date"];
+                };
+                header?: never;
+                path: {
+                    /** @description Workspace id; non-members get 404 */
+                    wid: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            report: components["schemas"]["NetWorthHistory"];
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+                404: components["responses"]["404"];
+                422: components["responses"]["422"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{wid}/reports/balances": {
         parameters: {
             query?: never;
@@ -3541,6 +3589,10 @@ export interface components {
             email: string | null;
             inserted_at: components["schemas"]["DateTime"];
             last_used_at: components["schemas"]["DateTime"];
+        };
+        NetWorthHistory: {
+            /** @description One per month, oldest first: the month's last day, or `to` for its own month */
+            points: components["schemas"]["NetWorthReport"][];
         };
     };
     responses: {

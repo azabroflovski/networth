@@ -118,6 +118,29 @@ defmodule Networth.Reports do
     end
   end
 
+  @doc """
+  Net worth at the end of each of the last `months` months (default 12, at
+  most 60) up to `to` (default today), whose own month ends on `to`: one point
+  per month, oldest first, for the trend. Each point is a `net_worth/2`.
+  """
+  def net_worth_history(%Scope{} = scope, params) do
+    with {:ok, %{months: months, to: to}} <-
+           Params.all(
+             months: Params.integer(params, "months", 12, 1, 60),
+             to: Params.date(params, "to", fn -> Workspaces.today(scope) end)
+           ) do
+      points =
+        for back <- (months - 1)..0//-1 do
+          on = to |> Date.beginning_of_month() |> Date.shift(month: -back) |> Date.end_of_month()
+          on = if Date.compare(on, to) == :gt, do: to, else: on
+          {:ok, point} = net_worth(scope, %{"on" => Date.to_iso8601(on)})
+          point
+        end
+
+      {:ok, %{points: points}}
+    end
+  end
+
   # What a person owes me is an asset; what I owe them (their account below
   # zero) is a liability, not a smaller asset.
   defp split(accounts) do

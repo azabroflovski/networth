@@ -3808,6 +3808,74 @@
         ]
       }
     },
+    "/api/workspaces/{wid}/reports/net-worth/history": {
+      "get": {
+        "summary": "Net worth at the end of each of the last months, for the trend",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "report": {
+                      "$ref": "#/components/schemas/NetWorthHistory"
+                    }
+                  },
+                  "required": [
+                    "report"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        },
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Workspace id; non-members get 404"
+          },
+          {
+            "name": "months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60,
+              "default": 12
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Date"
+            },
+            "description": "Default: today in the workspace timezone"
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/workspaces/{wid}/reports/balances": {
       "get": {
         "summary": "Account balances at the end of a date",
@@ -5936,6 +6004,21 @@
           "email",
           "inserted_at",
           "last_used_at"
+        ]
+      },
+      "NetWorthHistory": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NetWorthReport"
+            },
+            "description": "One per month, oldest first: the month's last day, or `to` for its own month"
+          }
+        },
+        "required": [
+          "points"
         ]
       }
     },

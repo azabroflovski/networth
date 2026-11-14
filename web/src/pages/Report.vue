@@ -2,11 +2,11 @@
 import { PhPlus } from "@phosphor-icons/vue";
 import { computed, nextTick, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import type { BudgetReport, IncomeExpenseReport, NetWorthReport } from "@/api/types";
+import type { BudgetReport, IncomeExpenseReport } from "@/api/types";
 import PeriodSwitch from "@/PeriodSwitch.vue";
-import { budgetReport, exponentOf, incomeExpense, netWorthOn, setBudget, store } from "@/data";
-import { formatDay, localDate, monthRange } from "@/dates";
-import { locale, t } from "@/i18n";
+import { budgetReport, exponentOf, incomeExpense, setBudget, store } from "@/data";
+import { localDate, monthRange } from "@/dates";
+import { t } from "@/i18n";
 import { negate } from "@/money";
 import { usePeriod, wholeMonth } from "@/period";
 import { showError } from "@/notice";
@@ -27,7 +27,6 @@ const shown = computed(() => period.value ?? monthRange(localDate().slice(0, 7))
 const month = computed(() => wholeMonth(shown.value));
 const report = ref<IncomeExpenseReport | null>(null);
 const budgets = ref<BudgetReport["budgets"]>([]);
-const worth = ref<NetWorthReport | null>(null);
 
 // The currency with most accounts first, like in the sidebar.
 const weight = (code: string) => store.accounts.filter((a) => a.currency === code).length;
@@ -35,19 +34,12 @@ const weight = (code: string) => store.accounts.filter((a) => a.currency === cod
 async function load() {
   const { from, to } = shown.value;
   try {
-    // Net worth at the end of the period, or today for the current one.
-    const on = to < localDate() ? to : localDate();
-    const [r, b, w] = await Promise.all([
+    const [r, b] = await Promise.all([
       incomeExpense(from, to),
       month.value ? budgetReport(month.value) : null,
-      netWorthOn(on),
     ]);
     report.value = r;
     budgets.value = b?.budgets ?? [];
-    worth.value = {
-      ...w,
-      currencies: w.currencies.toSorted((x, y) => weight(y.currency) - weight(x.currency)),
-    };
   } catch (e) {
     showError(e, (code) => t("error.load", { code }));
   }
@@ -67,31 +59,33 @@ const sections = computed(() => {
     ...(report.value?.currencies.map((c) => c.currency) ?? []),
     ...budgets.value.map((b) => b.currency),
   ]);
-  return [...currencies].map((currency) => {
-    const data = report.value?.currencies.find((c) => c.currency === currency);
-    const ownBudgets = budgets.value.filter((b) => b.currency === currency);
-    const expenses: ExpenseRow[] = (data?.expense.categories ?? []).map((c) => ({
-      id: c.category_id ?? null,
-      name: c.name ?? t("operation.no_category"),
-      spent: c.total,
-      sub: c.subcategories.map((s) => ({ id: s.category_id, name: s.name, total: s.total })),
-      budget: ownBudgets.find((b) => b.category_id === c.category_id),
-    }));
-    for (const b of ownBudgets) {
-      if (!expenses.some((row) => row.id === b.category_id)) {
-        expenses.push({ id: b.category_id, name: b.name, spent: "0", sub: [], budget: b });
+  return [...currencies]
+    .toSorted((x, y) => weight(y) - weight(x))
+    .map((currency) => {
+      const data = report.value?.currencies.find((c) => c.currency === currency);
+      const ownBudgets = budgets.value.filter((b) => b.currency === currency);
+      const expenses: ExpenseRow[] = (data?.expense.categories ?? []).map((c) => ({
+        id: c.category_id ?? null,
+        name: c.name ?? t("operation.no_category"),
+        spent: c.total,
+        sub: c.subcategories.map((s) => ({ id: s.category_id, name: s.name, total: s.total })),
+        budget: ownBudgets.find((b) => b.category_id === c.category_id),
+      }));
+      for (const b of ownBudgets) {
+        if (!expenses.some((row) => row.id === b.category_id)) {
+          expenses.push({ id: b.category_id, name: b.name, spent: "0", sub: [], budget: b });
+        }
       }
-    }
-    return {
-      currency,
-      exponent: exponentOf(currency),
-      expense: data?.expense.total ?? "0",
-      income: data?.income.total ?? "0",
-      net: data?.net ?? "0",
-      expenses: expenses.toSorted((a, b) => Number(b.spent) - Number(a.spent)),
-      incomes: data?.income.categories ?? [],
-    };
-  });
+      return {
+        currency,
+        exponent: exponentOf(currency),
+        expense: data?.expense.total ?? "0",
+        income: data?.income.total ?? "0",
+        net: data?.net ?? "0",
+        expenses: expenses.toSorted((a, b) => Number(b.spent) - Number(a.spent)),
+        incomes: data?.income.categories ?? [],
+      };
+    });
 });
 
 const editing = ref<{ currency: string; id: string } | null>(null);
@@ -170,36 +164,6 @@ watch(newCategory, async (id) => {
   </UiEmpty>
   <template v-else>
     <PeriodSwitch class="report-period" />
-
-    <section v-if="worth?.currencies.length" class="worth">
-      <h2>{{ t("report.net_worth", { date: formatDay(worth.on, locale) }) }}</h2>
-      <div class="worth-grid">
-        <div v-for="n in worth.currencies" :key="n.currency" class="worth-item">
-          <UiMoney
-            class="worth-net"
-            :value="n.net"
-            :currency="n.currency"
-            :exponent="exponentOf(n.currency)"
-          />
-          <span class="muted">
-            {{ t("report.assets") }}
-            <UiMoney
-              :value="n.assets"
-              :currency="n.currency"
-              :exponent="exponentOf(n.currency)"
-              hide-code
-            />
-            · {{ t("report.liabilities") }}
-            <UiMoney
-              :value="n.liabilities"
-              :currency="n.currency"
-              :exponent="exponentOf(n.currency)"
-              hide-code
-            />
-          </span>
-        </div>
-      </div>
-    </section>
 
     <EmptyMonth v-if="report && sections.length === 0" :title="t('report.empty')" />
 
@@ -343,28 +307,6 @@ watch(newCategory, async (id) => {
 .report-period {
   margin-bottom: var(--space-5);
 }
-.worth {
-  margin-bottom: var(--space-6);
-  padding-bottom: var(--space-5);
-  border-bottom: 1px solid var(--rule-strong);
-}
-.worth h2 {
-  margin-top: 0;
-}
-.worth-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-}
-.worth-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.worth-net {
-  font-size: 24px;
-  font-weight: 600;
-}
 .currency + .currency {
   margin-top: var(--space-6);
   padding-top: var(--space-5);
@@ -425,6 +367,11 @@ h2 {
   padding-left: var(--space-5);
   color: var(--muted);
   font-size: var(--text-sm);
+}
+/* The last row of a table ends it without a rule (the add row is not one). */
+.table > .row:last-child,
+.table > .row:has(+ .row.add) {
+  border-bottom: 0;
 }
 .row.add {
   display: flex;

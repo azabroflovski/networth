@@ -315,6 +315,15 @@ defmodule Networth.Web.WorkspaceRouter do
     )
   end
 
+  get "/reports/net-worth/history" do
+    send_result(
+      conn,
+      Reports.net_worth_history(scope(conn), conn.query_params),
+      :report,
+      &Serializer.net_worth_history/1
+    )
+  end
+
   get "/reports/balances" do
     send_result(
       conn,

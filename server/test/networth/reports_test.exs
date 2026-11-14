@@ -277,6 +277,25 @@ defmodule Networth.ReportsTest do
     end
   end
 
+  describe "net_worth_history/2" do
+    test "one point per month end, the last on the given day, each a net worth", ctx do
+      {:ok, %{points: points}} =
+        Reports.net_worth_history(ctx.scope, %{"months" => "3", "to" => "2026-10-20"})
+
+      assert Enum.map(points, & &1.on) == [~D[2026-08-31], ~D[2026-09-30], ~D[2026-10-20]]
+
+      for point <- points do
+        assert {:ok, point} ==
+                 Reports.net_worth(ctx.scope, %{"on" => Date.to_iso8601(point.on)})
+      end
+    end
+
+    test "the number of months is bounded", ctx do
+      assert {:error, {:invalid, %{"months" => _}}} =
+               Reports.net_worth_history(ctx.scope, %{"months" => "61"})
+    end
+  end
+
   describe "account_activity/3" do
     test "opening balance, money in and out, closing balance", ctx do
       {:ok, activity} =
