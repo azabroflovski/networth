@@ -255,11 +255,10 @@ defmodule Networth.Web.AuthTest do
       refute back.resp_cookies["networth_session"]
     end
 
-    test "the providers are listed; one without keys is not there" do
-      assert {200, %{"providers" => [%{"key" => "google", "enabled" => true} | rest]}} =
+    test "only the providers that are on are listed" do
+      assert {200, %{"providers" => [%{"key" => "google"}]}} =
                request(:get, "/api/auth/providers")
 
-      assert Enum.all?(rest, &(&1["enabled"] == false))
       assert {404, _} = request(:get, "/api/auth/apple")
     end
   end

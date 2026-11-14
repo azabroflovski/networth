@@ -204,7 +204,6 @@ export const en: Messages = {
   "auth.other_email": "Another email",
   "auth.or": "or",
   "auth.continue_with": "Continue with {provider}",
-  "auth.soon": "Signing in with {provider} is coming soon.",
   "auth.provider_error.cancelled": "Signing in was cancelled.",
   "auth.provider_error.email_unconfirmed":
     "The provider did not confirm your email. Sign in with a code, then connect it in your profile.",

@@ -114,6 +114,6 @@ defmodule Networth.Auth.OAuthTest do
   test "a provider without keys is not there" do
     assert {:error, :not_found} = Auth.start_provider("apple", redirect_uri: @redirect)
     assert {:error, :not_found} = Auth.start_provider("nope", redirect_uri: @redirect)
-    assert [%{key: "google", enabled: true} | _] = Auth.providers()
+    assert Auth.providers() == [%{key: "google"}]
   end
 end

@@ -284,7 +284,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The providers one may sign in with, and whether each is on */
+        /** The providers one may sign in with: those whose keys are set */
         get: {
             parameters: {
                 query?: never;
@@ -3506,8 +3506,6 @@ export interface components {
         Provider: {
             /** @example google */
             key: string;
-            /** @description Its keys are set */
-            enabled: boolean;
         };
         Identity: {
             id: components["schemas"]["Id"];

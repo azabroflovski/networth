@@ -37,7 +37,7 @@ defmodule Networth.Web.Serializer do
   def session(s),
     do: Map.take(s, [:id, :method, :user_agent, :ip, :last_seen_at, :inserted_at, :current])
 
-  def provider(p), do: Map.take(p, [:key, :enabled])
+  def provider(p), do: Map.take(p, [:key])
 
   def identity(i), do: Map.take(i, [:id, :provider, :email, :inserted_at, :last_used_at])
 

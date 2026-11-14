@@ -306,7 +306,7 @@
     },
     "/api/auth/providers": {
       "get": {
-        "summary": "The providers one may sign in with, and whether each is on",
+        "summary": "The providers one may sign in with: those whose keys are set",
         "security": [],
         "tags": [
           "auth"
@@ -5855,15 +5855,10 @@
           "key": {
             "type": "string",
             "example": "google"
-          },
-          "enabled": {
-            "type": "boolean",
-            "description": "Its keys are set"
           }
         },
         "required": [
-          "key",
-          "enabled"
+          "key"
         ]
       },
       "Identity": {

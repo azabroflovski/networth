@@ -201,7 +201,6 @@ export const ru = {
   "auth.other_email": "Другая почта",
   "auth.or": "или",
   "auth.continue_with": "Продолжить с {provider}",
-  "auth.soon": "Вход через {provider} скоро появится.",
   "auth.provider_error.cancelled": "Вход отменён.",
   "auth.provider_error.email_unconfirmed":
     "Провайдер не подтвердил вашу почту. Войдите кодом из письма, а потом подключите его в профиле.",

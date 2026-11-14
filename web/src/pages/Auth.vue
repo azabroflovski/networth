@@ -4,7 +4,6 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ApiError } from "@/api/client";
 import { errorText, locale, t } from "@/i18n";
-import { showInfo } from "@/notice";
 import type { Provider } from "@/api/types";
 import { providerLook } from "@/providers";
 import { login, providerSignInUrl, providers, sendCode, signInWithCode } from "@/session";
@@ -13,8 +12,8 @@ import UiTextField from "@/ui/UiTextField.vue";
 
 // Signing in, and up, on one page: the email, then the code sent to it; a
 // new email gives its name and becomes an account. A password, if one was
-// set in the app, signs in instead of the code. Providers (Google, …) sit
-// below: one that is on leaves for it, one not yet set up says so. What
+// set in the app, signs in instead of the code. The providers that are on
+// (Google, …) sit below and leave for the provider. What
 // went wrong is said by its field, or once above the button (a provider's
 // failure comes back as ?auth_error).
 const route = useRoute();
@@ -155,10 +154,6 @@ const heading = computed(() =>
 
 // Leaves the app for the provider; it comes back signed in.
 function signInWith(provider: Provider) {
-  if (!provider.enabled) {
-    showInfo(t("auth.soon", { provider: providerLook(provider.key).name }));
-    return;
-  }
   const next = typeof route.query.next === "string" ? route.query.next : undefined;
   window.location.href = providerSignInUrl(provider.key, next);
 }

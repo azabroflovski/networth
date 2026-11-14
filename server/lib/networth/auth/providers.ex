@@ -16,9 +16,9 @@ defmodule Networth.Auth.Providers do
     microsoft: [strategy: Assent.Strategy.AzureAD, trusts_email: false]
   ]
 
-  @doc "Every provider and whether it is on, for the sign-in page."
+  @doc "The providers that are on, for the sign-in page."
   def list do
-    for {key, _} <- @providers, do: %{key: Atom.to_string(key), enabled: keys(key) != nil}
+    for {key, _} <- @providers, keys(key) != nil, do: %{key: Atom.to_string(key)}
   end
 
   @doc "A provider that is on: `{:ok, provider}`, or `{:error, :not_found}`."

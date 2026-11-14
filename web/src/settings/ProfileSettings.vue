@@ -47,9 +47,7 @@ onMounted(async () => {
 
 // Providers that are on, each with its link if any.
 const shown = computed(() =>
-  ways.value
-    .filter((p) => p.enabled)
-    .map((p) => ({ ...p, identity: linked.value.find((i) => i.provider === p.key) })),
+  ways.value.map((p) => ({ ...p, identity: linked.value.find((i) => i.provider === p.key) })),
 );
 
 const link = (key: string) => (window.location.href = providerLinkUrl(key, "/?settings=profile"));
