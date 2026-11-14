@@ -60,7 +60,16 @@ export const store = reactive({
   range: null as Range | null,
   nextCursor: null as string | null,
   loading: false,
+  // What was just written or changed, marked in the list for a moment.
+  fresh: [] as string[],
 });
+
+let freshTimer: ReturnType<typeof setTimeout> | undefined;
+function markFresh(ids: string[]) {
+  clearTimeout(freshTimer);
+  store.fresh = ids;
+  freshTimer = setTimeout(() => (store.fresh = []), 2000);
+}
 
 export const transactions = computed(() => store.transactions);
 export const netWorth = computed(() => store.netWorth);
@@ -106,6 +115,12 @@ const PAGE = 100;
 type Page = { transactions: Transaction[]; next_cursor: string | null };
 const fetchPage = (range: Range, limit: number, cursor?: string) =>
   api<Page>("GET", `${ws()}/transactions${query({ ...range, limit, cursor })}`);
+
+// Whether anything was ever spent here (the first step of a new workspace).
+export async function hasSpent() {
+  const page = await fetchPage({ type: "expense" }, 1);
+  return page.transactions.length > 0;
+}
 
 // A month is loaded whole; all time — by pages, at least `keep` rows, so a
 // refresh does not drop the pages already shown.
@@ -173,6 +188,7 @@ export async function post(input: PostInput): Promise<Transaction> {
     idempotency_key: crypto.randomUUID(),
   });
   await refresh();
+  markFresh([transaction.id]);
   return transaction;
 }
 
@@ -189,6 +205,7 @@ export async function postMany(
     { transactions: inputs },
   );
   await refresh();
+  markFresh(posted.map((tx) => tx.id));
   return posted;
 }
 
@@ -208,6 +225,7 @@ export async function update(tx: Transaction, changes: Changes): Promise<Transac
     }),
   );
   await refresh();
+  markFresh([transaction.id]);
   return transaction;
 }
 
@@ -441,6 +459,7 @@ export async function payRecurring(
     { due_on: due.due_on, ...extra },
   );
   await refresh();
+  markFresh([transaction.id]);
   return transaction;
 }
 

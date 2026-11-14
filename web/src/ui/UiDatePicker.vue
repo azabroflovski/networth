@@ -19,7 +19,7 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from "reka-ui";
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { formatMonth, localDate, shiftDays } from "@/dates";
 import { locale, t } from "@/i18n";
 
@@ -27,8 +27,9 @@ import { locale, t } from "@/i18n";
 // icon: the trigger is the calendar alone; withIcon: the calendar before the date.
 const props = defineProps<{ disabled?: boolean; icon?: boolean; withIcon?: boolean }>();
 const model = defineModel<string>({ required: true });
+// Opened by its trigger, or from outside (a menu's "Change date").
+const open = defineModel<boolean>("open", { default: false });
 defineOptions({ inheritAttrs: false });
-const open = ref(false);
 
 const today = () => localDate();
 const label = computed(() => {
@@ -67,7 +68,15 @@ function pick(date: string) {
       <template v-if="!props.icon">{{ label }}</template>
     </PopoverTrigger>
     <PopoverPortal>
-      <PopoverContent class="ui-date-content" side="bottom" align="start" :side-offset="4">
+      <!-- Shut by a click outside, Esc or a pick, not by focus moving: opened
+           from a menu, the focus goes back to it as the calendar opens. -->
+      <PopoverContent
+        class="ui-date-content"
+        side="bottom"
+        align="start"
+        :side-offset="4"
+        @focus-outside.prevent
+      >
         <div class="ui-date-quick">
           <button type="button" @click="pick(today())">{{ t("date.today_short") }}</button>
           <button type="button" @click="pick(shiftDays(today(), -1))">
@@ -156,7 +165,8 @@ function pick(date: string) {
 </style>
 
 <style>
-/* Unscoped: content is portalled to body. */
+/* Unscoped: content is portalled to body. The calendar inside is styled
+   in styles/calendar.css, shared with the period switch. */
 .ui-date-content {
   z-index: 30;
   padding: var(--space-3);
@@ -171,8 +181,7 @@ function pick(date: string) {
   gap: var(--space-1);
   margin-bottom: var(--space-2);
 }
-.ui-date-quick button,
-.ui-calendar-nav {
+.ui-date-quick button {
   display: inline-flex;
   align-items: center;
   padding: var(--space-1) var(--space-2);
@@ -183,53 +192,7 @@ function pick(date: string) {
   font: inherit;
   cursor: pointer;
 }
-.ui-date-quick button:hover,
-.ui-calendar-nav:hover {
+.ui-date-quick button:hover {
   background: var(--hover);
-}
-.ui-calendar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-1);
-}
-.ui-calendar-heading {
-  font-weight: 500;
-}
-.ui-calendar-grid {
-  border-collapse: collapse;
-}
-.ui-calendar-head {
-  width: 32px;
-  padding-bottom: var(--space-1);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 400;
-}
-.ui-calendar-day {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 30px;
-  border-radius: var(--radius);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  outline: none;
-}
-.ui-calendar-day:hover,
-.ui-calendar-day[data-highlighted],
-.ui-calendar-day:focus-visible {
-  background: var(--hover);
-}
-.ui-calendar-day[data-today] {
-  font-weight: 600;
-}
-.ui-calendar-day[data-selected] {
-  background: var(--accent);
-  color: var(--accent-fg);
-}
-.ui-calendar-day[data-outside-view] {
-  color: var(--muted);
-  opacity: 0.5;
 }
 </style>

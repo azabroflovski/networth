@@ -1,46 +1,44 @@
 defmodule Networth.Users do
   @moduledoc """
-  User accounts, password authentication and sessions.
+  User accounts, signing in and sessions.
+
+  One signs in, and up, by a one-time code sent to the email (`send_code/2`,
+  `sign_in_with_code/3`): the code proves the address, so invitations by
+  email reach their owner. A new email is asked for a name and becomes a
+  user, without a workspace (the client has them make one). A password is
+  optional, set in the app (`set_password/3`), and then signs in as well
+  (`login/4`).
 
   A session is a signed-in device, presented by a bearer token (only its hash
-  is stored). Registration creates the user, their personal workspace and a
-  first session in one database transaction; login starts a new session.
-  `device` is what is known of the client: `%{user_agent: ..., ip: ...}`.
+  is stored). `device` is what is known of the client: `%{user_agent: ..., ip: ...}`.
   """
 
-  alias Networth.{DB, Params, RateLimit}
+  alias Networth.{DB, Mail, Params, RateLimit}
   alias Networth.Users.{Session, User}
 
-  @user_columns "id, email, name, inserted_at"
+  @user_columns "id, email, name, inserted_at, password_hash IS NOT NULL AS has_password"
+  @code_ttl_minutes 10
+  @code_tries 5
 
-  def register(params, device \\ %{}) do
-    with {:ok, %{email: email, name: name, password: password}} <-
-           Params.all(
-             email: email(params),
-             name: Params.string(params, "name", required: true),
-             password: password(params)
-           ) do
-      # A user starts without a workspace: the client has them create one,
-      # named and in their language, before anything else.
-      DB.transaction(fn ->
-        user = insert_user(email, name, password)
-        %{user: user, token: create_session(user.id, device)}
-      end)
+  @doc "Creates a user (email, name), without a password."
+  def create(params) do
+    with {:ok, %{email: email, name: name}} <-
+           Params.all(email: email(params), name: Params.string(params, "name", required: true)) do
+      DB.transact(fn -> insert_user(email, name) end)
     end
   end
 
-  defp insert_user(email, name, password) do
-    sql =
-      "INSERT INTO users (email, name, password_hash) VALUES ($1, $2, $3) RETURNING #{@user_columns}"
+  defp insert_user(email, name) do
+    sql = "INSERT INTO users (email, name) VALUES ($1, $2) RETURNING #{@user_columns}"
 
-    case DB.query(sql, [email, name, hash_password(password)]) do
+    case DB.query(sql, [email, name]) do
       {:ok, result} ->
-        struct!(User, result |> DB.to_maps() |> hd())
+        {:ok, struct!(User, result |> DB.to_maps() |> hd())}
 
       {:error, error} ->
         case DB.constraint_violation(error) do
           {:unique_violation, "users_email_index"} ->
-            DB.rollback({:invalid, %{"email" => %{code: :already_exists}}})
+            Params.invalid("email", :already_exists)
 
           _ ->
             raise error
@@ -49,6 +47,104 @@ defmodule Networth.Users do
   end
 
   def get(id), do: DB.one("SELECT #{@user_columns} FROM users WHERE id = $1", [id], User)
+
+  @doc """
+  Sends a six-digit sign-in code to `email`, replacing any earlier one. The
+  same answer whether the email has an account or not. Too many codes for
+  an email, or from one client address, are `{:error, {:rate_limited, s}}`.
+  """
+  def send_code(params, client_ip) do
+    limits = Application.fetch_env!(:networth, :code_limits)
+
+    with {:ok, email} <- email(params),
+         :ok <- limited({:code_email, email}, limits[:per_email]),
+         :ok <- limited({:code_ip, client_ip}, limits[:per_ip]) do
+      code = :crypto.strong_rand_bytes(4) |> :binary.decode_unsigned() |> rem(1_000_000)
+      code = code |> Integer.to_string() |> String.pad_leading(6, "0")
+
+      DB.query!(
+        """
+        INSERT INTO login_codes (email, code_hash, attempts, expires_at)
+        VALUES ($1, $2, 0, now() + make_interval(mins => $3))
+        ON CONFLICT (email) DO UPDATE
+          SET code_hash = EXCLUDED.code_hash, attempts = 0, expires_at = EXCLUDED.expires_at
+        """,
+        [email, code_hash(email, code), @code_ttl_minutes]
+      )
+
+      Mail.login_code(email, code)
+    end
+  end
+
+  defp limited(key, {limit, window}) do
+    case RateLimit.check(key, limit) do
+      :ok -> RateLimit.record(key, window)
+      {:error, retry_after} -> {:error, {:rate_limited, retry_after}}
+    end
+  end
+
+  @doc """
+  Signs in with the code sent to the email: `{:ok, %{user, token, created}}`.
+  An email without an account needs a `name` too, and becomes a user; asked
+  without one it is `name: :required`, and the code stays good. A wrong code
+  counts a try (`code: :wrong`); a spent, old or unknown one is
+  `code: :expired`.
+  """
+  def sign_in_with_code(params, device \\ %{}) do
+    with {:ok, %{email: email, code: code}} <-
+           Params.all(email: email(params), code: Params.string(params, "code", required: true)) do
+      DB.transaction(fn ->
+        with :ok <- check_code(email, code),
+             {:ok, user, created} <- user_for(email, params) do
+          DB.query!("DELETE FROM login_codes WHERE email = $1", [email])
+          %{user: user, token: create_session(user.id, device), created: created}
+        else
+          error -> error
+        end
+      end)
+      |> case do
+        {:ok, {:error, _} = error} -> error
+        other -> other
+      end
+    end
+  end
+
+  defp check_code(email, code) do
+    row =
+      DB.one(
+        """
+        SELECT code_hash, attempts < $2 AND expires_at > now() AS live
+        FROM login_codes WHERE email = $1 FOR UPDATE
+        """,
+        [email, @code_tries]
+      )
+
+    cond do
+      row == nil or not row.live ->
+        Params.invalid("code", :expired)
+
+      :crypto.hash_equals(row.code_hash, code_hash(email, String.trim(code))) ->
+        :ok
+
+      true ->
+        DB.query!("UPDATE login_codes SET attempts = attempts + 1 WHERE email = $1", [email])
+        Params.invalid("code", :wrong)
+    end
+  end
+
+  defp user_for(email, params) do
+    case DB.one("SELECT #{@user_columns} FROM users WHERE email = $1", [email], User) do
+      %User{} = user ->
+        {:ok, user, false}
+
+      nil ->
+        with {:ok, user} <- create(%{"email" => email, "name" => params["name"]}),
+             do: {:ok, user, true}
+    end
+  end
+
+  # Bound to the email, so a code's hash means nothing for another address.
+  defp code_hash(email, code), do: :crypto.hash(:sha256, email <> ":" <> code)
 
   @doc """
   Password login with brute-force protection: too many failed attempts for
@@ -89,7 +185,7 @@ defmodule Networth.Users do
       ])
 
     cond do
-      row && verify_password(password, row.password_hash) ->
+      row && row.password_hash && verify_password(password, row.password_hash) ->
         {:ok, struct!(User, Map.delete(row, :password_hash))}
 
       row ->
@@ -117,14 +213,18 @@ defmodule Networth.Users do
   end
 
   @doc """
-  Changes the password after checking the current one (`current_password`).
+  Sets the password: a first one with the session alone (it proves who
+  asks), a change after checking the current one (`current_password`).
   Every other session of the user ends; `keep_session` (the id of the one
   asking) stays.
   """
-  def change_password(%User{} = user, keep_session, params) do
-    with {:ok, %{current: current, new: new}} <-
-           Params.all(current: current_password(params), new: password(params)),
-         {:ok, _} <- check_current(user, current) do
+  def set_password(%User{} = user, keep_session, params) do
+    with {:ok, %{new: new}} <-
+           Params.all(
+             current: if(user.has_password, do: current_password(params), else: {:ok, nil}),
+             new: password(params)
+           ),
+         :ok <- check_current(user, params["current_password"]) do
       {:ok, :ok} =
         DB.transaction(fn ->
           DB.query!("UPDATE users SET password_hash = $2 WHERE id = $1", [
@@ -151,9 +251,11 @@ defmodule Networth.Users do
     end
   end
 
+  defp check_current(%User{has_password: false}, _password), do: :ok
+
   defp check_current(user, password) do
     case authenticate(user.email, password) do
-      {:ok, _} = ok -> ok
+      {:ok, _} -> :ok
       {:error, :invalid_credentials} -> Params.invalid("current_password", :wrong_password)
     end
   end
@@ -190,7 +292,7 @@ defmodule Networth.Users do
       DB.one(
         """
         SELECT s.id AS session_id, s.last_seen_at < now() - interval '5 minutes' AS stale,
-          u.id, u.email, u.name, u.inserted_at
+          u.id, u.email, u.name, u.inserted_at, u.password_hash IS NOT NULL AS has_password
         FROM user_sessions s JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = $1 AND s.expires_at > now()
         """,
@@ -206,7 +308,7 @@ defmodule Networth.Users do
 
       %{
         id: row.session_id,
-        user: struct!(User, Map.take(row, [:id, :email, :name, :inserted_at]))
+        user: struct!(User, Map.take(row, [:id, :email, :name, :inserted_at, :has_password]))
       }
     end
   end

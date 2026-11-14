@@ -107,7 +107,7 @@ async function skip(d: DuePayment) {
 <template>
   <section v-if="now.length" ref="list" class="due">
     <header class="head">
-      <span class="label">{{ t("due.title") }} · {{ waiting }}</span>
+      <span class="label"> {{ t("due.title") }} <span class="count">{{ waiting }}</span> </span>
       <RouterLink :to="{ name: 'recurring' }" class="all">
         {{ t("due.all") }} <PhArrowRight :size="12" />
       </RouterLink>
@@ -189,12 +189,12 @@ async function skip(d: DuePayment) {
 </template>
 
 <style scoped>
-/* A panel of its own: the one place on the page that waits for a decision. */
+/* A frame of its own, as "Getting started" has: what waits for a decision. */
 .due {
   margin-bottom: var(--space-5);
   padding: var(--space-3) var(--space-4) var(--space-2);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
-  background: var(--hover);
 }
 .head {
   display: flex;
@@ -203,8 +203,13 @@ async function skip(d: DuePayment) {
   margin-bottom: var(--space-2);
 }
 .label {
-  font-size: var(--text-sm);
   font-weight: 600;
+}
+.count {
+  margin-left: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
 }
 .all {
   display: inline-flex;
@@ -222,6 +227,9 @@ async function skip(d: DuePayment) {
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-2) 0;
+}
+/* Lines only between payments: the frame already holds them. */
+.item + .item {
   border-top: 1px solid var(--rule);
 }
 .about {
@@ -274,16 +282,12 @@ async function skip(d: DuePayment) {
   color: var(--muted);
 }
 .later {
-  margin: var(--space-1) 0 0;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--rule);
+  margin: var(--space-1) 0 var(--space-1);
   color: var(--muted);
   font-size: var(--text-sm);
 }
 .later.alone {
   margin: 0 0 var(--space-4);
-  padding: 0;
-  border: 0;
 }
 .later a {
   color: var(--fg);

@@ -8,6 +8,7 @@ defmodule Networth.ConnCase do
 
   import Plug.Conn
   import Plug.Test
+  import ExUnit.Assertions
 
   alias Networth.Web.Router
 
@@ -47,10 +48,18 @@ defmodule Networth.ConnCase do
 
   def call(conn), do: Router.call(conn, Router.init([]))
 
-  @doc "Registers a user over HTTP; returns `{token, personal_workspace_id}`."
+  @doc """
+  Signs up over HTTP with a code, sets the password "password123" and makes
+  a workspace; returns `{token, workspace_id}`.
+  """
   def register(email) do
+    {204, nil} = request(:post, "/api/login/code", %{email: email})
+    assert_received {:mail, :login_code, ^email, code}
+
     {201, %{"token" => token}} =
-      request(:post, "/api/register", %{email: email, name: "U", password: "password123"})
+      request(:post, "/api/login/code/verify", %{email: email, code: code, name: "U"})
+
+    {204, nil} = request(:post, "/api/me/password", %{password: "password123"}, token)
 
     {201, %{"workspace" => %{"id" => id}}} =
       request(:post, "/api/workspaces", %{name: "Personal", language: "en"}, token)

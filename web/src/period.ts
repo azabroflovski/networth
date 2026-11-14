@@ -18,6 +18,15 @@ export function wholeMonth(period: Period): string | null {
   return period.from === from && period.to === to ? month : null;
 }
 
+// A whole calendar year: its number ("2026"), else null.
+export function wholeYear(period: Period): string | null {
+  if (!period) return null;
+  const year = period.from.slice(0, 4);
+  return period.from === `${year}-01-01` && period.to === `${year}-12-31` ? year : null;
+}
+
+export const yearRange = (year: string) => ({ from: `${year}-01-01`, to: `${year}-12-31` });
+
 // Monday to Sunday, the week of `date`.
 export function weekOf(date: string): { from: string; to: string } {
   const [y = 0, m = 1, d = 1] = date.split("-").map(Number);
@@ -32,7 +41,9 @@ export type Preset =
   | "this_week"
   | "last_week"
   | "this_month"
-  | "last_month";
+  | "last_month"
+  | "this_year"
+  | "last_year";
 
 export function preset(name: Preset, today: string): { from: string; to: string } {
   const month = today.slice(0, 7);
@@ -51,21 +62,29 @@ export function preset(name: Preset, today: string): { from: string; to: string 
       return monthRange(month);
     case "last_month":
       return monthRange(shiftMonth(month, -1));
+    case "this_year":
+      return yearRange(today.slice(0, 4));
+    case "last_year":
+      return yearRange(String(Number(today.slice(0, 4)) - 1));
   }
 }
 
-// The next or previous period of the same length: a month steps by months
-// (they differ in days), any other period by its number of days.
+// The next or previous period of the same length: a year steps by years and
+// a month by months (they differ in days), any other period by its days.
 export function shiftPeriod(period: { from: string; to: string }, step: 1 | -1) {
+  const year = wholeYear(period);
+  if (year) return yearRange(String(Number(year) + step));
   const month = wholeMonth(period);
   if (month) return monthRange(shiftMonth(month, step));
   const length = days(period.from, period.to) * step;
   return { from: shiftDays(period.from, length), to: shiftDays(period.to, length) };
 }
 
-// "Ноябрь 2026", "14 нояб.", "3–10 нояб.", "28 окт. – 3 нояб.", with the
+// "2026", "Ноябрь 2026", "14 нояб.", "3–10 нояб.", "28 окт. – 3 нояб.", with the
 // year where it is not this one.
 export function periodLabel(period: { from: string; to: string }, locale: string, today: string) {
+  const year = wholeYear(period);
+  if (year) return year;
   const month = wholeMonth(period);
   if (month) return formatMonth(month, locale);
   const date = (iso: string, withMonth = true) => {
@@ -100,11 +119,6 @@ export function usePeriod() {
   const allTime = computed(() => period.value === null);
   // As API parameters: none for all time.
   const range = computed(() => period.value ?? {});
-  // The month a monthly view (a report, "nothing this month") stands on.
-  const month = computed(() =>
-    (period.value ?? monthRange(localDate().slice(0, 7))).from.slice(0, 7),
-  );
-
   function go(next: Period) {
     const { from: _f, to: _t, period: _p, ...rest } = route.query;
     router.replace({
@@ -116,10 +130,8 @@ export function usePeriod() {
     period,
     allTime,
     range,
-    month,
     set: go,
     setAllTime: () => go(null),
-    setMonth: (m: string) => go(monthRange(m)),
     shift: (step: 1 | -1) => period.value && go(shiftPeriod(period.value, step)),
   };
 }

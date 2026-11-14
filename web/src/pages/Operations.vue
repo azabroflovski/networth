@@ -10,6 +10,7 @@ import EntryForm from "@/operations/EntryForm.vue";
 import FilterBar from "@/operations/FilterBar.vue";
 import { useFilters } from "@/operations/filters";
 import OperationTable from "@/operations/OperationTable.vue";
+import StartGuide from "@/operations/StartGuide.vue";
 import DueList from "@/recurring/DueList.vue";
 import { session } from "@/session";
 import UiAddButton from "@/ui/UiAddButton.vue";
@@ -42,6 +43,7 @@ const list = computed(() =>
       <UiAddButton @click="entry?.open()" />
     </template>
   </UiPageHeader>
+  <StartGuide @entry="entry?.open()" />
   <EntryForm ref="entry" />
   <!-- What waits to be confirmed is a call to act now, not part of the list:
          no period or filter hides it. -->

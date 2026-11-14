@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { ApiError } from "@/api/client";
 import { errorText, t } from "@/i18n";
 import { showError } from "@/notice";
-import { changePassword, session, updateProfile } from "@/session";
+import { session, setPassword, updateProfile } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiTextField from "@/ui/UiTextField.vue";
@@ -25,7 +25,7 @@ async function submit() {
     return;
   }
   try {
-    await changePassword(current.value, password.value);
+    await setPassword(password.value, session.user?.has_password ? current.value : undefined);
     current.value = password.value = repeat.value = "";
     done.value = true;
   } catch (e) {
@@ -42,15 +42,18 @@ async function submit() {
 
 <template>
   <dl v-if="session.user" class="fields">
-    <dt>{{ t("auth.name") }}</dt>
+    <dt>{{ t("profile.name") }}</dt>
     <dd><UiInlineText :value="session.user.name" @save="saveName" /></dd>
     <dt>{{ t("auth.email") }}</dt>
     <dd>{{ session.user.email }}</dd>
   </dl>
 
+  <!-- One signs in by a code from the email; a password is the person's
+       choice: set here, then changed with the current one. -->
   <h2>{{ t("profile.password") }}</h2>
+  <p v-if="!session.user?.has_password" class="hint">{{ t("profile.none") }}</p>
   <form class="password" autocomplete="off" @submit.prevent="submit">
-    <label>
+    <label v-if="session.user?.has_password">
       <span>{{ t("profile.current") }}</span>
       <UiTextField
         v-model="current"
@@ -80,9 +83,15 @@ async function submit() {
       />
       <small v-if="errors.repeat">{{ errors.repeat }}</small>
     </label>
-    <p class="hint">{{ done ? t("profile.changed") : t("profile.hint") }}</p>
-    <UiButton type="submit" variant="primary" :disabled="!current || !password">
-      {{ t("profile.change") }}
+    <p v-if="session.user?.has_password || done" class="hint">
+      {{ done ? t("profile.changed") : t("profile.hint") }}
+    </p>
+    <UiButton
+      type="submit"
+      variant="primary"
+      :disabled="!password || (session.user?.has_password && !current)"
+    >
+      {{ session.user?.has_password ? t("profile.change") : t("profile.set") }}
     </UiButton>
   </form>
 </template>
@@ -133,5 +142,10 @@ small {
 .hint {
   margin: 0;
   font-size: var(--text-sm);
+}
+/* Said before the form: there is no password yet. */
+h2 + .hint {
+  max-width: 480px;
+  margin-bottom: var(--space-4);
 }
 </style>

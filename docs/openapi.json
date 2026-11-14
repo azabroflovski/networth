@@ -98,12 +98,107 @@
         ]
       }
     },
-    "/api/register": {
+    "/api/login/code": {
       "post": {
-        "summary": "Create a user with a personal workspace; returns a token or sets the session cookie",
+        "summary": "Send a six-digit sign-in code to the email (a new one replaces the old)",
+        "description": "The same answer whether the email has an account or not. Until a mail service is set up the code is written to the server log.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "description": "Too many codes for this email or address; Retry-After says when"
+          }
+        },
+        "security": [],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/login/code/verify": {
+      "post": {
+        "summary": "Sign in, or up, with the code; returns a token or sets the session cookie",
+        "description": "A code lives ten minutes and takes five tries (errors code: wrong, expired). An email without an account needs a name; asked without one the answer is name: required and the code stays good.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "For an email without an account"
+                  },
+                  "session": {
+                    "type": "string",
+                    "enum": [
+                      "cookie"
+                    ],
+                    "description": "Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned"
+                  }
+                },
+                "required": [
+                  "email",
+                  "code"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    },
+                    "token": {
+                      "type": "string",
+                      "description": "Absent when session is cookie"
+                    }
+                  },
+                  "required": [
+                    "user"
+                  ]
+                }
+              }
+            }
+          },
           "201": {
-            "description": "OK",
+            "description": "A new user, signed in (without a workspace: create one with POST /api/workspaces)",
             "content": {
               "application/json": {
                 "schema": {
@@ -128,45 +223,10 @@
             "$ref": "#/components/responses/422"
           }
         },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "email": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "password": {
-                    "type": "string",
-                    "minLength": 8
-                  },
-                  "session": {
-                    "type": "string",
-                    "enum": [
-                      "cookie"
-                    ],
-                    "description": "Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned"
-                  }
-                },
-                "required": [
-                  "email",
-                  "name",
-                  "password"
-                ]
-              }
-            }
-          }
-        },
         "security": [],
         "tags": [
           "auth"
-        ],
-        "description": "The user starts without a workspace: create one with POST /api/workspaces."
+        ]
       }
     },
     "/api/login": {
@@ -3652,7 +3712,7 @@
     },
     "/api/me/password": {
       "post": {
-        "summary": "Change the password; every other session of the user ends",
+        "summary": "Set the password (a first one with the session alone, a change with the current one); every other session ends",
         "tags": [
           "auth"
         ],
@@ -3664,7 +3724,8 @@
                 "type": "object",
                 "properties": {
                   "current_password": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Required when the user has a password"
                   },
                   "password": {
                     "type": "string",
@@ -3673,7 +3734,6 @@
                   }
                 },
                 "required": [
-                  "current_password",
                   "password"
                 ]
               }
@@ -4128,13 +4188,18 @@
           },
           "inserted_at": {
             "$ref": "#/components/schemas/DateTime"
+          },
+          "has_password": {
+            "type": "boolean",
+            "description": "Whether a password is set; signing in by a code needs none"
           }
         },
         "required": [
           "id",
           "email",
           "name",
-          "inserted_at"
+          "inserted_at",
+          "has_password"
         ]
       },
       "Workspace": {

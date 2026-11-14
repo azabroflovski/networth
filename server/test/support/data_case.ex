@@ -35,10 +35,12 @@ defmodule Networth.DataCase do
     Networth.RateLimit.reset_all()
   end
 
-  @doc "Registers a user and returns the user, their personal workspace and its scope."
+  @doc """
+  A user (password "correct horse"), their personal workspace and its scope.
+  """
   def register!(email \\ "user#{System.unique_integer([:positive])}@example.com") do
-    {:ok, %{user: user}} =
-      Users.register(%{"email" => email, "name" => "Test User", "password" => "correct horse"})
+    {:ok, user} = Users.create(%{"email" => email, "name" => "Test User"})
+    :ok = Users.set_password(user, nil, %{"password" => "correct horse"})
 
     {:ok, workspace} = Workspaces.create(user.id, %{"name" => "Personal", "language" => "en"})
 

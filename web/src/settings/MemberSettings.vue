@@ -84,6 +84,15 @@ async function revoke(id: string) {
 </script>
 
 <template>
+  <template v-if="owner">
+    <form class="invite" @submit.prevent="sendInvite">
+      <UiTextField v-model="email" type="email" :placeholder="t('settings.invite_email')" />
+      <UiButton type="submit">{{ t("settings.invite") }}</UiButton>
+    </form>
+    <p class="hint">{{ t("settings.invite_hint") }}</p>
+  </template>
+
+  <!-- One list of the workspace's people: who is in, then who is asked in. -->
   <ul class="list">
     <li v-for="m in list" :key="m.user_id">
       <span class="who">
@@ -114,11 +123,7 @@ async function revoke(id: string) {
         </button>
       </UiConfirm>
     </li>
-  </ul>
-
-  <template v-if="owner">
-    <h3>{{ t("settings.invitations") }}</h3>
-    <ul v-if="pending.length" class="list">
+    <template v-if="owner">
       <li v-for="inv in pending" :key="inv.id">
         <span class="who">{{ inv.email }}</span>
         <span class="muted">{{ t("settings.waiting") }}</span>
@@ -128,13 +133,8 @@ async function revoke(id: string) {
           </button>
         </UiConfirm>
       </li>
-    </ul>
-    <form class="invite" @submit.prevent="sendInvite">
-      <UiTextField v-model="email" type="email" :placeholder="t('settings.invite_email')" />
-      <UiButton type="submit">{{ t("settings.invite") }}</UiButton>
-    </form>
-    <p class="hint">{{ t("settings.invite_hint") }}</p>
-  </template>
+    </template>
+  </ul>
 </template>
 
 <style scoped>
@@ -182,20 +182,13 @@ async function revoke(id: string) {
   color: var(--danger);
   background: var(--hover);
 }
-h3 {
-  margin: var(--space-5) 0 var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
 .invite {
   display: flex;
   gap: var(--space-2);
   max-width: 480px;
-  margin-top: var(--space-3);
 }
 .hint {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-2) 0 var(--space-5);
   color: var(--muted);
   font-size: var(--text-sm);
 }

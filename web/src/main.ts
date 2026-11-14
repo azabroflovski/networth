@@ -8,6 +8,7 @@ import "@fontsource/onest/500.css";
 import "@fontsource/onest/600.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
+import "./styles/calendar.css";
 
 startTheme();
 

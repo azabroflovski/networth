@@ -1,7 +1,7 @@
 # Demo data for development: `mix db.seed`.
 #
 # Two users (demo@networth.local and partner@networth.local, password
-# "demo-password"), a personal workspace with three months of operations,
+# "demo-password", set as one would in the app), a personal workspace with three months of operations,
 # busy last days (several entries a day, sums and dollars on one day, a
 # day with a single entry), debts with two people, recurring payments in
 # every state (overdue, due today, amount to enter, later, automatic,
@@ -15,15 +15,14 @@ password = "demo-password"
 ok! = fn {:ok, value} -> value end
 iso = &Date.to_iso8601/1
 
+user! = fn email, name ->
+  user = ok!.(Users.create(%{"email" => email, "name" => name}))
+  :ok = Users.set_password(user, nil, %{"password" => password})
+  user
+end
+
 seed = fn ->
-  %{user: demo} =
-    ok!.(
-      Users.register(%{
-        "email" => "demo@networth.local",
-        "name" => "Demo",
-        "password" => password
-      })
-    )
+  demo = user!.("demo@networth.local", "Demo")
 
   personal =
     ok!.(
@@ -34,14 +33,7 @@ seed = fn ->
       })
     )
 
-  %{user: partner} =
-    ok!.(
-      Users.register(%{
-        "email" => "partner@networth.local",
-        "name" => "Partner",
-        "password" => password
-      })
-    )
+  partner = user!.("partner@networth.local", "Partner")
 
   s = ok!.(Workspaces.authorize(demo.id, personal.id))
   today = Workspaces.today(s)

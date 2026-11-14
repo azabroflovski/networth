@@ -1,78 +1,141 @@
 defmodule Networth.UsersTest do
   use Networth.DataCase
 
-  describe "register/1" do
-    test "returns a working token" do
-      {:ok, %{user: user, token: token}} =
-        Users.register(%{"email" => "t@example.com", "name" => "T", "password" => "password1"})
+  describe "create/1" do
+    test "makes the user alone, without a password: the workspace is theirs to make" do
+      {:ok, user} = Users.create(%{"email" => "Alice@Example.com", "name" => "A"})
 
-      assert Users.get_session(token).user.id == user.id
-    end
-
-    test "creates the user alone: the workspace is theirs to make" do
-      {:ok, %{user: user}} =
-        Users.register(%{
-          "email" => "Alice@Example.com",
-          "name" => "A",
-          "password" => "password1"
-        })
-
-      assert user.email == "alice@example.com"
+      assert {user.email, user.has_password} == {"alice@example.com", false}
       assert Workspaces.list_for_user(user.id) == []
     end
 
-    test "rejects a duplicate email regardless of case and leaves nothing behind" do
+    test "rejects a duplicate email regardless of case, and reports every field" do
       register!("bob@example.com")
 
       assert {:error, {:invalid, %{"email" => %{code: :already_exists}}}} =
-               Users.register(%{
-                 "email" => "BOB@example.com",
-                 "name" => "Bob",
-                 "password" => "password1"
-               })
+               Users.create(%{"email" => "BOB@example.com", "name" => "Bob"})
+
+      assert {:error,
+              {:invalid, %{"email" => %{code: :invalid_email}, "name" => %{code: :blank}}}} =
+               Users.create(%{"email" => "nope", "name" => " "})
 
       assert %{n: 1} = DB.one("SELECT count(*) AS n FROM users")
     end
 
-    test "reports every invalid field at once" do
-      assert {:error, {:invalid, errors}} =
-               Users.register(%{"email" => "nope", "name" => " ", "password" => "short"})
-
-      assert %{
-               "email" => %{code: :invalid_email},
-               "name" => %{code: :blank},
-               "password" => %{code: :invalid_length, min: 8, max: 256}
-             } = errors
-    end
-
-    test "validates input" do
-      assert {:error, {:invalid, %{"email" => _}}} =
-               Users.register(%{"email" => "nope", "name" => "X", "password" => "password1"})
-
-      assert {:error, {:invalid, %{"password" => _}}} =
-               Users.register(%{"email" => "a@b.c", "name" => "X", "password" => "short"})
-
-      assert {:error, {:invalid, %{"name" => _}}} =
-               Users.register(%{"email" => "a@b.c", "name" => " ", "password" => "password1"})
-    end
-
-    test "concurrent registrations with the same email create exactly one user" do
+    test "concurrent sign-ups with the same email create exactly one user" do
       results =
         1..5
         |> Enum.map(fn _ ->
-          Task.async(fn ->
-            Users.register(%{
-              "email" => "race@example.com",
-              "name" => "R",
-              "password" => "password1"
-            })
-          end)
+          Task.async(fn -> Users.create(%{"email" => "race@example.com", "name" => "R"}) end)
         end)
         |> Enum.map(&Task.await/1)
 
       assert Enum.count(results, &match?({:ok, _}, &1)) == 1
       assert %{n: 1} = DB.one("SELECT count(*) AS n FROM users")
-      assert %{n: 1} = DB.one("SELECT count(*) AS n FROM users")
+    end
+  end
+
+  describe "signing in with a code" do
+    @ip {10, 0, 0, 1}
+
+    defp code!(email) do
+      :ok = Users.send_code(%{"email" => email}, @ip)
+      assert_received {:mail, :login_code, ^email, code}
+      code
+    end
+
+    test "a new email gives its name and becomes a user; the code is spent" do
+      code = code!("new@example.com")
+      sign_in = %{"email" => " New@Example.com", "code" => code}
+
+      # Asked without a name, the code stays good.
+      assert {:error, {:invalid, %{"name" => %{code: :required}}}} =
+               Users.sign_in_with_code(sign_in)
+
+      assert {:ok, %{user: user, token: token, created: true}} =
+               Users.sign_in_with_code(Map.put(sign_in, "name", "Nina"))
+
+      assert {user.email, user.name, user.has_password} == {"new@example.com", "Nina", false}
+      assert Users.get_session(token).user.id == user.id
+
+      assert {:error, {:invalid, %{"code" => %{code: :expired}}}} =
+               Users.sign_in_with_code(sign_in)
+    end
+
+    test "an account signs in, the code sent alike for any email" do
+      %{user: user} = register!("bob@example.com")
+      code = code!("bob@example.com")
+
+      assert {:ok, %{user: %{id: id}, created: false}} =
+               Users.sign_in_with_code(%{"email" => "bob@example.com", "code" => code})
+
+      assert id == user.id
+    end
+
+    test "wrong codes count; five spend it, and a new code replaces the old" do
+      code = code!("c@example.com")
+
+      sign_in =
+        &Users.sign_in_with_code(%{"email" => "c@example.com", "code" => &1, "name" => "C"})
+
+      wrong = if code == "000000", do: "111111", else: "000000"
+
+      for _ <- 1..5,
+          do: assert({:error, {:invalid, %{"code" => %{code: :wrong}}}} = sign_in.(wrong))
+
+      assert {:error, {:invalid, %{"code" => %{code: :expired}}}} = sign_in.(code)
+
+      old = code!("c@example.com")
+      new = code!("c@example.com")
+      if old != new, do: assert({:error, {:invalid, %{"code" => _}}} = sign_in.(old))
+      assert {:ok, _} = sign_in.(new)
+    end
+
+    test "a code lives ten minutes" do
+      code = code!("d@example.com")
+      DB.query!("UPDATE login_codes SET expires_at = now() - interval '1 second'")
+
+      assert {:error, {:invalid, %{"code" => %{code: :expired}}}} =
+               Users.sign_in_with_code(%{"email" => "d@example.com", "code" => code})
+    end
+
+    test "codes are limited per email and per client address" do
+      for _ <- 1..5, do: :ok = Users.send_code(%{"email" => "e@example.com"}, @ip)
+
+      assert {:error, {:rate_limited, _}} = Users.send_code(%{"email" => "e@example.com"}, @ip)
+
+      for i <- 1..15, do: Users.send_code(%{"email" => "f#{i}@example.com"}, @ip)
+
+      assert {:error, {:rate_limited, _}} = Users.send_code(%{"email" => "g@example.com"}, @ip)
+      assert :ok = Users.send_code(%{"email" => "g@example.com"}, {10, 0, 0, 2})
+    end
+
+    test "an email is checked" do
+      assert {:error, {:invalid, %{"email" => %{code: :invalid_email}}}} =
+               Users.send_code(%{"email" => "nope"}, @ip)
+    end
+  end
+
+  describe "set_password/3" do
+    test "a first password needs only the session; a change needs the current one" do
+      {:ok, user} = Users.create(%{"email" => "p@example.com", "name" => "P"})
+      assert {:error, :invalid_credentials} = Users.authenticate("p@example.com", "")
+
+      assert {:error, {:invalid, %{"password" => %{code: :invalid_length}}}} =
+               Users.set_password(user, nil, %{"password" => "short"})
+
+      assert :ok = Users.set_password(user, nil, %{"password" => "first-password"})
+      assert {:ok, user} = Users.authenticate("p@example.com", "first-password")
+      assert user.has_password
+
+      assert {:error, {:invalid, %{"current_password" => %{code: :required}}}} =
+               Users.set_password(user, nil, %{"password" => "second-password"})
+
+      assert :ok =
+               Users.set_password(user, nil, %{
+                 "current_password" => "first-password",
+                 "password" => "second-password"
+               })
     end
   end
 
@@ -163,7 +226,7 @@ defmodule Networth.UsersTest do
     end
 
     test "every other device can be signed out at once", ctx do
-      assert Users.end_other_sessions(ctx.user, ctx.laptop) >= 2
+      assert Users.end_other_sessions(ctx.user, ctx.laptop) == 1
       assert [%{id: id}] = Users.list_sessions(ctx.user, ctx.laptop)
       assert id == ctx.laptop
     end

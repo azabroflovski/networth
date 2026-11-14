@@ -21,28 +21,22 @@ import {
   RangeCalendarRoot,
 } from "reka-ui";
 import { computed, ref, watch } from "vue";
-import { formatMonth, localDate, shiftMonth } from "@/dates";
+import { formatMonth, localDate } from "@/dates";
 import { locale, t } from "@/i18n";
-import { type Preset, periodLabel, preset, usePeriod, wholeMonth } from "@/period";
+import { type Preset, periodLabel, preset, usePeriod } from "@/period";
 
-// The period of a list: arrows step by its own length (a day, a week, a
-// month), the label opens ready periods beside a calendar for any day or
-// days, and all time where the list allows it. `months` keeps it to whole
-// months (a report: its limits are monthly), picked from a year's grid.
-const props = defineProps<{ allowAllTime?: boolean; months?: boolean }>();
+// The period of a list or a report: arrows step by its own length (a day, a
+// week, a month, a year), the label opens ready periods beside a calendar
+// for any day or days, and all time where the page allows it.
+defineProps<{ allowAllTime?: boolean }>();
 
-const { period, allTime, month, set, setAllTime, setMonth, shift } = usePeriod();
+const { period, allTime, set, setAllTime, shift } = usePeriod();
 const open = ref(false);
 const today = localDate();
 
-const label = computed(() => {
-  if (props.months) return formatMonth(month.value, locale.value);
-  if (!period.value) return t("period.all_time");
-  return periodLabel(period.value, locale.value, today);
-});
-
-const step = (direction: 1 | -1) =>
-  props.months ? setMonth(shiftMonth(month.value, direction)) : shift(direction);
+const label = computed(() =>
+  period.value ? periodLabel(period.value, locale.value, today) : t("period.all_time"),
+);
 
 // Ready periods; the one on screen is marked.
 const presets: Preset[] = [
@@ -52,6 +46,8 @@ const presets: Preset[] = [
   "last_week",
   "this_month",
   "last_month",
+  "this_year",
+  "last_year",
 ];
 const isOn = (name: Preset) => {
   const p = preset(name, today);
@@ -89,37 +85,16 @@ watch(range, (value) => {
   set(next);
   open.value = false;
 });
-
-// A year's months, for `months`.
-const year = ref(Number(month.value.slice(0, 4)));
-watch(open, (value) => value && (year.value = Number(month.value.slice(0, 4))));
-const yearMonths = computed(() =>
-  Array.from({ length: 12 }, (_, i) => {
-    const value = `${year.value}-${String(i + 1).padStart(2, "0")}`;
-    const name = new Intl.DateTimeFormat(locale.value, { month: "short" }).format(
-      new Date(year.value, i, 1),
-    );
-    return { value, name: name.replace(".", "") };
-  }),
-);
-
-function pickMonth(value: string) {
-  setMonth(value);
-  open.value = false;
-}
-
-const showsArrows = computed(() => props.months || !allTime.value);
-const onMonth = computed(() => (props.months ? month.value : wholeMonth(period.value)));
 </script>
 
 <template>
   <div class="period">
     <button
-      v-if="showsArrows"
+      v-if="!allTime"
       type="button"
       class="step"
       v-tip="t('period.previous')"
-      @click="step(-1)"
+      @click="shift(-1)"
     >
       <PhCaretLeft />
     </button>
@@ -129,102 +104,73 @@ const onMonth = computed(() => (props.months ? month.value : wholeMonth(period.v
         <PhCaretDown class="caret" />
       </PopoverTrigger>
       <PopoverPortal>
-        <PopoverContent
-          class="ui-period-content"
-          :class="{ months }"
-          side="bottom"
-          align="start"
-          :side-offset="4"
-        >
-          <template v-if="months">
-            <div class="ui-period-head">
-              <button type="button" class="ui-period-nav" @click="year--"><PhCaretLeft /></button>
-              <span>{{ year }}</span>
-              <button type="button" class="ui-period-nav" @click="year++"><PhCaretRight /></button>
-            </div>
-            <div class="ui-period-months">
-              <button
-                v-for="m in yearMonths"
-                :key="m.value"
-                type="button"
-                :class="{ on: m.value === onMonth, now: m.value === today.slice(0, 7) }"
-                @click="pickMonth(m.value)"
-              >
-                {{ m.name }}
-              </button>
-            </div>
-          </template>
-
-          <template v-else>
-            <div class="ui-period-presets">
-              <button
-                v-for="name in presets"
-                :key="name"
-                type="button"
-                :class="{ on: isOn(name) }"
-                @click="choose(name)"
-              >
-                {{ t(`period.${name}`) }}
-              </button>
-              <button
-                v-if="allowAllTime"
-                type="button"
-                class="ui-period-all"
-                :class="{ on: allTime }"
-                @click="chooseAll"
-              >
-                {{ t("period.all_time") }}
-              </button>
-            </div>
-            <RangeCalendarRoot
-              v-slot="{ weekDays, grid }"
-              v-model="range"
-              :locale="locale"
-              :week-starts-on="1"
-              fixed-weeks
-              class="ui-calendar"
+        <PopoverContent class="ui-period-content" side="bottom" align="start" :side-offset="4">
+          <div class="ui-period-presets">
+            <button
+              v-for="name in presets"
+              :key="name"
+              type="button"
+              :class="{ on: isOn(name) }"
+              @click="choose(name)"
             >
-              <RangeCalendarHeader class="ui-calendar-header">
-                <RangeCalendarPrev class="ui-calendar-nav"><PhCaretLeft /></RangeCalendarPrev>
-                <RangeCalendarHeading class="ui-calendar-heading">
-                  {{ formatMonth(grid[0]?.value.toString().slice(0, 7) ?? month, locale) }}
-                </RangeCalendarHeading>
-                <RangeCalendarNext class="ui-calendar-nav"><PhCaretRight /></RangeCalendarNext>
-              </RangeCalendarHeader>
-              <RangeCalendarGrid
-                v-for="m in grid"
-                :key="m.value.toString()"
-                class="ui-calendar-grid"
-              >
-                <RangeCalendarGridHead>
-                  <RangeCalendarGridRow>
-                    <RangeCalendarHeadCell
-                      v-for="day in weekDays"
-                      :key="day"
-                      class="ui-calendar-head"
-                    >
-                      {{ day }}
-                    </RangeCalendarHeadCell>
-                  </RangeCalendarGridRow>
-                </RangeCalendarGridHead>
-                <RangeCalendarGridBody>
-                  <RangeCalendarGridRow v-for="(week, i) in m.rows" :key="i">
-                    <RangeCalendarCell v-for="day in week" :key="day.toString()" :date="day">
-                      <RangeCalendarCellTrigger
-                        :day="day"
-                        :month="m.value"
-                        class="ui-calendar-day ui-range-day"
-                      />
-                    </RangeCalendarCell>
-                  </RangeCalendarGridRow>
-                </RangeCalendarGridBody>
-              </RangeCalendarGrid>
-            </RangeCalendarRoot>
-          </template>
+              {{ t(`period.${name}`) }}
+            </button>
+            <button
+              v-if="allowAllTime"
+              type="button"
+              class="ui-period-all"
+              :class="{ on: allTime }"
+              @click="chooseAll"
+            >
+              {{ t("period.all_time") }}
+            </button>
+          </div>
+          <RangeCalendarRoot
+            v-slot="{ weekDays, grid }"
+            v-model="range"
+            :locale="locale"
+            :week-starts-on="1"
+            fixed-weeks
+            class="ui-calendar"
+          >
+            <RangeCalendarHeader class="ui-calendar-header">
+              <RangeCalendarPrev class="ui-calendar-nav"><PhCaretLeft /></RangeCalendarPrev>
+              <RangeCalendarHeading class="ui-calendar-heading">
+                {{
+                  formatMonth(grid[0]?.value.toString().slice(0, 7) ?? today.slice(0, 7), locale)
+                }}
+              </RangeCalendarHeading>
+              <RangeCalendarNext class="ui-calendar-nav"><PhCaretRight /></RangeCalendarNext>
+            </RangeCalendarHeader>
+            <RangeCalendarGrid v-for="m in grid" :key="m.value.toString()" class="ui-calendar-grid">
+              <RangeCalendarGridHead>
+                <RangeCalendarGridRow>
+                  <RangeCalendarHeadCell
+                    v-for="day in weekDays"
+                    :key="day"
+                    class="ui-calendar-head"
+                  >
+                    {{ day }}
+                  </RangeCalendarHeadCell>
+                </RangeCalendarGridRow>
+              </RangeCalendarGridHead>
+              <RangeCalendarGridBody>
+                <RangeCalendarGridRow v-for="(week, i) in m.rows" :key="i">
+                  <RangeCalendarCell v-for="day in week" :key="day.toString()" :date="day">
+                    <RangeCalendarCellTrigger
+                      :day="day"
+                      :month="m.value"
+                      class="ui-calendar-day ui-range-day"
+                    />
+                  </RangeCalendarCell>
+                </RangeCalendarGridRow>
+              </RangeCalendarGridBody>
+            </RangeCalendarGrid>
+          </RangeCalendarRoot>
         </PopoverContent>
       </PopoverPortal>
     </PopoverRoot>
-    <button v-if="showsArrows" type="button" class="step" v-tip="t('period.next')" @click="step(1)">
+    <button v-if="!allTime" type="button" class="step" v-tip="t('period.next')" @click="shift(1)">
       <PhCaretRight />
     </button>
   </div>
@@ -276,8 +222,8 @@ const onMonth = computed(() => (props.months ? month.value : wholeMonth(period.v
 </style>
 
 <style>
-/* Unscoped: content is portalled to body. Calendar cells share the date
-   picker's look (.ui-calendar-*). */
+/* Unscoped: content is portalled to body. The calendar's look is
+   styles/calendar.css. */
 .ui-period-content {
   z-index: 30;
   display: flex;
@@ -288,10 +234,6 @@ const onMonth = computed(() => (props.months ? month.value : wholeMonth(period.v
   background: var(--bg);
   color: var(--fg);
 }
-.ui-period-content.months {
-  display: block;
-  width: 240px;
-}
 .ui-period-presets {
   display: flex;
   flex-direction: column;
@@ -300,15 +242,6 @@ const onMonth = computed(() => (props.months ? month.value : wholeMonth(period.v
   padding-right: var(--space-3);
   border-right: 1px solid var(--rule);
 }
-.ui-period-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-2);
-  font-weight: 500;
-}
-.ui-period-nav,
-.ui-period-months button,
 .ui-period-presets button {
   border: 0;
   border-radius: var(--radius);
@@ -324,29 +257,9 @@ const onMonth = computed(() => (props.months ? month.value : wholeMonth(period.v
 .ui-period-presets .ui-period-all {
   margin-top: auto;
 }
-.ui-period-nav {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-}
-.ui-period-months {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2px;
-}
-.ui-period-months button {
-  padding: var(--space-1) 0;
-}
-.ui-period-months button.now {
-  color: var(--accent);
-}
-.ui-period-nav:hover,
-.ui-period-months button:hover,
 .ui-period-presets button:hover {
   background: var(--hover);
 }
-.ui-period-months button.on,
 .ui-period-presets button.on {
   background: var(--accent);
   color: var(--accent-fg);

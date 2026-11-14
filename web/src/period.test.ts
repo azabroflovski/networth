@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { periodLabel, preset, shiftPeriod, weekOf, wholeMonth } from "./period";
+import { periodLabel, preset, shiftPeriod, weekOf, wholeMonth, wholeYear } from "./period";
 
 const today = "2026-11-14"; // a Saturday
 
@@ -12,6 +12,8 @@ describe("presets", () => {
     expect(preset("this_month", today)).toEqual({ from: "2026-11-01", to: "2026-11-30" });
     expect(preset("last_month", today)).toEqual({ from: "2026-10-01", to: "2026-10-31" });
     expect(weekOf("2026-11-09")).toEqual({ from: "2026-11-09", to: "2026-11-15" });
+    expect(preset("this_year", today)).toEqual({ from: "2026-01-01", to: "2026-12-31" });
+    expect(preset("last_year", today)).toEqual({ from: "2025-01-01", to: "2025-12-31" });
   });
 });
 
@@ -20,6 +22,13 @@ describe("shiftPeriod", () => {
     expect(shiftPeriod({ from: "2026-01-01", to: "2026-01-31" }, 1)).toEqual({
       from: "2026-02-01",
       to: "2026-02-28",
+    });
+  });
+
+  test("a year steps by years", () => {
+    expect(shiftPeriod({ from: "2026-01-01", to: "2026-12-31" }, -1)).toEqual({
+      from: "2025-01-01",
+      to: "2025-12-31",
     });
   });
 
@@ -50,6 +59,11 @@ describe("periodLabel", () => {
     expect(periodLabel({ from: "2025-12-30", to: "2025-12-30" }, "ru", today)).toBe(
       "30 дек. 2025 г.",
     );
+  });
+
+  test("a year by its number", () => {
+    expect(periodLabel({ from: "2025-01-01", to: "2025-12-31" }, "ru", today)).toBe("2025");
+    expect(wholeYear({ from: "2026-01-01", to: "2026-12-30" })).toBeNull();
   });
 
   test("whole months only", () => {

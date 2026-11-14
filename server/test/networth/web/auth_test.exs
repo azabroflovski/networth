@@ -40,8 +40,10 @@ defmodule Networth.Web.AuthTest do
   end
 
   test "the browser session lives in an HttpOnly cookie; changes need the same origin" do
-    signup = %{email: "cookie@example.com", name: "U", password: "password123", session: "cookie"}
-    conn = build(:post, "/api/register", signup) |> call()
+    {204, nil} = request(:post, "/api/login/code", %{email: "cookie@example.com"})
+    assert_received {:mail, :login_code, "cookie@example.com", code}
+    signup = %{email: "cookie@example.com", code: code, name: "U", session: "cookie"}
+    conn = build(:post, "/api/login/code/verify", signup) |> call()
 
     assert conn.status == 201
     refute Map.has_key?(Jason.decode!(conn.resp_body), "token")
@@ -83,10 +85,13 @@ defmodule Networth.Web.AuthTest do
     assert logout.resp_cookies["networth_session"].max_age == 0
     assert (build(:get, "/api/me") |> with_cookie.() |> call()).status == 401
 
+    {204, nil} = request(:post, "/api/login/code", %{email: "cookie@example.com"})
+    assert_received {:mail, :login_code, "cookie@example.com", again}
+
     login =
-      build(:post, "/api/login", %{
+      build(:post, "/api/login/code/verify", %{
         email: "cookie@example.com",
-        password: "password123",
+        code: again,
         session: "cookie"
       })
       |> call()

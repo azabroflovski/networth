@@ -18,7 +18,13 @@ defmodule Networth.Web.Auth do
 
   alias Networth.{Users, Workspaces}
 
-  @public ["/health", "/api/register", "/api/login", "/api/currencies"]
+  @public [
+    "/health",
+    "/api/login",
+    "/api/login/code",
+    "/api/login/code/verify",
+    "/api/currencies"
+  ]
   @cookie "networth_session"
   @safe_methods ["GET", "HEAD", "OPTIONS"]
 

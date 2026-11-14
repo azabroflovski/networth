@@ -7,7 +7,7 @@ import { budgetReport, exponentOf, incomeExpense, netWorthOn, setBudget, store }
 import { formatDay, localDate, monthRange } from "@/dates";
 import { locale, t } from "@/i18n";
 import { negate } from "@/money";
-import { usePeriod } from "@/period";
+import { usePeriod, wholeMonth } from "@/period";
 import { showError } from "@/notice";
 import { session } from "@/session";
 import UiAmountField from "@/ui/UiAmountField.vue";
@@ -16,7 +16,10 @@ import UiMoney from "@/ui/UiMoney.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 import UiSelect from "@/ui/UiSelect.vue";
 
-const { month } = usePeriod();
+// Any period; limits are by the month, so they show on a whole month only.
+const { period } = usePeriod();
+const shown = computed(() => period.value ?? monthRange(localDate().slice(0, 7)));
+const month = computed(() => wholeMonth(shown.value));
 const report = ref<IncomeExpenseReport | null>(null);
 const budgets = ref<BudgetReport["budgets"]>([]);
 const worth = ref<NetWorthReport | null>(null);
@@ -25,17 +28,17 @@ const worth = ref<NetWorthReport | null>(null);
 const weight = (code: string) => store.accounts.filter((a) => a.currency === code).length;
 
 async function load() {
-  const { from, to } = monthRange(month.value);
+  const { from, to } = shown.value;
   try {
-    // Net worth at the end of the month, or today for the current one.
+    // Net worth at the end of the period, or today for the current one.
     const on = to < localDate() ? to : localDate();
     const [r, b, w] = await Promise.all([
       incomeExpense(from, to),
-      budgetReport(month.value),
+      month.value ? budgetReport(month.value) : null,
       netWorthOn(on),
     ]);
     report.value = r;
-    budgets.value = b.budgets;
+    budgets.value = b?.budgets ?? [];
     worth.value = {
       ...w,
       currencies: w.currencies.toSorted((x, y) => weight(y.currency) - weight(x.currency)),
@@ -44,7 +47,7 @@ async function load() {
     showError(e, (code) => t("error.load", { code }));
   }
 }
-watch([month, () => session.workspaceId], load, { immediate: true });
+watch([shown, () => session.workspaceId], load, { immediate: true });
 
 type ExpenseRow = {
   id: string | null;
@@ -102,7 +105,7 @@ async function saveLimit() {
   editing.value = null;
   if (!current) return;
   try {
-    await setBudget(current.id, current.currency, limit.value ?? "0", month.value);
+    await setBudget(current.id, current.currency, limit.value ?? "0", month.value!);
     await load();
   } catch (e) {
     showError(e, (code) => t("error.save", { code }));
@@ -147,7 +150,7 @@ watch(newCategory, async (id) => {
   <UiPageHeader>
     {{ t("nav.report") }}
   </UiPageHeader>
-  <PeriodSwitch months class="report-period" />
+  <PeriodSwitch class="report-period" />
 
   <section v-if="worth?.currencies.length" class="worth">
     <h2>{{ t("report.net_worth", { date: formatDay(worth.on, locale) }) }}</h2>
@@ -204,12 +207,15 @@ watch(newCategory, async (id) => {
     </div>
 
     <h2>{{ t("report.expense") }}</h2>
-    <div class="table">
+    <p v-if="!month" class="muted note">{{ t("report.limits_monthly") }}</p>
+    <div class="table" :class="{ plain: !month }">
       <div class="head expense-grid">
         <span>{{ t("report.category") }}</span>
         <span class="right">{{ t("report.spent") }}</span>
-        <span class="right">{{ t("report.limit") }}</span>
-        <span class="right">{{ t("report.left") }}</span>
+        <template v-if="month">
+          <span class="right">{{ t("report.limit") }}</span>
+          <span class="right">{{ t("report.left") }}</span>
+        </template>
       </div>
       <template v-for="row in s.expenses" :key="row.id ?? 'none'">
         <div class="row expense-grid">
@@ -222,6 +228,7 @@ watch(newCategory, async (id) => {
             hide-code
           />
           <span
+            v-if="month"
             class="right limit"
             :class="{
               editable: row.id,
@@ -246,7 +253,7 @@ watch(newCategory, async (id) => {
             />
             <span v-else-if="row.id" class="muted add-limit">{{ t("report.set_limit") }}</span>
           </span>
-          <span class="right">
+          <span v-if="month" class="right">
             <template v-if="row.budget">
               <UiMoney
                 :class="{ over: row.budget.remaining.startsWith('-') }"
@@ -274,11 +281,13 @@ watch(newCategory, async (id) => {
             :exponent="s.exponent"
             hide-code
           />
-          <span />
-          <span />
+          <template v-if="month">
+            <span />
+            <span />
+          </template>
         </div>
       </template>
-      <div class="row add">
+      <div v-if="month" class="row add">
         <UiSelect
           v-if="addingFor === s.currency"
           v-model="newCategory"
@@ -378,8 +387,13 @@ h2 {
 .expense-grid {
   grid-template-columns: minmax(0, 1fr) 160px 160px 180px;
 }
-.income-grid {
+.income-grid,
+.plain .expense-grid {
   grid-template-columns: minmax(0, 1fr) 160px;
+}
+.note {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  font-size: var(--text-sm);
 }
 .row {
   min-height: var(--row-h);

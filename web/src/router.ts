@@ -9,12 +9,8 @@ const routes: RouteRecordRaw[] = [
     component: () => import("./pages/Auth.vue"),
     meta: { public: true },
   },
-  {
-    path: "/register",
-    name: "register",
-    component: () => import("./pages/Auth.vue"),
-    meta: { public: true },
-  },
+  // Signing up is signing in with a code: one page for both.
+  { path: "/register", redirect: (to) => ({ name: "login", query: to.query }) },
   // The first workspace, or a new one (?new): made before anything else,
   // full screen, without the sidebar.
   {

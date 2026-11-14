@@ -93,7 +93,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/register": {
+    "/api/login/code": {
         parameters: {
             query?: never;
             header?: never;
@@ -103,8 +103,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Create a user with a personal workspace; returns a token or sets the session cookie
-         * @description The user starts without a workspace: create one with POST /api/workspaces.
+         * Send a six-digit sign-in code to the email (a new one replaces the old)
+         * @description The same answer whether the email has an account or not. Until a mail service is set up the code is written to the server log.
          */
         post: {
             parameters: {
@@ -117,8 +117,60 @@ export interface paths {
                 content: {
                     "application/json": {
                         email: string;
-                        name: string;
-                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description No content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                422: components["responses"]["422"];
+                /** @description Too many codes for this email or address; Retry-After says when */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/login/code/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in, or up, with the code; returns a token or sets the session cookie
+         * @description A code lives ten minutes and takes five tries (errors code: wrong, expired). An email without an account needs a name; asked without one the answer is name: required and the code stays good.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        email: string;
+                        code: string;
+                        /** @description For an email without an account */
+                        name?: string;
                         /**
                          * @description Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned
                          * @enum {string}
@@ -128,7 +180,20 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description OK */
+                /** @description Signed in */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            user: components["schemas"]["User"];
+                            /** @description Absent when session is cookie */
+                            token?: string;
+                        };
+                    };
+                };
+                /** @description A new user, signed in (without a workspace: create one with POST /api/workspaces) */
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -2466,7 +2531,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Change the password; every other session of the user ends */
+        /** Set the password (a first one with the session alone, a change with the current one); every other session ends */
         post: {
             parameters: {
                 query?: never;
@@ -2477,7 +2542,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        current_password: string;
+                        /** @description Required when the user has a password */
+                        current_password?: string;
                         password: string;
                     };
                 };
@@ -2822,6 +2888,8 @@ export interface components {
             email: string;
             name: string;
             inserted_at: components["schemas"]["DateTime"];
+            /** @description Whether a password is set; signing in by a code needs none */
+            has_password: boolean;
         };
         Workspace: {
             id: components["schemas"]["Id"];

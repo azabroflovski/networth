@@ -10,7 +10,7 @@ JSON API на Elixir: Plug + Bandit, Postgrex и явный SQL, PostgreSQL 18, 
 docker compose up -d --wait   # PostgreSQL 18 из корня репозитория, если своей нет
 mix deps.get
 mix db.setup                  # создать БД и применить миграции
-mix db.seed                   # демо-данные: demo@networth.local / demo-password
+mix db.seed                   # демо-данные: demo@networth.local / demo-password («Войти с паролем»)
 mix run --no-halt             # API на http://localhost:4000
 ```
 
@@ -48,7 +48,7 @@ lib/networth/
   db.ex, db/            пул, запросы, транзакции, мигратор, uuid как строки
   params.ex, money.ex   проверка ввода, суммы
   scope.ex              %Scope{user_id, workspace_id, role}
-  users.ex              регистрация, вход, сессии устройств (rate_limit.ex — попытки входа)
+  users.ex              вход и регистрация кодом из письма, пароль, сессии устройств (rate_limit.ex — попытки входа и отправки кодов; mail.ex — письма, пока в лог)
   workspaces.ex, workspaces/   workspace, участники, приглашения, удаление
   accounts.ex           счета, системные счета, балансы
   people.ex             люди и их счета-долги
@@ -78,7 +78,7 @@ lib/networth/
 
 ## Формат API
 
-Все маршруты — в [`openapi.json`](../docs/openapi.json). Кроме регистрации, входа и валют нужен `Authorization: Bearer <token>` или cookie браузера (`"session": "cookie"` при входе). Успех — объект под именем ресурса (`{"account": …}`, `{"accounts": […]}`, `{"transactions": […], "next_cursor": …}`, `{"report": …}`); ошибка — `{"error": "<код>"}`, у валидации ещё `"errors"` по полям:
+Все маршруты — в [`openapi.json`](../docs/openapi.json). Кроме входа (`/api/login`, `/api/login/code`, `/api/login/code/verify`) и валют нужен `Authorization: Bearer <token>` или cookie браузера (`"session": "cookie"` при входе). Успех — объект под именем ресурса (`{"account": …}`, `{"accounts": […]}`, `{"transactions": […], "next_cursor": …}`, `{"report": …}`); ошибка — `{"error": "<код>"}`, у валидации ещё `"errors"` по полям:
 
 ```json
 {"error": "invalid", "errors": {

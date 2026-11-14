@@ -4,12 +4,13 @@ import {
   PhArrowRight,
   PhArrowUpRight,
   PhArrowUUpLeft,
+  PhCalendarBlank,
   PhDotsThree,
   PhPencilSimple,
   PhRepeat,
   PhTrash,
 } from "@phosphor-icons/vue";
-import { computed, nextTick, onUnmounted, ref } from "vue";
+import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import type { Transaction } from "@/api/types";
 import { formatDay, localDate, shiftDays } from "@/dates";
 import { locale, t } from "@/i18n";
@@ -311,11 +312,16 @@ async function pickCell(tx: Transaction, field: "other" | "account", value: stri
   if (input) await update(tx, input).catch(fail);
 }
 
+// What the form does not edit (a reconciliation, an opening balance) changes
+// its date from the menu: the calendar opens by the row.
+const pickingDate = ref<string | null>(null);
+const pickDate = (tx: Transaction) => (pickingDate.value = tx.id);
+
 function rowMenu(tx: Transaction): MenuItem[] {
   return [
     ...(formEditable(tx)
       ? [{ label: t("edit.open"), icon: PhPencilSimple, select: () => openForm(tx) }]
-      : []),
+      : [{ label: t("edit.date"), icon: PhCalendarBlank, select: () => pickDate(tx) }]),
     ...(repeatable(tx)
       ? [
           { label: t("recurring.repeat"), icon: PhRepeat, select: () => repeat(tx) },
@@ -443,10 +449,21 @@ const deletedTitle = computed(() => {
   const tx = props.transactions.find((x) => x.id === pendingDelete.value?.tx.id);
   return tx ? title(toRow(tx)) : "";
 });
+
+// What was just written comes into view, if the list is long.
+const table = ref<HTMLElement>();
+watch(
+  () => store.fresh,
+  async (ids) => {
+    if (!ids.length) return;
+    await nextTick();
+    table.value?.querySelector(`[data-id="${ids[0]}"]`)?.scrollIntoView({ block: "nearest" });
+  },
+);
 </script>
 
 <template>
-  <div class="table" :class="{ 'with-balance': accountId }">
+  <div ref="table" class="table" :class="{ 'with-balance': accountId }">
     <div v-if="rows.length === 0" class="empty">
       <slot name="empty">{{ t("list.empty") }}</slot>
     </div>
@@ -489,14 +506,23 @@ const deletedTitle = computed(() => {
       <div
         v-else
         class="row"
-        :class="{ 'day-last': lastOfDay, opening: row.type === 'opening_balance' }"
+        :class="{
+          'day-last': lastOfDay,
+          opening: row.type === 'opening_balance',
+          fresh: store.fresh.includes(tx.id),
+        }"
+        :data-id="tx.id"
       >
-        <!-- The date of what the form edits is in the form. -->
+        <!-- The date of what the form edits is in the form; of the rest, the
+             calendar is opened from the menu, here by the row. -->
         <UiDatePicker
           v-if="!formEditable(tx)"
           class="row-date"
           icon
+          tabindex="-1"
           :model-value="row.date"
+          :open="pickingDate === tx.id"
+          @update:open="(o: boolean) => (pickingDate = o ? tx.id : null)"
           @update:model-value="(date: string) => changeDate(tx, date)"
         />
 
@@ -724,6 +750,7 @@ const deletedTitle = computed(() => {
 }
 .with-balance .day-head > :first-child {
   grid-column: 1 / 3;
+  justify-self: start;
 }
 .with-balance .day-spent {
   justify-content: flex-end;
@@ -738,17 +765,15 @@ const deletedTitle = computed(() => {
   color: var(--muted);
   font-size: var(--text-sm);
 }
+/* Only the anchor of the calendar: unseen, not clicked. */
 .row :deep(.row-date) {
   position: absolute;
-  top: 50%;
-  left: -30px;
-  translate: 0 -50%;
+  top: 0;
+  left: var(--space-2);
+  width: 1px;
+  height: 100%;
   opacity: 0;
-}
-.row:hover :deep(.row-date),
-.row :deep(.row-date[data-state="open"]),
-.row :deep(.row-date:focus-visible) {
-  opacity: 1;
+  pointer-events: none;
 }
 /* How an account or a debt began is not an event of the month: quieter. */
 .row.opening .with-day .text {
@@ -756,6 +781,10 @@ const deletedTitle = computed(() => {
 }
 .row:hover {
   background: var(--hover);
+}
+/* Just written or changed: marked until the next one, or a moment. */
+.row.fresh {
+  background: var(--fresh);
 }
 .cell {
   min-width: 0;

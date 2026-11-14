@@ -7,7 +7,7 @@ defmodule Networth.Web.Serializer do
   alias Networth.Money
   alias Networth.Web.ErrorMessages
 
-  def user(u), do: Map.take(u, [:id, :email, :name, :inserted_at])
+  def user(u), do: Map.take(u, [:id, :email, :name, :inserted_at, :has_password])
 
   def workspace(w),
     do: Map.take(w, [:id, :name, :timezone, :role, :deletion_scheduled_at, :inserted_at])

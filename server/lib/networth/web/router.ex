@@ -37,12 +37,16 @@ defmodule Networth.Web.Router do
     send_list(conn, Currencies.list(), :currencies, &Serializer.currency/1)
   end
 
-  post "/api/register" do
-    case Users.register(conn.body_params, device(conn)) do
-      {:ok, %{user: user, token: token}} ->
-        body = %{user: Serializer.user(user)}
-        {conn, body} = deliver_token(conn, body, token)
-        send_json(conn, 201, body)
+  # Signing in, and up, by a code sent to the email.
+  post "/api/login/code" do
+    send_empty(conn, Users.send_code(conn.body_params, conn.remote_ip))
+  end
+
+  post "/api/login/code/verify" do
+    case Users.sign_in_with_code(conn.body_params, device(conn)) do
+      {:ok, %{user: user, token: token, created: created}} ->
+        {conn, body} = deliver_token(conn, %{user: Serializer.user(user)}, token)
+        send_json(conn, if(created, do: 201, else: 200), body)
 
       error ->
         send_error(conn, error)
@@ -90,7 +94,7 @@ defmodule Networth.Web.Router do
 
   post "/api/me/password" do
     result =
-      Users.change_password(conn.assigns.current_user, conn.assigns.session_id, conn.body_params)
+      Users.set_password(conn.assigns.current_user, conn.assigns.session_id, conn.body_params)
 
     send_empty(conn, result)
   end

@@ -37,15 +37,19 @@ export function selectWorkspace(id: string) {
   localStorage.setItem(storageKey, id);
 }
 
-export async function login(email: string, password: string) {
-  await api("POST", "/login", { email, password, session: "cookie" });
+// Signing in, and up, by a code sent to the email; a new email gives its
+// name too and becomes an account, without a workspace (made on the welcome
+// screen, named, in a language and time zone the person has seen).
+export const sendCode = (email: string) => api("POST", "/login/code", { email });
+
+export async function signInWithCode(email: string, code: string, name?: string) {
+  await api("POST", "/login/code/verify", { email, code, name, session: "cookie" });
   await loadSession();
 }
 
-// Only the account: the first workspace is made on the welcome screen,
-// named, in a language and time zone the person has seen.
-export async function register(name: string, email: string, password: string) {
-  await api("POST", "/register", { name, email, password, session: "cookie" });
+// With a password set in the app.
+export async function login(email: string, password: string) {
+  await api("POST", "/login", { email, password, session: "cookie" });
   await loadSession();
 }
 
@@ -74,6 +78,8 @@ export async function listSessions(): Promise<Session[]> {
 export const endSession = (id: string) => api("DELETE", `/me/sessions/${id}`);
 export const endOtherSessions = () => api("DELETE", "/me/sessions");
 
-export async function changePassword(current: string, password: string) {
-  await api("POST", "/me/password", { current_password: current, password });
+// A first password, or a change (with the current one).
+export async function setPassword(password: string, current?: string) {
+  await api("POST", "/me/password", { password, current_password: current });
+  if (session.user) session.user.has_password = true;
 }
