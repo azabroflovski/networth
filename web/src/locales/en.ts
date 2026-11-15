@@ -722,4 +722,9 @@ export const en: Messages = {
   "found.spent": "spent",
   "found.received": "came in",
   "list.fee": "fee",
+  "operation.not_found": "Operation not found — it may have been deleted.",
+  "operation.history": "History",
+  "operation.history_empty": "No history yet.",
+  "operation.copy_link": "Copy link",
+  "operation.link_copied": "Link to the operation copied",
 };

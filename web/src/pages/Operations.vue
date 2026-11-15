@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { loadMoreTransactions, loadTransactions, store, transactions } from "@/data";
+import {
+  getTransaction,
+  loadMoreTransactions,
+  loadTransactions,
+  markFresh,
+  store,
+  transactions,
+} from "@/data";
 import { t } from "@/i18n";
 import { usePeriod } from "@/period";
-import { failedToLoad } from "@/notice";
+import { failedToLoad, showInfo } from "@/notice";
 import EmptyMonth from "@/operations/EmptyMonth.vue";
 import NothingFound from "@/operations/NothingFound.vue";
 import EntryForm from "@/operations/EntryForm.vue";
@@ -39,6 +46,39 @@ watch(
     await router.replace({ query });
     await nextTick();
     entry.value?.open(kind);
+  },
+  { immediate: true },
+);
+
+// Resolves once `ok` holds.
+function until(ok: () => boolean) {
+  return new Promise<void>((resolve) => {
+    if (ok()) return resolve();
+    const stop = watch(ok, (now) => {
+      if (!now) return;
+      stop();
+      resolve();
+    });
+  });
+}
+
+// ?op=<id>, a link to one operation: its day, the row brought into view
+// and marked. The link is gone from the address once followed.
+watch(
+  () => route.query.op,
+  async (id) => {
+    if (typeof id !== "string") return;
+    const tx = await getTransaction(id).catch(() => null);
+    if (!tx) {
+      showInfo(t("operation.not_found"));
+      await router.replace({ query: {} });
+      return;
+    }
+    await router.replace({ query: { from: tx.occurred_on, to: tx.occurred_on } });
+    await until(() => !store.loading && store.transactions.some((x) => x.id === id));
+    markFresh([id], 4000);
+    await nextTick();
+    document.querySelector(`[data-id="${id}"]`)?.scrollIntoView({ block: "center" });
   },
   { immediate: true },
 );

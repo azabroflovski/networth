@@ -718,4 +718,9 @@ export const ru = {
   "found.spent": "потрачено",
   "found.received": "пришло",
   "list.fee": "комиссия",
+  "operation.not_found": "Операция не найдена — возможно, её удалили.",
+  "operation.history": "История",
+  "operation.history_empty": "Истории пока нет.",
+  "operation.copy_link": "Скопировать ссылку",
+  "operation.link_copied": "Ссылка на операцию скопирована",
 };

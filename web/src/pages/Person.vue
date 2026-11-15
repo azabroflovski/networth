@@ -258,7 +258,9 @@ const save = (changes: { name?: string; description?: string | null }) =>
 
     <ol v-if="timeline.length" class="timeline">
       <li v-for="step in timeline" :key="step.tx.id" class="step">
-        <span class="date">{{ formatDay(step.tx.occurred_on, locale) }}</span>
+        <RouterLink :to="{ name: 'operations', query: { op: step.tx.id } }" class="date">{{
+          formatDay(step.tx.occurred_on, locale)
+        }}</RouterLink>
         <span class="what">
           <span class="line">
             <PhArrowUpRight v-if="given.has(step.kind)" class="arrow" />
@@ -381,6 +383,7 @@ const save = (changes: { name?: string; description?: string | null }) =>
 .date {
   color: var(--muted);
   font-size: var(--text-sm);
+  text-decoration: none;
 }
 .what {
   display: flex;
@@ -438,5 +441,9 @@ const save = (changes: { name?: string; description?: string | null }) =>
   .move {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+a.date:hover {
+  color: var(--fg);
+  text-decoration: underline;
 }
 </style>

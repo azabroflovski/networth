@@ -5,6 +5,8 @@ import {
   PhArrowUpRight,
   PhArrowUUpLeft,
   PhCalendarBlank,
+  PhClockCounterClockwise,
+  PhLink,
   PhPencilSimple,
   PhRepeat,
   PhTrash,
@@ -28,6 +30,7 @@ import { accountOptions, categoryName, categoryOptions } from "./options";
 import { type Draft, draftOf, emptyDraft, inputOf } from "./draft";
 import { LIABILITY_TYPES, type Money, type Row, SYSTEM_ACCOUNT_TYPES, toRow } from "./rows";
 import EntryForm from "./EntryForm.vue";
+import OperationHistory from "./OperationHistory.vue";
 import { draftOfForm, type EntryForm as FormValues, formOfTransaction } from "./form";
 import { accountById, currencyOf, materialize, newTag } from "./targets";
 import { usePeriod } from "@/period";
@@ -304,13 +307,30 @@ function rowMenu(tx: Transaction): MenuItem[] {
       ? [{ label: t("edit.open"), icon: PhPencilSimple, select: () => openForm(tx) }]
       : [{ label: t("edit.date"), icon: PhCalendarBlank, select: () => pickDate(tx) }]),
     ...(repeatable(tx)
-      ? [
-          { label: t("recurring.repeat"), icon: PhRepeat, select: () => repeat(tx) },
-          "separator" as const,
-        ]
+      ? [{ label: t("recurring.repeat"), icon: PhRepeat, select: () => repeat(tx) }]
       : []),
+    {
+      label: t("operation.history"),
+      icon: PhClockCounterClockwise,
+      select: () => (history.value = tx.id),
+    },
+    { label: t("operation.copy_link"), icon: PhLink, select: () => copyLink(tx) },
+    "separator",
     { label: t("edit.delete"), icon: PhTrash, danger: true, select: () => removeRow(tx) },
   ];
+}
+
+// The row's ⋯: its history in a window, a link to it for anyone in the
+// workspace (?op=, the operations page opens on it).
+const history = ref<string | null>(null);
+async function copyLink(tx: Transaction) {
+  const url = `${location.origin}/?op=${tx.id}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    showInfo(t("operation.link_copied"));
+  } catch {
+    showInfo(url);
+  }
 }
 
 const sameSet = (a: string[], b: string[]) =>
@@ -649,6 +669,8 @@ watch(
       </div>
     </template>
   </div>
+
+  <OperationHistory :transaction-id="history" @close="history = null" />
 
   <div v-if="pendingDelete" class="toast" role="status">
     <span>{{ t("toast.deleted", { title: deletedTitle }) }}</span>

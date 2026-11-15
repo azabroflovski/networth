@@ -137,7 +137,7 @@ function operationItem(tx: Transaction): Item {
     label: row.description ?? (categories || t(`type.${row.type}`)),
     hint: [formatDay(row.date, locale.value), row.account].filter(Boolean).join(" · "),
     money: row.money,
-    run: go({ name: "operations", query: { from: row.date, to: row.date } }),
+    run: go({ name: "operations", query: { op: tx.id } }),
   };
 }
 

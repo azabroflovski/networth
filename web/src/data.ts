@@ -72,10 +72,10 @@ export const store = reactive({
 });
 
 let freshTimer: ReturnType<typeof setTimeout> | undefined;
-function markFresh(ids: string[]) {
+export function markFresh(ids: string[], ms = 2000) {
   clearTimeout(freshTimer);
   store.fresh = ids;
-  freshTimer = setTimeout(() => (store.fresh = []), 2000);
+  freshTimer = setTimeout(() => (store.fresh = []), ms);
 }
 
 export const transactions = computed(() => store.transactions);
@@ -402,11 +402,21 @@ export async function createAccount(input: {
   return account;
 }
 
-export async function activityLog(cursor?: string) {
+// The workspace's log, newest first; with `subjectId`, what happened to one
+// thing (an operation's history).
+export async function activityLog(cursor?: string, subjectId?: string) {
   return api<{ events: ActivityEvent[]; next_cursor: string | null }>(
     "GET",
-    `${ws()}/activity${query({ limit: 50, cursor })}`,
+    `${ws()}/activity${query({ limit: 50, cursor, subject_id: subjectId })}`,
   );
+}
+
+export async function getTransaction(id: string) {
+  const { transaction } = await api<{ transaction: Transaction }>(
+    "GET",
+    `${ws()}/transactions/${id}`,
+  );
+  return transaction;
 }
 
 export async function createPerson(name: string): Promise<Person> {
