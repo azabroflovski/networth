@@ -19,7 +19,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui";
-import { computed, ref } from "vue";
+import { type Component, computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { t } from "@/i18n";
 import { workspace } from "@/session";
@@ -31,11 +31,12 @@ import ProfileSettings from "./ProfileSettings.vue";
 import SessionsSettings from "./SessionsSettings.vue";
 import TagSettings from "./TagSettings.vue";
 import WorkspaceSettings from "./WorkspaceSettings.vue";
+import { ACCOUNT_SECTIONS, type Section, WORKSPACE_SECTIONS } from "./sections";
 
 // Settings open over the page they were called from, as in Notion: the
 // person's own (profile) and the workspace's, in one window. The section is
 // in the address (?settings=tags), so a link opens it and Back closes it.
-const sections = {
+const sections: Record<Section, Component> = {
   profile: ProfileSettings,
   appearance: AppearanceSettings,
   sessions: SessionsSettings,
@@ -44,8 +45,7 @@ const sections = {
   tags: TagSettings,
   members: MemberSettings,
   activity: ActivitySettings,
-} as const;
-export type Section = keyof typeof sections;
+};
 
 const icons = {
   profile: PhUserCircle,
@@ -92,10 +92,10 @@ const go = (section: Section) => {
 };
 
 const groups = computed(() => [
-  { title: t("settings.group.account"), items: ["profile", "appearance", "sessions"] as Section[] },
+  { title: t("settings.group.account"), items: ACCOUNT_SECTIONS },
   {
     title: t("settings.group.workspace", { name: workspace.value?.name ?? "" }),
-    items: ["workspace", "categories", "tags", "members", "activity"] as Section[],
+    items: WORKSPACE_SECTIONS,
   },
 ]);
 

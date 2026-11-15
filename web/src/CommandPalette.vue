@@ -4,12 +4,20 @@ import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } f
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { type RouteLocationRaw, useRouter } from "vue-router";
 import { isOpenOwn } from "@/accounts";
-import { store } from "@/data";
-import { t } from "@/i18n";
+import type { Transaction, TransactionTotals } from "@/api/types";
+import { exponentOf, findTransactions, store, transactionTotals } from "@/data";
+import { formatDay } from "@/dates";
+import { locale, t } from "@/i18n";
+import { formatAmount, isZero } from "@/money";
 import { newAccountDialog } from "@/NewAccountDialog.vue";
-import { accountLabel } from "@/operations/options";
+import { accountLabel, categoryName } from "@/operations/options";
+import { toRow } from "@/operations/rows";
 import { KINDS } from "@/operations/form";
+import { PAGES } from "@/pages";
 import { selectWorkspace, session } from "@/session";
+import { SECTIONS } from "@/settings/sections";
+import { matches, startsWith } from "@/search";
+import UiMoney from "@/ui/UiMoney.vue";
 import { palette } from "./palette";
 
 // ⌘K: anywhere in the app by its name, and the few things done most, without
@@ -17,31 +25,19 @@ import { palette } from "./palette";
 // be looked for among operations. G then a letter goes to a page directly.
 const router = useRouter();
 
-type Item = { group: string; label: string; hint?: string; keys?: string; run: () => void };
+type Item = {
+  group: string;
+  label: string;
+  hint?: string;
+  keys?: string;
+  money?: { amount: string; currency: string };
+  run: () => void;
+};
 
 const go = (to: RouteLocationRaw) => () => router.push(to);
 
-// The pages, with their G-keys: by the key's place, so a Russian layout
-// works too.
-const PAGES = [
-  { name: "operations", label: "nav.operations", code: "KeyO", key: "O" },
-  { name: "report", label: "nav.report", code: "KeyR", key: "R" },
-  { name: "networth", label: "nav.networth", code: "KeyN", key: "N" },
-  { name: "recurring", label: "nav.recurring", code: "KeyP", key: "P" },
-] as const;
-const SECTIONS = [
-  "profile",
-  "appearance",
-  "sessions",
-  "workspace",
-  "categories",
-  "tags",
-  "members",
-  "activity",
-] as const;
-
 const parentOf = (id?: string | null) => store.categories.find((c) => c.id === id)?.name;
-const text = (i: Item) => `${i.label} ${i.hint ?? ""} ${i.group}`.toLocaleLowerCase();
+const text = (i: Item) => `${i.label} ${i.hint ?? ""} ${i.group}`;
 
 const items = computed<Item[]>(() => {
   const pages = t("palette.pages");
@@ -104,20 +100,78 @@ const items = computed<Item[]>(() => {
 const query = ref("");
 const active = ref(0);
 
-// Every typed word somewhere in the item or its group; what starts with the
-// first word comes first.
+// Operations with the text, asked of the server after a pause in typing:
+// the latest few and what all of them come to. An answer to older text is
+// dropped.
+const found = ref<{ q: string; transactions: Transaction[]; totals: TransactionTotals } | null>(
+  null,
+);
+let latest = 0;
+let pause: ReturnType<typeof setTimeout> | undefined;
+watch(query, (value) => {
+  const q = value.trim();
+  const ask = ++latest;
+  clearTimeout(pause);
+  if (q.length < 2) {
+    found.value = null;
+    return;
+  }
+  pause = setTimeout(async () => {
+    try {
+      const [transactions, totals] = await Promise.all([
+        findTransactions(q, 5),
+        transactionTotals({ q }),
+      ]);
+      if (ask === latest) found.value = { q, transactions, totals };
+    } catch {
+      if (ask === latest) found.value = null;
+    }
+  }, 200);
+});
+
+function operationItem(tx: Transaction): Item {
+  const row = toRow(tx);
+  const categories = row.categoryIds.map(categoryName).filter(Boolean).join(", ");
+  return {
+    group: t("palette.search_group"),
+    label: row.description ?? (categories || t(`type.${row.type}`)),
+    hint: [formatDay(row.date, locale.value), row.account].filter(Boolean).join(" · "),
+    money: row.money,
+    run: go({ name: "operations", query: { from: row.date, to: row.date } }),
+  };
+}
+
+// What all the found operations come to, as the way to see them all says it.
+function foundHint(totals: TransactionTotals) {
+  const spent = totals.currencies.filter((c) => !isZero(c.spent));
+  const money = spent
+    .map(
+      (c) =>
+        `${formatAmount(c.spent, exponentOf(c.currency), locale.value, c.currency)} ${c.currency}`,
+    )
+    .join(", ");
+  return [t("found.count", { n: totals.count }), money && `${t("found.spent")} ${money}`]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+// Every typed word somewhere in the item or its group, either keyboard
+// layout; what starts with the first word comes first. Then the operations
+// with the text, and the way to all of them.
 const shown = computed<Item[]>(() => {
-  const words = query.value.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return items.value;
-  const found = items.value.filter((i) => words.every((w) => text(i).includes(w)));
-  const first = (i: Item) => (i.label.toLocaleLowerCase().startsWith(words[0]!) ? 0 : 1);
-  const sorted = found.toSorted((a, b) => first(a) - first(b));
   const q = query.value.trim();
+  if (!q) return items.value;
+  const named = items.value
+    .filter((i) => matches(text(i), q))
+    .toSorted((a, b) => Number(!startsWith(a.label, q)) - Number(!startsWith(b.label, q)));
+  const answer = found.value?.q === q ? found.value : null;
   return [
-    ...sorted,
+    ...named,
+    ...(answer?.transactions.map(operationItem) ?? []),
     {
       group: t("palette.search_group"),
       label: t("palette.search", { q }),
+      hint: answer && answer.totals.count ? foundHint(answer.totals) : undefined,
       run: go({ name: "operations", query: { q } }),
     },
   ];
@@ -182,7 +236,8 @@ function onGlobalKey(event: KeyboardEvent) {
     gAt = Date.now();
     return;
   }
-  const page = PAGES.find((p) => p.code === event.code);
+  // By the key's place, so a Russian layout works too.
+  const page = PAGES.find((p) => `Key${p.key}` === event.code);
   if (page && Date.now() - gAt < 1000) {
     gAt = 0;
     event.preventDefault();
@@ -206,15 +261,20 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKey, { capture: 
             v-model="query"
             :placeholder="t('palette.placeholder')"
             :aria-label="t('palette.title')"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="palette-list"
+            :aria-activedescendant="shown.length ? `palette-option-${active}` : undefined"
             autocomplete="off"
             spellcheck="false"
           />
         </label>
-        <div ref="list" class="palette-list" role="listbox">
+        <div id="palette-list" ref="list" class="palette-list" role="listbox">
           <template v-for="row in rows" :key="row.i">
             <p v-if="row.heading" class="palette-heading">{{ row.heading }}</p>
             <button
               type="button"
+              :id="`palette-option-${row.i}`"
               role="option"
               class="palette-item"
               :class="{ on: row.i === active }"
@@ -225,6 +285,14 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKey, { capture: 
             >
               <span class="palette-label">{{ row.item.label }}</span>
               <span v-if="row.item.hint" class="palette-hint">{{ row.item.hint }}</span>
+              <UiMoney
+                v-if="row.item.money"
+                class="palette-money"
+                :value="row.item.money.amount"
+                :currency="row.item.money.currency"
+                :exponent="exponentOf(row.item.money.currency)"
+                signed
+              />
               <kbd v-if="row.item.keys">{{ row.item.keys }}</kbd>
             </button>
           </template>
@@ -320,7 +388,9 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKey, { capture: 
   font-size: var(--text-sm);
   white-space: nowrap;
 }
-.palette-item kbd {
+.palette-item kbd,
+.palette-money {
+  flex: none;
   margin-left: auto;
 }
 </style>

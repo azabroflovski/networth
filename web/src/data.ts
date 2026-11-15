@@ -131,6 +131,12 @@ type Page = { transactions: Transaction[]; next_cursor: string | null };
 const fetchPage = (range: Range, limit: number, cursor?: string) =>
   api<Page>("GET", `${ws()}/transactions${query({ ...range, limit, cursor })}`);
 
+// The latest operations with `q` in their description or category name.
+export async function findTransactions(q: string, limit: number) {
+  const page = await api<Page>("GET", `${ws()}/transactions${query({ q, limit })}`);
+  return page.transactions;
+}
+
 // Everything the filters find, summed by the server (`range` without paging).
 export async function transactionTotals(range: Range) {
   const { totals } = await api<{ totals: TransactionTotals }>(

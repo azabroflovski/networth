@@ -1473,7 +1473,7 @@ export interface paths {
                     /** @description A category with its subcategories, or `none`: income or spending put in no category */
                     category_id?: components["schemas"]["Id"] | "none";
                     tag_id?: components["schemas"]["Id"];
-                    /** @description Text in the description or a category name, case-insensitive */
+                    /** @description Text in the description or a category name, case-insensitive; text that reads as an amount ("30 000", "12,50") also finds operations of that amount in any currency */
                     q?: string;
                     /** @description debt finds everything with a person's account, the opening balance of a debt that was there already included; any other value matches the stored type */
                     type?: "expense" | "income" | "transfer" | "exchange" | "opening_balance" | "adjustment" | "debt";
@@ -1568,7 +1568,7 @@ export interface paths {
                     /** @description A category with its subcategories, or `none`: income or spending put in no category */
                     category_id?: components["schemas"]["Id"] | "none";
                     tag_id?: components["schemas"]["Id"];
-                    /** @description Text in the description or a category name, case-insensitive */
+                    /** @description Text in the description or a category name, case-insensitive; text that reads as an amount ("30 000", "12,50") also finds operations of that amount in any currency */
                     q?: string;
                     /** @description debt finds everything with a person's account, the opening balance of a debt that was there already included; any other value matches the stored type */
                     type?: "expense" | "income" | "transfer" | "exchange" | "opening_balance" | "adjustment" | "debt";

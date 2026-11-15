@@ -13,6 +13,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import type { Account, Invitation } from "@/api/types";
 import { mostAccountsFirst } from "@/currencyChoice";
 import { exponentOf, store } from "@/data";
+import { PAGES } from "@/pages";
 import { palette, paletteKeys } from "@/palette";
 import { localDate } from "@/dates";
 import { LANGUAGES, locale, t } from "@/i18n";
@@ -166,18 +167,14 @@ const isCurrent = (name: string, id?: string) =>
         {{ t("palette.find") }}
         <kbd>{{ paletteKeys }}</kbd>
       </button>
-      <RouterLink :to="{ name: 'operations' }" :class="{ current: isCurrent('operations') }">
-        {{ t("nav.all_operations") }}
-      </RouterLink>
-      <RouterLink :to="{ name: 'report' }" :class="{ current: isCurrent('report') }">
-        {{ t("nav.report") }}
-      </RouterLink>
-      <RouterLink :to="{ name: 'networth' }" :class="{ current: isCurrent('networth') }">
-        {{ t("nav.networth") }}
-      </RouterLink>
-      <RouterLink :to="{ name: 'recurring' }" :class="{ current: isCurrent('recurring') }">
-        {{ t("nav.recurring") }}
-        <UiBadge v-if="dueNow" class="due">{{ dueNow }}</UiBadge>
+      <RouterLink
+        v-for="page in PAGES"
+        :key="page.name"
+        :to="{ name: page.name }"
+        :class="{ current: isCurrent(page.name) }"
+      >
+        {{ t(page.label) }}
+        <UiBadge v-if="page.name === 'recurring' && dueNow" class="due">{{ dueNow }}</UiBadge>
       </RouterLink>
     </nav>
 
