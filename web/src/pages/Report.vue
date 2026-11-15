@@ -21,7 +21,8 @@ import { usePeriod, wholeMonth } from "@/period";
 import { failedToLoad } from "@/notice";
 import { useLimitEditor } from "@/category/limit";
 import EmptyMonth from "@/operations/EmptyMonth.vue";
-import { aheadOfMonth, comparison, keptPercent, percentChange, sharePercent } from "@/report/story";
+import { type Budget, type ExpenseRow, sections as buildSections } from "@/report/sections";
+import { aheadOfMonth, comparison } from "@/report/story";
 import { session } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
@@ -36,13 +37,12 @@ import UiSelect from "@/ui/UiSelect.vue";
 
 // Where the money went, told: per currency a sentence (what was spent, how
 // that compares with before, what came in and what share stayed), then the
-// categories largest first; one with a limit says so beside its name and
-// shows it by its spending ("650 000 / 500 000") with a bar, and a note only to warn or explain (over the
-// limit, spending ahead of the month, an unusual rise, money in no
-// category to sort out), then where the money came from. Limits are by the
-// month, so they show on a whole month only. A row does nothing on a click
-// (easy to hit by accident); its ⋯, always in sight, sets, changes or ends the limit in place,
-// or opens the category's own page.
+// categories largest first (report/sections). One with a limit says so beside
+// its name and shows it by its spending ("650 000 / 500 000") with a bar; a
+// note only warns or explains (over the limit, ahead of the month, an unusual
+// rise, money in no category). Limits are by the month, so they show on a
+// whole month only. A row does nothing on a click (easy to hit by accident);
+// its ⋯ sets, changes or ends the limit in place, or opens the category.
 const router = useRouter();
 const { period } = usePeriod();
 const shown = computed(() => period.value ?? monthRange(localDate().slice(0, 7)));
@@ -71,69 +71,16 @@ async function load() {
 }
 watch([shown, () => session.workspaceId], load, { immediate: true });
 
-type Budget = BudgetReport["budgets"][number];
-type ExpenseRow = {
-  id: string | null;
-  name: string;
-  spent: string;
-  sub: { id: string; name: string; total: string }[];
-  budget?: Budget;
-  // Up this much on the period before, when that is worth saying.
-  rise?: number;
-};
-
-const sections = computed(() => {
-  const currencies = new Set([
-    ...(report.value?.currencies.map((c) => c.currency) ?? []),
-    ...budgets.value.map((b) => b.currency),
-  ]);
-  return mostAccountsFirst([...currencies], (c) => c).map((currency) => {
-    const exponent = exponentOf(currency);
-    const data = report.value?.currencies.find((c) => c.currency === currency);
-    const was = before.value?.currencies.find((c) => c.currency === currency);
-    const ownBudgets = budgets.value.filter((b) => b.currency === currency);
-    const spent = data?.expense.total ?? "0";
-    const income = data?.income.total ?? "0";
-    const expenses: ExpenseRow[] = (data?.expense.categories ?? []).map((c) => ({
-      id: c.category_id ?? null,
-      name: c.name ?? t("operation.no_category"),
-      spent: c.total,
-      sub: c.subcategories.map((s) => ({ id: s.category_id, name: s.name, total: s.total })),
-      budget: ownBudgets.find((b) => b.category_id === c.category_id),
-      rise: riseOf(
-        c.total,
-        spent,
-        was?.expense.categories.find((x) => x.category_id === c.category_id)?.total,
-        exponent,
-      ),
-    }));
-    for (const b of ownBudgets) {
-      if (!expenses.some((row) => row.id === b.category_id)) {
-        expenses.push({ id: b.category_id, name: b.name, spent: "0", sub: [], budget: b });
-      }
-    }
-    return {
-      currency,
-      exponent,
-      spent,
-      income,
-      change: was ? percentChange(spent, was.expense.total, exponent) : null,
-      kept: keptPercent(income, spent, exponent),
-      // Ordering only: the amounts shown are the strings.
-      expenses: expenses.toSorted((a, b) => Number(b.spent) - Number(a.spent)),
-      incomes: data?.income.categories ?? [],
-    };
-  });
-});
-
-// A rise worth a note: at least 30% on before, in a category that is at least
-// a twentieth of all spent (small ones swing a lot and mean little).
-function riseOf(now: string, all: string, was: string | undefined, exponent: number) {
-  if (!was) return undefined;
-  const rise = percentChange(now, was, exponent);
-  const share = sharePercent(now, all, exponent);
-  return rise !== null && rise >= 30 && share !== null && share >= 5 ? rise : undefined;
-}
+const sections = computed(() =>
+  buildSections({
+    report: report.value,
+    before: before.value,
+    budgets: budgets.value,
+    exponentOf,
+    order: (currencies) => mostAccountsFirst(currencies, (c) => c),
+    noCategory: t("operation.no_category"),
+  }),
+);
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 // "За октябрь", "С 1 по 15 ноября", "С 3 октября по 20 ноября", "15 ноября".
