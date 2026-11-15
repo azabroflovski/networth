@@ -4,6 +4,7 @@ import { t } from "@/i18n";
 import { categoryOptions, accountLabel } from "@/operations/options";
 import type { Option } from "@/ui/UiCombobox.vue";
 import { parseSchedule, SCHEDULES, type Unit } from "./schedule";
+import { isOpenOwn } from "@/accounts";
 
 // Choices of a recurring payment, shared by its form and the list.
 
@@ -37,13 +38,7 @@ export function targetOptions(accountId: string | null): Option[] {
     ...categoryGroup("expense"),
     ...categoryGroup("income"),
     ...store.accounts
-      .filter(
-        (a) =>
-          !a.archived_at &&
-          a.type !== "person" &&
-          a.id !== accountId &&
-          (!currency || a.currency === currency),
-      )
+      .filter((a) => isOpenOwn(a) && a.id !== accountId && (!currency || a.currency === currency))
       .map((a) => ({
         value: `acc:${a.id}`,
         label: accountLabel(a),

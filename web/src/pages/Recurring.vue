@@ -16,7 +16,7 @@ import { deleteRecurring, exponentOf, store, unskipRecurring, updateRecurring } 
 import { formatDay, localDate } from "@/dates";
 import { locale, t } from "@/i18n";
 import { formatAmount, toDecimal, toMinor } from "@/money";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import { accountOptions, categoryName } from "@/operations/options";
 import NewRecurringDialog from "@/recurring/NewRecurringDialog.vue";
 import { costs, parseSchedule } from "@/recurring/schedule";
@@ -29,8 +29,6 @@ import UiInlineText from "@/ui/UiInlineText.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
-
-const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
 
 const accountName = (id: string | null | undefined) =>
   store.accounts.find((a) => a.id === id)?.name ?? "";
@@ -91,10 +89,10 @@ const items = computed(() =>
 const creating = ref(false);
 
 const save = (item: Recurring, changes: Parameters<typeof updateRecurring>[1]) =>
-  updateRecurring(item, changes).catch(fail);
+  updateRecurring(item, changes).catch(failedToSave);
 
 const unskip = (item: Recurring) =>
-  item.last_due_on && unskipRecurring(item, item.last_due_on).catch(fail);
+  item.last_due_on && unskipRecurring(item, item.last_due_on).catch(failedToSave);
 
 const menu = (item: Recurring): MenuItem[] => [
   {
@@ -119,7 +117,7 @@ async function remove(item: Recurring) {
     confirm: t("recurring.delete"),
     danger: true,
   });
-  if (sure) await deleteRecurring(item).catch(fail);
+  if (sure) await deleteRecurring(item).catch(failedToSave);
 }
 
 // "120000.00" edits as "120000", "9.90" as "9.9"; "1200" (no fraction) stays.

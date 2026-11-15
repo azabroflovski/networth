@@ -14,9 +14,9 @@ import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import type { Transaction } from "@/api/types";
 import { formatDay, localDate, shiftDays } from "@/dates";
 import { locale, t } from "@/i18n";
-import { formatAmount, negate, sumDecimals, toDecimal, toMinor } from "@/money";
+import { formatAmount, isZero, negate, sumDecimals, toDecimal, toMinor } from "@/money";
 import { createRecurring, exponentOf, remove, store, update } from "@/data";
-import { showError, showInfo } from "@/notice";
+import { failedToSave, showInfo } from "@/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
@@ -53,8 +53,6 @@ type Field = "description" | "other" | "account" | "amount";
 
 const { set: setPeriod } = usePeriod();
 
-const fail = (error: unknown) => showError(error, (code) => t("error.save", { code }));
-
 const personOf = (id: string) => accountById(id)?.person_id ?? null;
 
 // Deleted rows disappear at once; the reversal is sent only when the undo window closes.
@@ -65,7 +63,7 @@ function flushDelete() {
   clearTimeout(pendingDelete.value.timer);
   const { tx } = pendingDelete.value;
   pendingDelete.value = null;
-  remove(tx).catch(fail);
+  remove(tx).catch(failedToSave);
 }
 
 function removeRow(tx: Transaction) {
@@ -221,7 +219,7 @@ async function repeat(tx: Transaction) {
     });
     showInfo(t("recurring.repeat_done", { day: Number(tx.occurred_on.slice(8)) }));
   } catch (error) {
-    fail(error);
+    failedToSave(error);
   }
 }
 
@@ -259,7 +257,7 @@ function peopleWithDebt(currency: string | undefined): Option[] {
       value: person.id,
       label: person.name,
       hint:
-        balance && /[1-9]/.test(balance) && currency
+        balance && !isZero(balance) && currency
           ? `${formatAmount(balance, exponentOf(currency), locale.value, currency)} ${currency}`
           : undefined,
     };
@@ -309,7 +307,7 @@ async function pickCell(tx: Transaction, field: "other" | "account", value: stri
   const draft = draftOfForm(form, exponentOf(currencyOf(form.accountId ?? "") ?? ""));
   if (!draft) return;
   const input = inputOf(await materialize(draft), currencyOf, { tag_ids: tx.tag_ids ?? [] });
-  if (input) await update(tx, input).catch(fail);
+  if (input) await update(tx, input).catch(failedToSave);
 }
 
 // What the form does not edit (a reconciliation, an opening balance) changes
@@ -337,11 +335,11 @@ const sameSet = (a: string[], b: string[]) =>
 
 async function saveTags(tx: Transaction, ids: string[]) {
   if (sameSet(ids, tx.tag_ids ?? [])) return;
-  await update(tx, { tag_ids: ids }).catch(fail);
+  await update(tx, { tag_ids: ids }).catch(failedToSave);
 }
 
 async function changeDate(tx: Transaction, date: string) {
-  if (date !== tx.occurred_on) await update(tx, { occurred_on: date }).catch(fail);
+  if (date !== tx.occurred_on) await update(tx, { occurred_on: date }).catch(failedToSave);
 }
 
 // Cell editing
@@ -409,7 +407,7 @@ async function commit(next?: "next" | "previous") {
       if (input) saved = await update(tx, input);
     }
   } catch (error) {
-    fail(error);
+    failedToSave(error);
     return;
   }
 

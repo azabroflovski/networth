@@ -4,8 +4,9 @@ import { useRoute, useRouter } from "vue-router";
 import { ApiError } from "@/api/client";
 import type { Identity, Provider } from "@/api/types";
 import { ask } from "@/confirm";
+import { formatDate, localDate } from "@/dates";
 import { errorText, locale, t } from "@/i18n";
-import { showError, showInfo } from "@/notice";
+import { failedToSave, showInfo } from "@/notice";
 import { providerLook } from "@/providers";
 import {
   identities,
@@ -26,16 +27,11 @@ import UiTextField from "@/ui/UiTextField.vue";
 // comes back to this section, with ?auth_error if it failed).
 const route = useRoute();
 const router = useRouter();
-const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
 
-const saveName = (name: string) => updateProfile({ name }).catch(fail);
+const saveName = (name: string) => updateProfile({ name }).catch(failedToSave);
 
 const created = computed(() =>
-  session.user
-    ? new Intl.DateTimeFormat(locale.value, { dateStyle: "long" }).format(
-        new Date(session.user.inserted_at),
-      )
-    : "",
+  session.user ? formatDate(localDate(new Date(session.user.inserted_at)), locale.value) : "",
 );
 
 const ways = ref<Provider[]>([]);
@@ -50,7 +46,7 @@ onMounted(async () => {
     const { auth_error: _, ...query } = route.query;
     router.replace({ query });
   }
-  await load().catch(fail);
+  await load().catch(failedToSave);
 });
 
 // Providers that are on, each with its link if any.
@@ -69,7 +65,7 @@ async function unlink(identity: Identity) {
     danger: true,
   });
   if (!sure) return;
-  await unlinkIdentity(identity.id).then(load).catch(fail);
+  await unlinkIdentity(identity.id).then(load).catch(failedToSave);
 }
 
 // The password: a form opened to set or change it.
@@ -92,7 +88,7 @@ async function dropPassword() {
     confirm: t("profile.remove"),
     danger: true,
   });
-  if (sure) await removePassword().catch(fail);
+  if (sure) await removePassword().catch(failedToSave);
 }
 
 async function submit() {
@@ -112,7 +108,7 @@ async function submit() {
         Object.entries(e.fields).map(([field, f]) => [field, errorText(f.code)]),
       );
     } else {
-      fail(e);
+      failedToSave(e);
     }
   }
 }

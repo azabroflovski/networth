@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import type { Invitation } from "@/api/types";
 import { timeZoneOptions } from "@/dates";
 import { LANGUAGES, type Locale, locale, t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import { session, setLanguage } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";
@@ -40,7 +40,7 @@ async function join(id: string) {
     await acceptInvitation(id);
     emit("joined");
   } catch (e) {
-    showError(e, (code) => t("error.save", { code }));
+    failedToSave(e);
   }
 }
 </script>

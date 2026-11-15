@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
+import { formatMonthShort, formatMonthYear } from "@/dates";
 import { locale, t } from "@/i18n";
 import UiMoney from "@/ui/UiMoney.vue";
 import type { Month } from "./story";
@@ -39,14 +40,8 @@ function bar(i: number, value: number) {
   return `M${x},${base}V${base - h + r}Q${x},${base - h} ${x + r},${base - h}H${x + BAR - r}Q${x + BAR},${base - h} ${x + BAR},${base - h + r}V${base}Z`;
 }
 
-const label = (month: string) =>
-  new Intl.DateTimeFormat(locale.value, { month: "short" }).format(
-    new Date(`${month}-01T00:00:00`),
-  );
-const name = (month: string) =>
-  new Intl.DateTimeFormat(locale.value, { month: "long", year: "numeric" }).format(
-    new Date(`${month}-01T00:00:00`),
-  );
+const label = (month: string) => formatMonthShort(month, locale.value);
+const name = (month: string) => formatMonthYear(month, locale.value);
 
 // The limit named once, at the end of its last rule.
 const lastLimit = computed(() => {

@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { exponentOf, type NewRecurring, store } from "@/data";
 import { localDate } from "@/dates";
 import { t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import { accountOptions } from "@/operations/options";
 import { recentAccounts } from "@/recentAccounts";
 import UiAmountField from "@/ui/UiAmountField.vue";
@@ -73,7 +73,7 @@ async function submit() {
       auto: f.auto,
     });
   } catch (e) {
-    showError(e, (code) => t("error.save", { code }));
+    failedToSave(e);
   } finally {
     saving.value = false;
   }

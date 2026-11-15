@@ -4,6 +4,7 @@ import { computed } from "vue";
 import { store } from "@/data";
 import { t } from "@/i18n";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
+import { isOpenOwn } from "@/accounts";
 
 // Which accounts a page counts, by their currency, as a quiet menu in its
 // header; none with one. It picks a part of the money, not a currency to
@@ -13,7 +14,7 @@ const model = defineModel<string>({ required: true });
 
 // Own accounts and loans, not people: a debt with a person has its own page.
 const count = (code: string) =>
-  store.accounts.filter((a) => a.currency === code && !a.person_id && !a.archived_at).length;
+  store.accounts.filter((a) => a.currency === code && isOpenOwn(a)).length;
 const items = computed<MenuItem[]>(() =>
   props.currencies.map((code) => ({
     label: count(code)

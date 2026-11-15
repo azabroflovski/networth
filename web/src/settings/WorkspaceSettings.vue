@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { timeZoneOptions } from "@/dates";
 import { t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import { workspace } from "@/session";
 import DangerZone from "@/settings/DangerZone.vue";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
@@ -13,7 +13,7 @@ const owner = computed(() => workspace.value?.role === "owner");
 const zones = timeZoneOptions();
 
 const save = (changes: { name?: string; timezone?: string }) =>
-  updateWorkspace(changes).catch((e) => showError(e, (code) => t("error.save", { code })));
+  updateWorkspace(changes).catch(failedToSave);
 </script>
 
 <template>

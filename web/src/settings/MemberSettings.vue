@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import type { Invitation, Member } from "@/api/types";
 import { t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToLoad, failedToSave } from "@/notice";
 import { session, workspace } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
@@ -27,14 +27,13 @@ const roles = computed(() => [
   { value: "owner" as const, label: t("role.owner") },
   { value: "member" as const, label: t("role.member") },
 ]);
-const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
 
 async function load() {
   try {
     list.value = await members();
     pending.value = owner.value ? await invitations() : [];
   } catch (e) {
-    showError(e, (code) => t("error.load", { code }));
+    failedToLoad(e);
   }
 }
 watch(() => session.workspaceId, load, { immediate: true });
@@ -45,7 +44,7 @@ async function changeRole(member: Member, role: Member["role"] | undefined) {
     await setRole(member.user_id, role);
     await load();
   } catch (e) {
-    fail(e);
+    failedToSave(e);
     await load();
   }
 }
@@ -57,7 +56,7 @@ async function remove(member: Member) {
     if (self) router.push({ name: "operations" });
     else await load();
   } catch (e) {
-    fail(e);
+    failedToSave(e);
   }
 }
 
@@ -69,7 +68,7 @@ async function sendInvite() {
     email.value = "";
     await load();
   } catch (e) {
-    fail(e);
+    failedToSave(e);
   }
 }
 
@@ -78,7 +77,7 @@ async function revoke(id: string) {
     await revokeInvitation(id);
     await load();
   } catch (e) {
-    fail(e);
+    failedToSave(e);
   }
 }
 </script>

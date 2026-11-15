@@ -33,16 +33,43 @@ export function formatMonth(month: string, locale: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-// A month ("YYYY-MM") as it reads after "since": "сентября 2026", "September 2026".
-export function formatMonthSince(month: string, locale: string): string {
+const firstOf = (month: string) => new Date(`${month}-01T00:00:00`);
+
+// A month's name in a date, as it reads after a number or "since": "октября"
+// ("October" in English).
+function monthOf(month: string, locale: string, withYear = false): string {
   const parts = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).formatToParts(new Date(`${month}-01T00:00:00`));
+  }).formatToParts(firstOf(month));
   const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${part("month")} ${part("year")}`;
+  return withYear ? `${part("month")} ${part("year")}` : part("month");
 }
+
+// A month ("YYYY-MM") as it reads after "since": "сентября 2026", "September 2026".
+export const formatMonthSince = (month: string, locale: string) => monthOf(month, locale, true);
+
+// "за те же дни октября": the month's name as in a date.
+export const formatMonthOf = (month: string, locale: string) => monthOf(month, locale);
+
+// "за октябрь": the month's name on its own.
+export const formatMonthName = (month: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, { month: "long" }).format(firstOf(month));
+
+// Under a chart: "нояб.", or "сент. 2026" where the year matters.
+export function formatMonthShort(month: string, locale: string, withYear = false): string {
+  const name = new Intl.DateTimeFormat(locale, { month: "short" }).format(firstOf(month));
+  return withYear ? `${name} ${month.slice(0, 4)}` : name;
+}
+
+// "ноябрь 2026 г.": a month with its year, in full.
+export const formatMonthYear = (month: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(firstOf(month));
+
+// "15 ноября 2026 г.": a day ("YYYY-MM-DD") with its year, in full.
+export const formatDate = (date: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(`${date}T00:00:00`));
 
 export function monthRange(month: string): { from: string; to: string } {
   return { from: `${month}-01`, to: shiftDays(`${shiftMonth(month, 1)}-01`, -1) };

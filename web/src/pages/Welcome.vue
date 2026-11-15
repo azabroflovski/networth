@@ -6,7 +6,7 @@ import { ask } from "@/confirm";
 import { loadCurrencies, loadWorkspace } from "@/data";
 import { timeZoneOptions } from "@/dates";
 import { locale, t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import { session } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import AccountsStep from "@/welcome/AccountsStep.vue";
@@ -66,7 +66,7 @@ async function create() {
     forget();
     router.push({ name: "operations" });
   } catch (e) {
-    showError(e, (code) => t("error.save", { code }));
+    failedToSave(e);
   } finally {
     busy.value = false;
   }

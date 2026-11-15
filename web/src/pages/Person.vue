@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PhArrowDownLeft, PhArrowUpRight, PhHandshake, PhX } from "@phosphor-icons/vue";
+import { isZero } from "@/money";
 import { computed, nextTick, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import NotFoundPlace from "@/NotFoundPlace.vue";
@@ -16,7 +17,7 @@ import {
 } from "@/data";
 import { formatDay, localDate } from "@/dates";
 import { locale, t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToLoad, failedToSave } from "@/notice";
 import { accountOptions } from "@/operations/options";
 import { debtAction } from "@/operations/targets";
 import { steps } from "@/people/history";
@@ -29,11 +30,11 @@ import UiInlineText from "@/ui/UiInlineText.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 import UiTextField from "@/ui/UiTextField.vue";
+import { isOpenOwn } from "@/accounts";
 
 // A person is a running settlement, not an account to browse by month: what
 // is owed now, how it came about, and two moves — gave, got.
 const route = useRoute();
-const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
 
 const person = computed(() => store.people.find((p) => p.id === route.params.id));
 const accounts = computed(() => (person.value ? accountsOf(person.value.id) : []));
@@ -44,7 +45,7 @@ async function loadHistory() {
   try {
     history.value = await personHistory(person.value.id);
   } catch (e) {
-    showError(e, (code) => t("error.load", { code }));
+    failedToLoad(e);
   }
 }
 // Any change of the balances (a payment here or elsewhere) reloads the story.
@@ -63,16 +64,14 @@ const timeline = computed(() => (person.value ? steps(history.value, person.valu
 // Plus: they owe me; minus: I owe them. Shown as words and a plain amount.
 type State = "owes_me" | "i_owe" | "settled";
 const stateOf = (balance: string): State =>
-  balance.startsWith("-") ? "i_owe" : /[1-9]/.test(balance) ? "owes_me" : "settled";
+  balance.startsWith("-") ? "i_owe" : !isZero(balance) ? "owes_me" : "settled";
 const plain = (amount: string) => amount.replace(/^-/, "");
 const open = computed(() => accounts.value.filter((a) => stateOf(a.balance) !== "settled"));
 
 // Money for a payment comes from (or goes to) an account in the currency,
 // the recently used one first.
 function ownAccountIn(currency: string) {
-  const own = store.accounts.filter(
-    (a) => a.currency === currency && a.type !== "person" && !a.archived_at,
-  );
+  const own = store.accounts.filter((a) => a.currency === currency && isOpenOwn(a));
   return recentAccounts.value.find((id) => own.some((a) => a.id === id)) ?? own[0]?.id ?? null;
 }
 
@@ -133,7 +132,7 @@ async function submit() {
     });
     form.value = null;
   } catch (e) {
-    fail(e);
+    failedToSave(e);
   } finally {
     saving.value = false;
   }
@@ -173,11 +172,11 @@ async function forgive(a: Account) {
     account_id: a.id,
     lines: [{ amount: plain(a.balance), category_id: null }],
     description: t(owesMe ? "person.written_off" : "person.forgiven"),
-  }).catch(fail);
+  }).catch(failedToSave);
 }
 
 const save = (changes: { name?: string; description?: string | null }) =>
-  person.value && updatePerson(person.value.id, changes).catch(fail);
+  person.value && updatePerson(person.value.id, changes).catch(failedToSave);
 </script>
 
 <template>

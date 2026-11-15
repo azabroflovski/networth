@@ -3,13 +3,14 @@ import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { exponentOf, store } from "@/data";
 import { t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiSelect from "@/ui/UiSelect.vue";
 import { type DebtValues, newPersonName, type Way } from "./debt";
+import { isOwn } from "@/accounts";
 
 // A debt that is there already, before any operation: the person's account
 // opens with it as its opening balance, and no account of mine moves. Money
@@ -35,7 +36,7 @@ const currencyOptions = computed(() =>
 
 const usedCurrency = computed(
   () =>
-    store.accounts.find((a) => a.type !== "person")?.currency ??
+    store.accounts.find(isOwn)?.currency ??
     store.currencies.find((c) => c.code === "UZS")?.code ??
     store.currencies[0]?.code ??
     "",
@@ -78,7 +79,7 @@ async function submit() {
       currency: currency.value,
     });
   } catch (error) {
-    showError(error, (code) => t("error.save", { code }));
+    failedToSave(error);
   } finally {
     saving.value = false;
   }

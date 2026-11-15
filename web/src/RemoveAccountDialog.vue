@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import type { Account, AccountRemoval } from "@/api/types";
 import { accountRemoval, deleteAccount, exponentOf, store, updateAccount } from "@/data";
 import { t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import UiBadge from "@/ui/UiBadge.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiDialog from "@/ui/UiDialog.vue";
@@ -59,8 +59,6 @@ const ready = computed(() => {
   return true;
 });
 
-const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
-
 async function apply() {
   if (!ready.value || saving.value) return;
   saving.value = true;
@@ -79,7 +77,7 @@ async function apply() {
     open.value = false;
     emit("deleted");
   } catch (e) {
-    fail(e);
+    failedToSave(e);
   } finally {
     saving.value = false;
   }

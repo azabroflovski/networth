@@ -1,5 +1,5 @@
 import type { NetWorthReport } from "@/api/types";
-import { toDecimal, toMinor } from "@/money";
+import { isZero, toDecimal, toMinor } from "@/money";
 
 export type Point = { on: string; value: string };
 
@@ -10,9 +10,7 @@ export function series(points: NetWorthReport[], currency: string): Point[] {
     on: p.on,
     c: p.currencies.find((x) => x.currency === currency),
   }));
-  const first = rows.findIndex(
-    ({ c }) => c && [c.assets, c.liabilities].some((v) => /[1-9]/.test(v)),
-  );
+  const first = rows.findIndex(({ c }) => c && [c.assets, c.liabilities].some((v) => !isZero(v)));
   return first < 0 ? [] : rows.slice(first).map(({ on, c }) => ({ on, value: c?.net ?? "0" }));
 }
 

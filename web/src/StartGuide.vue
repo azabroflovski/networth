@@ -11,6 +11,7 @@ import NewRecurringDialog from "@/recurring/NewRecurringDialog.vue";
 import { session, workspace } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import { invitations, members } from "@/workspaces";
+import { isOpenOwn } from "@/accounts";
 
 // What a new workspace is set up with: a card at the foot of the sidebar
 // naming the next step, all the steps in a panel by it. Each step opens the app's own dialog and makes
@@ -59,7 +60,7 @@ watch(
   (now, before) => before === "members" && !now && checkShared().catch(() => undefined),
 );
 
-const hasAccount = computed(() => store.accounts.some((a) => !a.person_id && !a.archived_at));
+const hasAccount = computed(() => store.accounts.some(isOpenOwn));
 
 const open = ref(false);
 const creatingAccount = ref(false);

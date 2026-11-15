@@ -3,6 +3,8 @@ import { t } from "@/i18n";
 import { actionOf } from "@/people/history";
 import type { Option } from "@/ui/UiCombobox.vue";
 import { type Draft, type Target, withPersonAccount } from "./draft";
+import { isOwn } from "@/accounts";
+import { accountLabel } from "./options";
 
 // The "category or to" choice of an operation, shared by the entry form and
 // the cells of the table.
@@ -165,19 +167,17 @@ export function targetOptions(
   const available = store.accounts
     .filter((a) => !a.archived_at && a.id !== sourceId)
     .filter((a) => !sameCurrencyOnly || !source || a.currency === source.currency);
-  const own = available
-    .filter((a) => a.type !== "person")
-    .map((a) => ({
-      value: `acc:${a.id}`,
-      label: a.name,
-      group: t("target.group.transfer"),
-      // A transfer to another currency is an exchange: a second amount follows.
-      hint:
-        source && a.currency !== source.currency
-          ? `${t("target.exchange")} · ${a.currency}`
-          : a.currency,
-      chip: `→ ${a.name}`,
-    }));
+  const own = available.filter(isOwn).map((a) => ({
+    value: `acc:${a.id}`,
+    label: accountLabel(a),
+    group: t("target.group.transfer"),
+    // A transfer to another currency is an exchange: a second amount follows.
+    hint:
+      source && a.currency !== source.currency
+        ? `${t("target.exchange")} · ${a.currency}`
+        : a.currency,
+    chip: `→ ${a.name}`,
+  }));
   // Person accounts are offered through their people (personOptions).
   const people = personOptions(search.trim(), selected, source?.currency);
 

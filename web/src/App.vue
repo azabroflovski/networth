@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { failedToLoad, notice, noticeAction, noticeKind, runNoticeAction } from "@/notice";
 import { useRoute } from "vue-router";
 import AppSidebar from "./AppSidebar.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import SettingsDialog from "./settings/SettingsDialog.vue";
 import { loadWorkspace } from "./data";
-import { t } from "./i18n";
-import { notice, noticeAction, noticeKind, runNoticeAction, showError } from "./notice";
 import { session } from "./session";
 
 const route = useRoute();
@@ -20,7 +19,7 @@ watch(
       await loadWorkspace();
       loaded.value = id;
     } catch (e) {
-      showError(e, (code) => t("error.load", { code }));
+      failedToLoad(e);
     }
   },
   { immediate: true },

@@ -2,11 +2,9 @@
 import { ref } from "vue";
 import { createTag, deleteTag, renameTag, store } from "@/data";
 import { t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
-
-const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
 
 const name = ref("");
 
@@ -17,7 +15,7 @@ async function add() {
     await createTag(value);
     name.value = "";
   } catch (e) {
-    fail(e);
+    failedToSave(e);
   }
 }
 </script>
@@ -26,8 +24,8 @@ async function add() {
   <p class="hint">{{ t("settings.tags_hint") }}</p>
   <ul>
     <li v-for="tag in store.tags" :key="tag.id">
-      <UiInlineText :value="tag.name" @save="(n) => renameTag(tag.id, n).catch(fail)" />
-      <UiConfirm v-slot="{ armed, bind }" @confirm="deleteTag(tag.id).catch(fail)">
+      <UiInlineText :value="tag.name" @save="(n) => renameTag(tag.id, n).catch(failedToSave)" />
+      <UiConfirm v-slot="{ armed, bind }" @confirm="deleteTag(tag.id).catch(failedToSave)">
         <button type="button" class="delete" v-bind="bind">
           {{ armed ? t("settings.delete_tag_confirm") : t("edit.delete") }}
         </button>

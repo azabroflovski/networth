@@ -1,5 +1,5 @@
 import type { Transaction } from "@/api/types";
-import { toDecimal, toMinor } from "@/money";
+import { isZero, toDecimal, toMinor } from "@/money";
 import { type Draft, type Line } from "./draft";
 import { formOf, sides } from "./rows";
 
@@ -63,7 +63,7 @@ export function draftOfForm(form: EntryForm, exponent: number): Draft | null {
         return { ...base, target: { kind: "category", id: form.categoryId, type: form.kind } };
       const [first, ...rest] = form.lines;
       if (!first?.amount || rest.some((l) => !l.amount)) return null;
-      if (/[1-9]/.test(remainder(form, exponent) ?? "")) return null;
+      if (!isZero(remainder(form, exponent) ?? "")) return null;
       return {
         ...base,
         amount: first.amount,
@@ -161,7 +161,7 @@ export function formOfTransaction(
       amount: to.money.amount,
     };
   }
-  if (form === "exchange" && !person && !/[1-9]/.test(tx.exchange?.fee_amount ?? "0")) {
+  if (form === "exchange" && !person && isZero(tx.exchange?.fee_amount ?? "0")) {
     return {
       ...base,
       kind: "transfer",

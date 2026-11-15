@@ -1,6 +1,6 @@
 import { ref } from "vue";
 import { ApiError } from "@/api/client";
-import { errorText } from "@/i18n";
+import { errorText, t } from "@/i18n";
 
 export const notice = ref<string | null>(null);
 export const noticeKind = ref<"error" | "info">("error");
@@ -32,3 +32,9 @@ export function showError(error: unknown, describe: (code: string) => string) {
       : "internal_error";
   show(describe(errorText(code)), "error");
 }
+
+// The two failures every page reports the same way.
+export const failedToSave = (error: unknown) =>
+  showError(error, (code) => t("error.save", { code }));
+export const failedToLoad = (error: unknown) =>
+  showError(error, (code) => t("error.load", { code }));

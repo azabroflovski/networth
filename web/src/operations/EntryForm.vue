@@ -17,8 +17,8 @@ import {
 } from "@/data";
 import { formatDay, localDate } from "@/dates";
 import { errorText, locale, t } from "@/i18n";
-import { formatAmount, sumDecimals, toDecimal, toMinor } from "@/money";
-import { showError, showInfo } from "@/notice";
+import { formatAmount, isZero, sumDecimals, toDecimal, toMinor } from "@/money";
+import { failedToSave, showInfo } from "@/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
@@ -49,8 +49,6 @@ const props = defineProps<{ accountId?: string; transaction?: Transaction }>();
 const emit = defineEmits<{ close: [] }>();
 const editing = props.transaction;
 const personOf = (id: string) => accountById(id)?.person_id ?? null;
-
-const fail = (error: unknown) => showError(error, (code) => t("error.save", { code }));
 
 const defaultAccount = () => props.accountId ?? accountOptions.value[0]?.value ?? null;
 
@@ -93,7 +91,6 @@ const rate = computed(() => {
 });
 
 const left = computed(() => (form.value.split ? remainder(form.value, exponent.value) : null));
-const nonZero = (amount: string) => /[1-9]/.test(amount);
 
 // Field captions follow the kind: money leaves or comes into my account.
 const accountCaption = computed(() => {
@@ -140,7 +137,7 @@ function categoryChoices(): Option[] {
 const category = computed({
   get: () => form.value.categoryId,
   set: (value: string | null) => {
-    pickCategory(value).catch(fail);
+    pickCategory(value).catch(failedToSave);
   },
 });
 
@@ -190,7 +187,7 @@ const person = computed({
     }
     createPerson(value.slice(4))
       .then((p) => (form.value.personId = p.id))
-      .catch(fail);
+      .catch(failedToSave);
   },
 });
 
@@ -241,7 +238,7 @@ function toggleSplit() {
 
 // A new line gets what is left to share out.
 function addLine() {
-  const rest = left.value && nonZero(left.value) && !left.value.startsWith("-") ? left.value : null;
+  const rest = left.value && !isZero(left.value) && !left.value.startsWith("-") ? left.value : null;
   form.value.lines.push({ categoryId: null, amount: rest });
   focusLine();
 }
@@ -334,7 +331,7 @@ async function enqueue(): Promise<boolean> {
 }
 
 async function hold() {
-  if (!saving.value) await enqueue().catch(fail);
+  if (!saving.value) await enqueue().catch(failedToSave);
 }
 
 // Validation errors of the batch come keyed transactions.<index>.<field>.
@@ -380,7 +377,7 @@ async function submit() {
     focus();
   } catch (error) {
     markQueueErrors(error);
-    fail(error);
+    failedToSave(error);
   } finally {
     saving.value = false;
   }
@@ -570,8 +567,8 @@ defineExpose({ open: show });
         <button type="button" class="link" @click="addLine">
           <PhPlus /> {{ t("entry.add_line") }}
         </button>
-        <span v-if="left !== null" :class="{ warn: nonZero(left) }">
-          <template v-if="!nonZero(left)">{{ t("entry.shared") }}</template>
+        <span v-if="left !== null" :class="{ warn: !isZero(left) }">
+          <template v-if="isZero(left)">{{ t("entry.shared") }}</template>
           <template v-else>
             {{ left.startsWith("-") ? t("entry.over") : t("entry.left") }}
             <UiMoney

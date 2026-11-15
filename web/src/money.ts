@@ -6,6 +6,9 @@ const SUFFIX_DIGITS: Record<string, number> = { к: 3, k: 3, тыс: 3, м: 6, m
 // Parses an amount the way people write it: "200 000", "1250,5", "120+35",
 // "25к", "1.2м", and "1м 250" = 1 250 000 — a bare number after a suffix
 // counts in the next place down, as in speech ("a million two hundred fifty").
+// A decimal amount with no digit but zeros: "0", "0.00", "-0.00".
+export const isZero = (decimal: string) => !/[1-9]/.test(decimal);
+
 export function parseAmount(input: string, exponent: number): ParseResult {
   const text = input
     .replace(/[\s\u00a0\u202f]/g, "")
@@ -66,8 +69,7 @@ export function formatInput(
   currency?: string,
 ): string {
   const [whole = "", fraction = ""] = decimal.replace(/^-/, "").split(".");
-  const hidden =
-    exponent === 0 || (currency && wholeCurrencies.has(currency) && !/[1-9]/.test(fraction));
+  const hidden = exponent === 0 || (currency && wholeCurrencies.has(currency) && isZero(fraction));
   return groupDigits(whole) + (hidden ? "" : decimalSign(locale) + fraction);
 }
 
@@ -125,7 +127,7 @@ export function formatAmountParts(
       .join("");
   const whole = split === -1 ? text(0) : text(0, split);
   const fraction = split === -1 ? "" : text(split);
-  const hidden = currency !== undefined && wholeCurrencies.has(currency) && !/[1-9]/.test(fraction);
+  const hidden = currency !== undefined && wholeCurrencies.has(currency) && isZero(fraction);
   return {
     whole: negative ? `\u2212${whole}` : whole,
     fraction: hidden ? "" : fraction,
@@ -149,7 +151,7 @@ export function sumDecimals(values: string[]): string {
 }
 
 export function negate(decimal: string): string {
-  if (!/[1-9]/.test(decimal)) return decimal.replace("-", "");
+  if (isZero(decimal)) return decimal.replace("-", "");
   return decimal.startsWith("-") ? decimal.slice(1) : `-${decimal}`;
 }
 

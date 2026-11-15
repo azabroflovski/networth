@@ -8,9 +8,9 @@ import { mostAccountsFirst, useCurrencyChoice } from "@/currencyChoice";
 import { balancesOn, exponentOf, incomeExpense, netWorthHistory, store } from "@/data";
 import { formatDay, localDate, monthRange, shiftMonth } from "@/dates";
 import { locale, t } from "@/i18n";
-import { negate, sumDecimals, toDecimal, toMinor } from "@/money";
+import { isZero, negate, sumDecimals, toDecimal, toMinor } from "@/money";
 import { newAccountDialog } from "@/NewAccountDialog.vue";
-import { showError } from "@/notice";
+import { failedToLoad } from "@/notice";
 import TrendChart from "@/networth/TrendChart.vue";
 import { change, cushion, monthlyAverage, series } from "@/networth/trend";
 import { keptPercent } from "@/report/story";
@@ -41,12 +41,10 @@ const flow = ref<IncomeExpenseReport | null>(null);
 // Spending of the full months before `on`'s own, for the cushion.
 const spent = ref<{ months: number; byCurrency: Map<string, string> } | null>(null);
 
-const fail = (e: unknown) => showError(e, (code) => t("error.load", { code }));
-
 watch(
   [() => session.workspaceId, () => store.accounts],
   async () => {
-    history.value = await netWorthHistory(localDate()).catch((e) => (fail(e), []));
+    history.value = await netWorthHistory(localDate()).catch((e) => (failedToLoad(e), []));
   },
   { immediate: true },
 );
@@ -61,7 +59,7 @@ watch(
       ]);
       spent.value = await spentBefore(on.value);
     } catch (e) {
-      fail(e);
+      failedToLoad(e);
     }
   },
   { immediate: true },
@@ -156,7 +154,6 @@ function pick(line: { on: string }[], index: number) {
   picked.value = at < 0 || at === history.value.length - 1 ? null : at;
 }
 
-const nonzero = (amount: string) => /[1-9]/.test(amount);
 const monthStart = computed(() => formatDay(month.value.from, locale.value));
 const tenths = (n: number) =>
   new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(n);
@@ -201,7 +198,7 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
         <span
           v-if="f.change"
           class="change"
-          :class="{ down: f.change.startsWith('-'), still: !nonzero(f.change) }"
+          :class="{ down: f.change.startsWith('-'), still: isZero(f.change) }"
         >
           <UiMoney
             signed
@@ -221,7 +218,7 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
             <UiMoney :value="f.why.income" :currency="f.currency" :exponent="f.exponent" />
             {{ t("networth.and_spent") }}
             <UiMoney :value="f.why.expense" :currency="f.currency" :exponent="f.exponent" />.
-            <template v-if="nonzero(f.why.rest)">
+            <template v-if="!isZero(f.why.rest)">
               {{ t("networth.also") }}
               <UiMoney signed :value="f.why.rest" :currency="f.currency" :exponent="f.exponent" />
               {{ t("networth.rest_is") }}

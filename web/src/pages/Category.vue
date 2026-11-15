@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { PhArrowRight } from "@phosphor-icons/vue";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import type { CategoryMonths, IncomeExpenseReport } from "@/api/types";
-import { ask } from "@/confirm";
 import CurrencyMenu from "@/CurrencyMenu.vue";
 import { mostAccountsFirst, useCurrencyChoice } from "@/currencyChoice";
-import { categoryMonths, exponentOf, incomeExpense, setBudget, store } from "@/data";
+import { categoryMonths, exponentOf, incomeExpense, store } from "@/data";
 import { formatMonthSince, localDate, monthRange } from "@/dates";
 import { locale, t } from "@/i18n";
-import { toMinor } from "@/money";
-import { showError } from "@/notice";
+import { isZero, toMinor } from "@/money";
+import { failedToLoad } from "@/notice";
 import NotFoundPlace from "@/NotFoundPlace.vue";
+import { useLimitEditor } from "@/category/limit";
 import MonthBars from "@/category/MonthBars.vue";
 import { keptWithin, monthlyAverage, type Month } from "@/category/story";
 import { aheadOfMonth, monthElapsed } from "@/report/story";
@@ -40,7 +40,6 @@ const thisMonth = monthRange(month);
 const report = ref<CategoryMonths | null>(null);
 const flow = ref<IncomeExpenseReport | null>(null);
 
-const fail = (e: unknown) => showError(e, (code) => t("error.load", { code }));
 async function load() {
   if (!category.value) return;
   try {
@@ -49,7 +48,7 @@ async function load() {
       incomeExpense(thisMonth.from, localDate()),
     ]);
   } catch (e) {
-    fail(e);
+    failedToLoad(e);
   }
 }
 watch([id, () => session.workspaceId, category], load, { immediate: true });
@@ -74,10 +73,10 @@ const months = computed<Month[]>(() =>
 const now = computed(() => months.value.at(-1));
 // The bars from the first month with anything in it (or a limit).
 const shownMonths = computed(() => {
-  const first = months.value.findIndex((m) => /[1-9]/.test(m.total) || m.limit);
+  const first = months.value.findIndex((m) => !isZero(m.total) || m.limit);
   return first < 0 ? [] : months.value.slice(first);
 });
-const nothingYet = computed(() => !shownMonths.value.some((m) => /[1-9]/.test(m.total)));
+const nothingYet = computed(() => !shownMonths.value.some((m) => !isZero(m.total)));
 const average = computed(() => monthlyAverage(months.value, exponent.value));
 const kept = computed(() => keptWithin(months.value, exponent.value));
 
@@ -111,43 +110,11 @@ const settings = computed<MenuItem[]>(() => [
 ]);
 
 // The limit: set or changed from this month on; ended with 0.
-const editing = ref(false);
-const amount = ref<string | null>(null);
-async function startEditing() {
-  amount.value = now.value?.limit ?? null;
-  editing.value = true;
-  await nextTick();
-  document.querySelector<HTMLInputElement>(".limit-field input")?.select();
-}
-async function saveLimit() {
-  editing.value = false;
-  if (!amount.value || !/[1-9]/.test(amount.value)) return;
-  await writeLimit(amount.value);
-}
-async function endLimit() {
-  const sure = await ask({
-    title: t("category.end_title"),
-    text: t("category.end_text"),
-    confirm: t("category.end"),
-  });
-  if (sure) await writeLimit("0");
-}
-async function writeLimit(value: string) {
-  try {
-    await setBudget(id.value, chosen.value, value, month);
-    await load();
-  } catch (e) {
-    showError(e, (code) => t("error.save", { code }));
-  }
-}
-function onKey(event: KeyboardEvent) {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    saveLimit();
-  } else if (event.key === "Escape") {
-    editing.value = false;
-  }
-}
+const limit = useLimitEditor({ currency: () => chosen.value, month: () => month, reload: load });
+const startEditing = () =>
+  limit.start({ id: id.value, name: category.value?.name ?? "", limit: now.value?.limit });
+const endLimit = () => limit.end(id.value);
+const { editing, amount, save: saveLimit, onKey } = limit;
 </script>
 
 <template>
@@ -176,7 +143,7 @@ function onKey(event: KeyboardEvent) {
         <UiAmountField v-model="amount" :currency="chosen" :exponent="exponent" @keydown="onKey" />
         {{ t("report.limit_from", { month: formatMonthSince(month, locale) }) }}
         <UiButton variant="primary" @click="saveLimit">{{ t("edit.save") }}</UiButton>
-        <UiButton variant="quiet" @click="editing = false">{{ t("edit.cancel") }}</UiButton>
+        <UiButton variant="quiet" @click="editing = null">{{ t("edit.cancel") }}</UiButton>
       </p>
       <p v-else-if="nothingYet" class="told">
         {{ t("category.nothing_yet") }}

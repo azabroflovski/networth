@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { locale } from "@/i18n";
-import { formatAmountParts } from "@/money";
+import { formatAmountParts, isZero } from "@/money";
 
 const props = withDefaults(
   defineProps<{
@@ -17,9 +17,7 @@ const props = withDefaults(
 const parts = computed(() =>
   formatAmountParts(props.value, props.exponent, locale.value, props.currency),
 );
-const plus = computed(
-  () => props.signed && !props.value.startsWith("-") && /[1-9]/.test(props.value),
-);
+const plus = computed(() => props.signed && !props.value.startsWith("-") && !isZero(props.value));
 </script>
 
 <template>

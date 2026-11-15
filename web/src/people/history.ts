@@ -1,4 +1,5 @@
 import type { Transaction, TransactionDebt } from "@/api/types";
+import { isZero } from "@/money";
 import { SYSTEM_ACCOUNT_TYPES } from "@/operations/rows";
 
 // The person's balance is plus when they owe me, so money given to them adds.
@@ -10,7 +11,7 @@ import { SYSTEM_ACCOUNT_TYPES } from "@/operations/rows";
 export type Action = "lend" | "repay" | "borrow" | "get_back";
 
 export function actionOf(direction: "to" | "from", balanceBefore: string): Action {
-  const owed = /[1-9]/.test(balanceBefore);
+  const owed = !isZero(balanceBefore);
   const iOwe = owed && balanceBefore.startsWith("-");
   const owesMe = owed && !iOwe;
   if (direction === "to") return iOwe ? "repay" : "lend";

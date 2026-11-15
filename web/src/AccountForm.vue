@@ -4,12 +4,13 @@ import { type AccountValues, isOwed, KIND_GROUPS as groups, type Kind } from "@/
 import { exponentOf, store } from "@/data";
 import { localCurrency } from "@/money";
 import { t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiBadge from "@/ui/UiBadge.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiSelect from "@/ui/UiSelect.vue";
 import UiTextField from "@/ui/UiTextField.vue";
+import { isOwn } from "@/accounts";
 
 // An account's fields, checked; what is done with them is `save`'s (make
 // the account, or keep it in a draft). `initial` fills them (a change);
@@ -48,7 +49,7 @@ const known = (code: string | null | undefined) =>
 
 // The currency of the accounts there are, else of where the person is.
 const usedCurrency = computed(() => {
-  const own = store.accounts.find((a) => a.type !== "person")?.currency;
+  const own = store.accounts.find(isOwn)?.currency;
   const local = localCurrency(Intl.DateTimeFormat().resolvedOptions().timeZone);
   return known(own) ?? known(local) ?? known("USD") ?? store.currencies[0]?.code ?? "";
 });
@@ -76,7 +77,7 @@ async function submit() {
       opening_balance: opening.value ?? "0",
     });
   } catch (error) {
-    showError(error, (code) => t("error.save", { code }));
+    failedToSave(error);
   } finally {
     saving.value = false;
   }

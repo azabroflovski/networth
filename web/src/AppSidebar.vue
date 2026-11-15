@@ -11,6 +11,7 @@ import {
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import type { Account, Invitation } from "@/api/types";
+import { mostAccountsFirst } from "@/currencyChoice";
 import { exponentOf, store } from "@/data";
 import { localDate } from "@/dates";
 import { LANGUAGES, locale, t } from "@/i18n";
@@ -18,7 +19,7 @@ import { THEMES, theme } from "@/theme";
 import { negate } from "@/money";
 import NewAccountDialog, { newAccountDialog } from "@/NewAccountDialog.vue";
 import NewDebtDialog from "@/people/NewDebtDialog.vue";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import { LIABILITY_TYPES } from "@/operations/rows";
 import { logout, selectWorkspace, session, setLanguage, workspace } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
@@ -101,7 +102,7 @@ async function accept(id: string) {
     invitations.value = invitations.value.filter((i) => i.id !== id);
     router.push({ name: "operations" });
   } catch (e) {
-    showError(e, (code) => t("error.save", { code }));
+    failedToSave(e);
   }
 }
 
@@ -127,11 +128,9 @@ const people = computed(() =>
     .filter((row) => row.accounts.length),
 );
 
-const mainCurrency = computed(() => {
-  const counts = new Map<string, number>();
-  for (const a of active.value) counts.set(a.currency, (counts.get(a.currency) ?? 0) + 1);
-  return [...counts].toSorted((a, b) => b[1] - a[1])[0]?.[0];
-});
+const mainCurrency = computed(
+  () => mostAccountsFirst([...new Set(active.value.map((a) => a.currency))], (c) => c)[0],
+);
 
 const shown = (a: Account) => (LIABILITY_TYPES.has(a.type) ? negate(a.balance) : a.balance);
 const accountLink = (a: Account) => ({

@@ -4,7 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { loadMoreTransactions, loadTransactions, store, transactions } from "@/data";
 import { t } from "@/i18n";
 import { usePeriod } from "@/period";
-import { showError } from "@/notice";
+import { failedToLoad } from "@/notice";
 import EmptyMonth from "@/operations/EmptyMonth.vue";
 import NothingFound from "@/operations/NothingFound.vue";
 import EntryForm from "@/operations/EntryForm.vue";
@@ -18,11 +18,11 @@ import { newAccountDialog } from "@/NewAccountDialog.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
+import { isOpenOwn } from "@/accounts";
 
 const { period, allTime, range, setAllTime } = usePeriod();
 const { active: filtered, params, sort } = useFilters();
 const entry = ref<InstanceType<typeof EntryForm>>();
-const fail = (e: unknown) => showError(e, (code) => t("error.load", { code }));
 
 // ?entry=new, from elsewhere in the app, opens the entry form.
 const route = useRoute();
@@ -41,11 +41,11 @@ watch(
 
 watch(
   [range, params, sort, () => session.workspaceId],
-  () => loadTransactions({ ...range.value, ...params.value, sort: sort.value }).catch(fail),
+  () => loadTransactions({ ...range.value, ...params.value, sort: sort.value }).catch(failedToLoad),
   { immediate: true },
 );
 
-const hasAccount = computed(() => store.accounts.some((a) => !a.person_id && !a.archived_at));
+const hasAccount = computed(() => store.accounts.some(isOpenOwn));
 
 const inPeriod = (date: string) =>
   !period.value || (period.value.from <= date && date <= period.value.to);
@@ -94,7 +94,11 @@ const list = computed(() =>
       <EmptyMonth v-else />
     </template>
   </OperationTable>
-  <UiButton v-if="store.nextCursor" class="more" @click="loadMoreTransactions().catch(fail)">
+  <UiButton
+    v-if="store.nextCursor"
+    class="more"
+    @click="loadMoreTransactions().catch(failedToLoad)"
+  >
     {{ t("filter.more") }}
   </UiButton>
 </template>

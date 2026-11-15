@@ -20,7 +20,7 @@ import {
 import { t } from "@/i18n";
 import { negate } from "@/money";
 import { usePeriod } from "@/period";
-import { showError } from "@/notice";
+import { failedToLoad, failedToSave } from "@/notice";
 import UiAddButton from "@/ui/UiAddButton.vue";
 import NotFoundPlace from "@/NotFoundPlace.vue";
 import EmptyMonth from "@/operations/EmptyMonth.vue";
@@ -53,14 +53,15 @@ const shown = (amount: string) => (liability.value ? negate(amount) : amount);
 const balance = computed(() => shown(account.value?.balance ?? "0"));
 
 const activity = ref<AccountActivity | null>(null);
-const fail = (e: unknown) => showError(e, (code) => t("error.load", { code }));
 
 watch(
   [range, () => account.value?.id, params, sort],
   () => {
     if (!account.value) return;
     const account_id = account.value.id;
-    loadTransactions({ ...range.value, ...params.value, account_id, sort: sort.value }).catch(fail);
+    loadTransactions({ ...range.value, ...params.value, account_id, sort: sort.value }).catch(
+      failedToLoad,
+    );
   },
   { immediate: true },
 );
@@ -72,7 +73,7 @@ watch(
     if (!period.value || !account.value) return;
     const { from, to } = period.value;
     activity.value = await accountActivity(account.value.id, from, to).catch((e) => {
-      fail(e);
+      failedToLoad(e);
       return null;
     });
   },
@@ -100,9 +101,8 @@ const list = computed(() =>
   ),
 );
 
-const saveError = (e: unknown) => showError(e, (code) => t("error.save", { code }));
 const rename = (name: string) =>
-  account.value && updateAccount(account.value.id, { name }).catch(saveError);
+  account.value && updateAccount(account.value.id, { name }).catch(failedToSave);
 // Rare and weighty, the account's own actions live in its ⋯, not by the
 // balance: archiving asks first (a menu has no room for an inline "sure?"),
 // bringing back does not, deleting opens the choice of what becomes of it.
@@ -114,11 +114,11 @@ async function archive() {
     text: t("account.archive_text"),
     confirm: t("account.archive"),
   });
-  if (sure) await updateAccount(a.id, { archived: true }).catch(saveError);
+  if (sure) await updateAccount(a.id, { archived: true }).catch(failedToSave);
 }
 
 const unarchive = () =>
-  account.value && updateAccount(account.value.id, { archived: false }).catch(saveError);
+  account.value && updateAccount(account.value.id, { archived: false }).catch(failedToSave);
 
 const accountMenu = computed<MenuItem[]>(() => [
   account.value?.archived_at
@@ -136,7 +136,7 @@ const removing = ref(false);
 async function removeAccount() {
   const a = account.value;
   if (!a) return;
-  const preview = await accountRemoval(a.id).catch(saveError);
+  const preview = await accountRemoval(a.id).catch(failedToSave);
   if (!preview) return;
   if (!preview.empty) {
     removal.value = { account: a, preview };
@@ -150,7 +150,7 @@ async function removeAccount() {
     danger: true,
   });
   if (!sure) return;
-  await deleteAccount(a.id).then(leave, saveError);
+  await deleteAccount(a.id).then(leave, failedToSave);
 }
 
 const leave = () => router.push({ name: "operations" });
@@ -172,7 +172,7 @@ async function saveReconcile() {
     await adjust(account.value.id, shown(actual.value));
     reconciling.value = false;
   } catch (e) {
-    showError(e, (code) => t("error.save", { code }));
+    failedToSave(e);
   }
 }
 </script>
@@ -252,7 +252,11 @@ async function saveReconcile() {
         <EmptyMonth v-else :account-id="account.id" />
       </template>
     </OperationTable>
-    <UiButton v-if="store.nextCursor" class="more" @click="loadMoreTransactions().catch(fail)">
+    <UiButton
+      v-if="store.nextCursor"
+      class="more"
+      @click="loadMoreTransactions().catch(failedToLoad)"
+    >
       {{ t("filter.more") }}
     </UiButton>
   </template>

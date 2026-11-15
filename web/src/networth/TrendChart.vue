@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from "vue";
+import { formatDate, formatMonthShort } from "@/dates";
 import { locale } from "@/i18n";
 import UiMoney from "@/ui/UiMoney.vue";
 
@@ -60,11 +61,8 @@ const guides = computed(() => {
 });
 
 // "сент. 2026" at the ends and the turn of a year, "нояб." between.
-function monthLabel(on: string, withYear: boolean) {
-  const date = new Date(`${on}T00:00:00`);
-  const month = new Intl.DateTimeFormat(locale.value, { month: "short" }).format(date);
-  return withYear ? `${month} ${date.getFullYear()}` : month;
-}
+const monthLabel = (on: string, withYear: boolean) =>
+  formatMonthShort(on.slice(0, 7), locale.value, withYear);
 // The first and last months, and the turn of a year between.
 const ticks = computed(() =>
   props.points
@@ -93,10 +91,7 @@ function step(by: number) {
   active.value = Math.min(last, Math.max(0, (active.value ?? last) + by));
 }
 const shown = computed(() => props.points[active.value ?? -1]);
-const day = (on: string) =>
-  new Intl.DateTimeFormat(locale.value, { day: "numeric", month: "long", year: "numeric" }).format(
-    new Date(`${on}T00:00:00`),
-  );
+const day = (on: string) => formatDate(on, locale.value);
 </script>
 
 <template>

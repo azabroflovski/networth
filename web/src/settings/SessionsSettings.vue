@@ -3,7 +3,7 @@ import { onMounted, ref } from "vue";
 import type { Session } from "@/api/types";
 import { ask } from "@/confirm";
 import { locale, t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import { endOtherSessions, endSession, listSessions } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import { describeDevice } from "./device";
@@ -17,8 +17,6 @@ const load = async () => {
 };
 onMounted(load);
 
-const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
-
 const seen = (at: string) =>
   new Intl.DateTimeFormat(locale.value, {
     day: "numeric",
@@ -28,7 +26,7 @@ const seen = (at: string) =>
   }).format(new Date(at));
 
 async function end(id: string) {
-  await endSession(id).catch(fail);
+  await endSession(id).catch(failedToSave);
   await load();
 }
 
@@ -39,7 +37,7 @@ async function endOthers() {
     confirm: t("sessions.sign_out_others"),
   });
   if (!sure) return;
-  await endOtherSessions().catch(fail);
+  await endOtherSessions().catch(failedToSave);
   await load();
 }
 </script>

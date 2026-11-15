@@ -22,9 +22,10 @@ export function useCurrencyChoice(known: Ref<string[]>) {
   });
 }
 
-const accountsIn = (code: string) => store.accounts.filter((a) => a.currency === code).length;
+const accountsIn = (code: string) =>
+  store.accounts.filter((a) => a.currency === code && !a.archived_at).length;
 
-// Currencies ordered as everywhere: the one with most accounts first.
+// Currencies ordered as everywhere: the one with most accounts in use first.
 export function mostAccountsFirst<T>(items: T[], currencyOf: (item: T) => string): T[] {
   return items.toSorted((x, y) => accountsIn(currencyOf(y)) - accountsIn(currencyOf(x)));
 }

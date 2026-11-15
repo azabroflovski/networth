@@ -5,13 +5,12 @@ import { useRouter } from "vue-router";
 import type { Category } from "@/api/types";
 import { createCategory, store, updateCategory } from "@/data";
 import { t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import UiButton from "@/ui/UiButton.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
 
 const showArchived = ref(false);
-const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
 
 const tree = (kind: Category["kind"]) => {
   const visible = store.categories.filter(
@@ -51,7 +50,7 @@ async function add() {
     await createCategory(value, target.kind, target.parentId);
     name.value = "";
   } catch (e) {
-    fail(e);
+    failedToSave(e);
   }
 }
 
@@ -96,7 +95,7 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
           <li :class="{ archived: parent.archived_at }">
             <UiInlineText
               :value="parent.name"
-              @save="(n) => updateCategory(parent.id, { name: n }).catch(fail)"
+              @save="(n) => updateCategory(parent.id, { name: n }).catch(failedToSave)"
             />
             <span class="actions">
               <button type="button" @click="open(parent.id)">
@@ -108,14 +107,14 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
               <button
                 v-if="parent.archived_at"
                 type="button"
-                @click="updateCategory(parent.id, { archived: false }).catch(fail)"
+                @click="updateCategory(parent.id, { archived: false }).catch(failedToSave)"
               >
                 {{ t("settings.unarchive") }}
               </button>
               <UiConfirm
                 v-else
                 v-slot="{ armed, bind }"
-                @confirm="updateCategory(parent.id, { archived: true }).catch(fail)"
+                @confirm="updateCategory(parent.id, { archived: true }).catch(failedToSave)"
               >
                 <button type="button" v-bind="bind">
                   {{ armed ? t("settings.archive_confirm") : t("settings.archive") }}
@@ -131,7 +130,7 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
           >
             <UiInlineText
               :value="child.name"
-              @save="(n) => updateCategory(child.id, { name: n }).catch(fail)"
+              @save="(n) => updateCategory(child.id, { name: n }).catch(failedToSave)"
             />
             <span class="actions">
               <button type="button" @click="open(child.id)">
@@ -140,14 +139,14 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
               <button
                 v-if="child.archived_at"
                 type="button"
-                @click="updateCategory(child.id, { archived: false }).catch(fail)"
+                @click="updateCategory(child.id, { archived: false }).catch(failedToSave)"
               >
                 {{ t("settings.unarchive") }}
               </button>
               <UiConfirm
                 v-else
                 v-slot="{ armed, bind }"
-                @confirm="updateCategory(child.id, { archived: true }).catch(fail)"
+                @confirm="updateCategory(child.id, { archived: true }).catch(failedToSave)"
               >
                 <button type="button" v-bind="bind">
                   {{ armed ? t("settings.archive_confirm") : t("settings.archive") }}

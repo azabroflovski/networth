@@ -6,6 +6,7 @@ import { exponentOf, store } from "@/data";
 import { recentAccounts } from "@/recentAccounts";
 import { accountLabelAmong } from "./accountLabel";
 import type { Option } from "@/ui/UiCombobox.vue";
+import { isOpenOwn } from "@/accounts";
 
 export function categoryName(id: string | null): string | null {
   return store.categories.find((c) => c.id === id)?.name ?? null;
@@ -36,7 +37,7 @@ export const accountLabel = (account: Pick<Account, "id" | "name" | "currency">)
 export const accountOptions = computed<Option[]>(() => {
   // A person's account is chosen through the person ("gave", "got"), not here.
   return store.accounts
-    .filter((a) => !a.archived_at && a.type !== "person")
+    .filter(isOpenOwn)
     .toSorted((a, b) => recentRank(a.id) - recentRank(b.id))
     .map((a) => ({
       value: a.id,

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { formatDay, localDate } from "@/dates";
 import { locale, t } from "@/i18n";
-import { showError } from "@/notice";
+import { failedToSave } from "@/notice";
 import { workspace } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiTextField from "@/ui/UiTextField.vue";
@@ -10,20 +11,15 @@ import { cancelDeletion, scheduleDeletion } from "@/workspaces";
 const confirm = ref("");
 const scheduled = computed(() => workspace.value?.deletion_scheduled_at ?? null);
 const when = computed(() =>
-  scheduled.value
-    ? new Intl.DateTimeFormat(locale.value, { day: "numeric", month: "long" }).format(
-        new Date(scheduled.value),
-      )
-    : "",
+  scheduled.value ? formatDay(localDate(new Date(scheduled.value)), locale.value) : "",
 );
-const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
 
 async function schedule() {
   try {
     await scheduleDeletion(confirm.value);
     confirm.value = "";
   } catch (e) {
-    fail(e);
+    failedToSave(e);
   }
 }
 </script>
@@ -32,7 +28,9 @@ async function schedule() {
   <template v-if="workspace">
     <div v-if="scheduled" class="scheduled">
       <span>{{ t("settings.deletion_scheduled", { date: when }) }}</span>
-      <UiButton @click="cancelDeletion().catch(fail)">{{ t("settings.cancel_deletion") }}</UiButton>
+      <UiButton @click="cancelDeletion().catch(failedToSave)">{{
+        t("settings.cancel_deletion")
+      }}</UiButton>
     </div>
     <template v-else>
       <p class="hint">{{ t("settings.delete_hint", { name: workspace.name }) }}</p>

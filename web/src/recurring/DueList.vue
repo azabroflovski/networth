@@ -7,7 +7,7 @@ import { exponentOf, payRecurring, remove, skipRecurring, store, unskipRecurring
 import { formatDay, localDate, shiftDays } from "@/dates";
 import { locale, t } from "@/i18n";
 import { negate } from "@/money";
-import { showError, showInfo } from "@/notice";
+import { failedToSave, showInfo } from "@/notice";
 import { categoryName } from "@/operations/options";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
@@ -19,7 +19,6 @@ import UiMoney from "@/ui/UiMoney.vue";
 // oldest unmarked date, the only one that can be paid.
 const props = defineProps<{ accountId?: string }>();
 
-const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
 const today = localDate();
 
 const items = computed(() => {
@@ -79,10 +78,10 @@ async function pay(d: DuePayment) {
     editing.value = null;
     showInfo(t("due.paid", { title: title(d) }), {
       label: t("toast.undo"),
-      run: () => remove(tx).catch(fail),
+      run: () => remove(tx).catch(failedToSave),
     });
   } catch (e) {
-    fail(e);
+    failedToSave(e);
   } finally {
     busy.value = null;
   }
@@ -94,10 +93,10 @@ async function skip(d: DuePayment) {
     await skipRecurring(d);
     showInfo(t("due.skipped", { title: title(d) }), {
       label: t("toast.undo"),
-      run: () => unskipRecurring(d.recurring, d.due_on).catch(fail),
+      run: () => unskipRecurring(d.recurring, d.due_on).catch(failedToSave),
     });
   } catch (e) {
-    fail(e);
+    failedToSave(e);
   } finally {
     busy.value = null;
   }

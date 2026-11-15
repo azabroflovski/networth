@@ -1,4 +1,5 @@
 import type { Account } from "@/api/types";
+import { isOpenOwn } from "@/accounts";
 
 type Named = Pick<Account, "id" | "name" | "currency">;
 
@@ -10,8 +11,7 @@ export function accountLabelAmong(
 ): string {
   const name = account.name.toLowerCase();
   const twin = accounts.some(
-    (a) =>
-      a.id !== account.id && !a.archived_at && a.type !== "person" && a.name.toLowerCase() === name,
+    (a) => a.id !== account.id && isOpenOwn(a) && a.name.toLowerCase() === name,
   );
   return twin ? `${account.name} · ${account.currency}` : account.name;
 }

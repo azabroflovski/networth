@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
+  formatDate,
   formatMonth,
+  formatMonthName,
+  formatMonthOf,
+  formatMonthShort,
   formatMonthSince,
   monthRange,
   shiftDays,
@@ -41,5 +45,14 @@ describe("formatMonthSince", () => {
   test("the month as it reads after since", () => {
     expect(formatMonthSince("2026-09", "ru")).toBe("сентября 2026");
     expect(formatMonthSince("2026-09", "en")).toBe("September 2026");
+  });
+});
+
+describe("month and date wording", () => {
+  test("names, short names, with a year", () => {
+    expect(formatMonthName("2026-10", "ru")).toBe("октябрь");
+    expect(formatMonthOf("2026-10", "ru")).toBe("октября");
+    expect(formatMonthShort("2026-09", "ru", true)).toBe("сент. 2026");
+    expect(formatDate("2026-11-15", "ru")).toBe("15 ноября 2026 г.");
   });
 });

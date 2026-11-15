@@ -1,8 +1,8 @@
 import { computed, reactive } from "vue";
 import { api, ApiError } from "@/api/client";
 import type { Identity, Provider, Session, User, Workspace } from "@/api/types";
-import { type Locale, locale, t } from "@/i18n";
-import { showError } from "@/notice";
+import { type Locale, locale } from "@/i18n";
+import { failedToSave } from "@/notice";
 
 const storageKey = "workspace";
 
@@ -87,7 +87,7 @@ export function setLanguage(language: Locale) {
   if (session.user && session.user.language !== language)
     updateProfile({ language }).catch((e) => {
       locale.value = before;
-      showError(e, (code) => t("error.save", { code }));
+      failedToSave(e);
     });
 }
 

@@ -4,6 +4,7 @@ import {
   formatAmount,
   formatAmountParts,
   formatInput,
+  isZero,
   groupTyped,
   keptBefore,
   localCurrency,
@@ -140,4 +141,10 @@ describe("localCurrency", () => {
     expect(localCurrency("Europe/Berlin")).toBe("EUR");
     expect(localCurrency("America/New_York")).toBeNull();
   });
+});
+
+test("isZero: no digit but zeros", () => {
+  expect(isZero("0")).toBe(true);
+  expect(isZero("-0.00")).toBe(true);
+  expect(isZero("0.01")).toBe(false);
 });

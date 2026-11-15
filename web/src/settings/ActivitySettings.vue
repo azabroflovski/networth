@@ -5,7 +5,7 @@ import { activityLog, exponentOf, store } from "@/data";
 import { formatDay, localDate, shiftDays } from "@/dates";
 import { has, locale, t } from "@/i18n";
 import { formatAmount } from "@/money";
-import { showError } from "@/notice";
+import { failedToLoad } from "@/notice";
 import { session } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
@@ -25,7 +25,7 @@ async function load(more = false) {
     events.value = more ? [...events.value, ...page.events] : page.events;
     cursor.value = page.next_cursor;
   } catch (e) {
-    showError(e, (code) => t("error.load", { code }));
+    failedToLoad(e);
   } finally {
     loading.value = false;
   }

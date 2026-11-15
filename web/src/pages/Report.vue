@@ -1,18 +1,25 @@
 <script setup lang="ts">
 import { PhArrowRight, PhDotsThree, PhPlus } from "@phosphor-icons/vue";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import type { BudgetReport, IncomeExpenseReport } from "@/api/types";
 import PeriodSwitch from "@/PeriodSwitch.vue";
 import CurrencyMenu from "@/CurrencyMenu.vue";
 import { mostAccountsFirst, useCurrencyChoice } from "@/currencyChoice";
-import { ask } from "@/confirm";
-import { budgetReport, exponentOf, incomeExpense, setBudget, store } from "@/data";
-import { formatDay, formatMonthSince, localDate, monthRange } from "@/dates";
+import { budgetReport, exponentOf, incomeExpense, store } from "@/data";
+import {
+  formatDay,
+  formatMonthName,
+  formatMonthOf,
+  formatMonthSince,
+  localDate,
+  monthRange,
+} from "@/dates";
 import { locale, t } from "@/i18n";
-import { negate } from "@/money";
+import { isZero, negate } from "@/money";
 import { usePeriod, wholeMonth } from "@/period";
-import { showError } from "@/notice";
+import { failedToLoad } from "@/notice";
+import { useLimitEditor } from "@/category/limit";
 import EmptyMonth from "@/operations/EmptyMonth.vue";
 import { aheadOfMonth, comparison, keptPercent, percentChange, sharePercent } from "@/report/story";
 import { session } from "@/session";
@@ -57,7 +64,7 @@ async function load() {
     before.value = p;
     budgets.value = b?.budgets ?? [];
   } catch (e) {
-    showError(e, (code) => t("error.load", { code }));
+    failedToLoad(e);
   }
 }
 watch([shown, () => session.workspaceId], load, { immediate: true });
@@ -127,13 +134,13 @@ function riseOf(now: string, all: string, was: string | undefined, exponent: num
 }
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const fmt = (date: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(locale.value, options).format(new Date(`${date}T00:00:00`));
 // "За октябрь", "С 1 по 15 ноября", "С 3 октября по 20 ноября", "15 ноября".
 const periodText = computed(() => {
   const c = compare.value;
   if (c?.kind === "month")
-    return t("report.in_month", { month: fmt(c.current.from, { month: "long" }) });
+    return t("report.in_month", {
+      month: formatMonthName(c.current.from.slice(0, 7), locale.value),
+    });
   const { from, to } = c?.current ?? shown.value;
   if (from === to) return capital(formatDay(from, locale.value));
   const sameMonth = from.slice(0, 7) === to.slice(0, 7);
@@ -147,12 +154,12 @@ const thanText = computed(() => {
   const c = compare.value;
   if (!c) return "";
   if (c.kind === "month")
-    return t("report.than_month", { month: fmt(c.previous.from, { month: "long" }) });
-  const parts = new Intl.DateTimeFormat(locale.value, {
-    day: "numeric",
-    month: "long",
-  }).formatToParts(new Date(`${c.previous.from}T00:00:00`));
-  return t("report.than_days", { month: parts.find((p) => p.type === "month")?.value ?? "" });
+    return t("report.than_month", {
+      month: formatMonthName(c.previous.from.slice(0, 7), locale.value),
+    });
+  return t("report.than_days", {
+    month: formatMonthOf(c.previous.from.slice(0, 7), locale.value),
+  });
 });
 const changeText = (change: number) =>
   Math.abs(change) < 3
@@ -180,48 +187,17 @@ const uncategorized = computed(() => ({
 const chosen = useCurrencyChoice(computed(() => sections.value.map((s) => s.currency)));
 const visible = computed(() => sections.value.find((s) => s.currency === chosen.value));
 
-// A limit being set in place: in its row, or in the add row for a category
-// picked there (it may have no row: nothing spent yet). From the shown month
-// on, monthly, as the words beside the field say.
-const editing = ref<{ id: string; name: string; picked?: boolean } | null>(null);
-const limit = ref<string | null>(null);
-
-async function editLimit(row: { id: string; name: string; budget?: Budget }, picked = false) {
-  editing.value = { id: row.id, name: row.name, picked };
-  limit.value = row.budget?.limit ?? null;
-  await nextTick();
-  document.querySelector<HTMLInputElement>(".limit-field input")?.select();
-}
-async function saveLimit() {
-  const current = editing.value;
-  editing.value = null;
-  if (!current || !limit.value || !/[1-9]/.test(limit.value)) return;
-  await writeLimit(current.id, limit.value);
-}
-async function endLimit(id: string) {
-  const sure = await ask({
-    title: t("category.end_title"),
-    text: t("category.end_text"),
-    confirm: t("category.end"),
-  });
-  if (sure) await writeLimit(id, "0");
-}
-async function writeLimit(id: string, amount: string) {
-  try {
-    await setBudget(id, chosen.value, amount, month.value!);
-    await load();
-  } catch (e) {
-    showError(e, (code) => t("error.save", { code }));
-  }
-}
-function onLimitKey(event: KeyboardEvent) {
-  if (event.key === "Enter") {
-    event.preventDefault();
-    saveLimit();
-  } else if (event.key === "Escape") {
-    editing.value = null;
-  }
-}
+// A limit set in place: in its row, or in the add row for a category picked
+// there (it may have no row: nothing spent yet). From the shown month on.
+const limitEditor = useLimitEditor({
+  currency: () => chosen.value,
+  month: () => month.value!,
+  reload: load,
+});
+const { editing, amount: limit, onKey: onLimitKey, save: saveLimit } = limitEditor;
+const editLimit = (row: { id: string; name: string; budget?: Budget }, picked = false) =>
+  limitEditor.start({ id: row.id, name: row.name, limit: row.budget?.limit }, picked);
+const endLimit = (id: string) => limitEditor.end(id);
 const limitMonth = computed(() => (month.value ? formatMonthSince(month.value, locale.value) : ""));
 
 // What a row's ⋯ offers: the limit (on a whole month), the category's page.
@@ -297,7 +273,7 @@ watch(newCategory, (id) => {
         >
           — {{ changeText(s.change) }}</template
         >.
-        <template v-if="/[1-9]/.test(s.income)">
+        <template v-if="!isZero(s.income)">
           {{ t("report.came") }}
           <UiMoney :value="s.income" :currency="s.currency" :exponent="s.exponent" /><template
             v-if="s.kept !== null"
