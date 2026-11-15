@@ -31,3 +31,20 @@ export function startsWith(text: string, query: string): boolean {
   const haystack = normalize(text);
   return [words(query)[0], words(otherLayout(query))[0]].some((w) => !!w && haystack.startsWith(w));
 }
+
+// "кофе 30000", "30 000 кофе", "такси 12,50": what was bought and for how
+// much, to record it. Spaces between thousands are allowed, a comma reads as
+// the point; without both parts it is not an entry.
+export function parseEntry(text: string): { description: string; amount: string } | null {
+  const number = String.raw`\d[\d  ]*(?:[.,]\d+)?`;
+  const trimmed = text.trim();
+  const match =
+    trimmed.match(new RegExp(String.raw`^(.*\D)\s+(${number})$`)) ??
+    trimmed.match(new RegExp(String.raw`^(${number})\s+(\D.*)$`));
+  if (!match) return null;
+  const [first, second] = [match[1]!.trim(), match[2]!.trim()];
+  const [description, raw] = /^\d/.test(first) ? [second, first] : [first, second];
+  const amount = raw.replace(/[  ]/g, "").replace(",", ".");
+  if (!description || !/^\d+(\.\d+)?$/.test(amount) || Number(amount) === 0) return null;
+  return { description, amount };
+}

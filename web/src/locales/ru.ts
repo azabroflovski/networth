@@ -709,8 +709,6 @@ export const ru = {
   "palette.placeholder": "Куда перейти или что сделать",
   "palette.pages": "Страницы",
   "palette.write": "Записать",
-  "palette.search_group": "Операции",
-  "palette.search": "Найти «{q}» в операциях",
   "nav.menu": "Меню",
   "settings.all_sections": "Все разделы",
   "workspace.label": "Пространство",
@@ -723,4 +721,8 @@ export const ru = {
   "operation.history_empty": "Истории пока нет.",
   "operation.copy_link": "Скопировать ссылку",
   "operation.link_copied": "Ссылка на операцию скопирована",
+  "palette.recent": "Недавнее",
+  "palette.this_month": "в этом месяце",
+  "palette.all_found": "Все найденные операции · {n}",
+  "palette.nothing": "Ничего не нашлось",
 };

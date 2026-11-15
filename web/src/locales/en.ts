@@ -713,8 +713,6 @@ export const en: Messages = {
   "palette.placeholder": "Where to go or what to do",
   "palette.pages": "Pages",
   "palette.write": "Record",
-  "palette.search_group": "Transactions",
-  "palette.search": "Find “{q}” in transactions",
   "nav.menu": "Menu",
   "settings.all_sections": "All sections",
   "workspace.label": "Workspace",
@@ -727,4 +725,8 @@ export const en: Messages = {
   "operation.history_empty": "No history yet.",
   "operation.copy_link": "Copy link",
   "operation.link_copied": "Link to the operation copied",
+  "palette.recent": "Recent",
+  "palette.this_month": "this month",
+  "palette.all_found": "All found transactions · {n}",
+  "palette.nothing": "Nothing found",
 };

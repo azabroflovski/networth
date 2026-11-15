@@ -19,6 +19,7 @@ import FilterBar from "@/operations/FilterBar.vue";
 import FoundTotals from "@/operations/FoundTotals.vue";
 import { useFilters } from "@/operations/filters";
 import { KINDS } from "@/operations/form";
+import { entryPrefill } from "@/operations/prefill";
 import OperationTable from "@/operations/OperationTable.vue";
 import DueList from "@/recurring/DueList.vue";
 import { session } from "@/session";
@@ -45,7 +46,8 @@ watch(
     const { entry: _, ...query } = route.query;
     await router.replace({ query });
     await nextTick();
-    entry.value?.open(kind);
+    entry.value?.open(kind, entryPrefill.value ?? {});
+    entryPrefill.value = null;
   },
   { immediate: true },
 );
