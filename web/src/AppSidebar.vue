@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import {
   PhCaretUpDown,
-  PhChartLineUp,
-  PhChartPieSlice,
-  PhListBullets,
-  PhMagnifyingGlass,
-  PhRepeat,
   PhGear,
   PhPaintBrush,
   PhPlus,
@@ -170,20 +165,20 @@ const isCurrent = (name: string, id?: string) =>
 
     <nav class="nav">
       <button type="button" class="find" @click="palette.open = true">
-        <PhMagnifyingGlass class="nav-icon" />{{ t("palette.find") }}
+        {{ t("palette.find") }}
         <kbd>{{ paletteKeys }}</kbd>
       </button>
       <RouterLink :to="{ name: 'operations' }" :class="{ current: isCurrent('operations') }">
-        <PhListBullets class="nav-icon" />{{ t("nav.all_operations") }}
+        {{ t("nav.all_operations") }}
       </RouterLink>
       <RouterLink :to="{ name: 'report' }" :class="{ current: isCurrent('report') }">
-        <PhChartPieSlice class="nav-icon" />{{ t("nav.report") }}
+        {{ t("nav.report") }}
       </RouterLink>
       <RouterLink :to="{ name: 'networth' }" :class="{ current: isCurrent('networth') }">
-        <PhChartLineUp class="nav-icon" />{{ t("nav.networth") }}
+        {{ t("nav.networth") }}
       </RouterLink>
       <RouterLink :to="{ name: 'recurring' }" :class="{ current: isCurrent('recurring') }">
-        <PhRepeat class="nav-icon" />{{ t("nav.recurring") }}
+        {{ t("nav.recurring") }}
         <UiBadge v-if="dueNow" class="due">{{ dueNow }}</UiBadge>
       </RouterLink>
     </nav>
@@ -404,10 +399,6 @@ const isCurrent = (name: string, id?: string) =>
   align-items: center;
   gap: var(--space-2);
   color: var(--muted);
-}
-.nav-icon {
-  flex: none;
-  font-size: 16px;
 }
 .due,
 .find kbd {
