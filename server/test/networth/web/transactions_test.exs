@@ -218,4 +218,43 @@ defmodule Networth.Web.TransactionsTest do
     {200, %{"account" => %{"balance" => "999700.00"}}} =
       request(:get, "/api/workspaces/#{ws}/accounts/#{cash["id"]}", nil, token)
   end
+
+  test "totals of what the filters find, as decimal strings" do
+    {token, ws} = register("totals@example.com")
+
+    {201, %{"account" => cash}} =
+      request(
+        :post,
+        "/api/workspaces/#{ws}/accounts",
+        %{name: "Cash", type: "cash", currency: "UZS", opening_balance: "1000000"},
+        token
+      )
+
+    for {type, amount, description} <- [
+          {"expense", "30000", "Coffee"},
+          {"expense", "45000", "Coffee beans"},
+          {"income", "500000", "Salary"}
+        ] do
+      {201, _} =
+        request(
+          :post,
+          "/api/workspaces/#{ws}/transactions",
+          %{type: type, account_id: cash["id"], amount: amount, description: description},
+          token
+        )
+    end
+
+    path = "/api/workspaces/#{ws}/transactions/totals"
+
+    assert {200, %{"totals" => %{"count" => 2, "currencies" => [coffee]}}} =
+             request(:get, path <> "?q=coffee", nil, token)
+
+    assert coffee == %{"currency" => "UZS", "spent" => "75000.00", "received" => "0.00"}
+
+    assert {200, %{"totals" => %{"count" => 4, "currencies" => [all]}}} =
+             request(:get, path, nil, token)
+
+    assert all["received"] == "500000.00"
+    assert {422, _} = request(:get, path <> "?from=yesterday", nil, token)
+  end
 end

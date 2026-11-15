@@ -9,6 +9,7 @@ import EmptyMonth from "@/operations/EmptyMonth.vue";
 import NothingFound from "@/operations/NothingFound.vue";
 import EntryForm from "@/operations/EntryForm.vue";
 import FilterBar from "@/operations/FilterBar.vue";
+import FoundTotals from "@/operations/FoundTotals.vue";
 import { useFilters } from "@/operations/filters";
 import { KINDS } from "@/operations/form";
 import OperationTable from "@/operations/OperationTable.vue";
@@ -74,12 +75,8 @@ const list = computed(() =>
          no period or filter hides it. -->
   <DueList />
   <FilterBar v-if="store.hasOperations !== false" with-account />
-  <OperationTable
-    :transactions="list"
-    :partial="!!store.nextCursor"
-    :all-time="allTime"
-    :by-amount="sort !== 'date'"
-  >
+  <FoundTotals v-if="filtered" :query="{ ...range, ...params }" />
+  <OperationTable :transactions="list" :by-amount="sort !== 'date'">
     <template #empty>
       <NothingFound v-if="filtered || allTime" :all-time="allTime" @all-time="setAllTime" />
       <template v-else-if="store.hasOperations === false">

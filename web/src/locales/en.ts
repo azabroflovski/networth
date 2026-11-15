@@ -191,8 +191,6 @@ export const en: Messages = {
   "column.amount": "Amount",
   "column.change": "Change",
   "column.balance": "Balance",
-  "column.totals_found": "Total found",
-  "column.totals": "Period total",
   "target.group.expense": "Expense",
   "target.group.income": "Income",
   "target.group.transfer": "Transfer to account",
@@ -720,4 +718,7 @@ export const en: Messages = {
   "nav.menu": "Menu",
   "settings.all_sections": "All sections",
   "workspace.label": "Workspace",
+  "found.count": "Transactions found: {n}",
+  "found.spent": "spent",
+  "found.received": "came in",
 };

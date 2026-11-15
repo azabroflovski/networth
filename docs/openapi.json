@@ -1945,7 +1945,7 @@
     },
     "/api/workspaces/{wid}/transactions": {
       "get": {
-        "summary": "History, newest first; reversed pairs hidden unless include_reversed",
+        "summary": "History, newest first",
         "responses": {
           "200": {
             "description": "OK",
@@ -2178,6 +2178,137 @@
             },
             "description": "Workspace id; non-members get 404"
           }
+        ]
+      }
+    },
+    "/api/workspaces/{wid}/transactions/totals": {
+      "get": {
+        "summary": "How many operations the list filters find, and what they spent and brought in per currency",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "totals": {
+                      "$ref": "#/components/schemas/TransactionTotals"
+                    }
+                  },
+                  "required": [
+                    "totals"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        },
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Workspace id; non-members get 404"
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "person_id",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Operations with the person: any of their accounts, in every currency"
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Id"
+                },
+                {
+                  "const": "none"
+                }
+              ]
+            },
+            "description": "A category with its subcategories, or `none`: income or spending put in no category"
+          },
+          {
+            "name": "tag_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Text in the description or a category name, case-insensitive"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "expense",
+                "income",
+                "transfer",
+                "exchange",
+                "opening_balance",
+                "adjustment",
+                "debt"
+              ]
+            },
+            "description": "debt finds everything with a person's account, the opening balance of a debt that was there already included; any other value matches the stored type"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Date"
+            }
+          }
+        ],
+        "tags": [
+          "transactions"
         ]
       }
     },
@@ -6166,6 +6297,42 @@
         "required": [
           "category",
           "months"
+        ]
+      },
+      "TransactionTotals": {
+        "type": "object",
+        "description": "Every operation the list finds with the same filters, summed as the income and expense report sums. With category_id only that category's lines count.",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currencies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "currency": {
+                  "type": "string"
+                },
+                "spent": {
+                  "$ref": "#/components/schemas/Money"
+                },
+                "received": {
+                  "$ref": "#/components/schemas/Money"
+                }
+              },
+              "required": [
+                "currency",
+                "spent",
+                "received"
+              ]
+            }
+          }
+        },
+        "required": [
+          "count",
+          "currencies"
         ]
       }
     },

@@ -90,4 +90,7 @@ defmodule Networth.Ledger do
   the next page; it is nil on the last page.
   """
   defdelegate list(scope, params \\ %{}), to: History
+
+  @doc "How many operations `list` would find with the same filters, and what they spent and brought in per currency."
+  defdelegate totals(scope, params \\ %{}), to: History
 end

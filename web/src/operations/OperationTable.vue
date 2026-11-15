@@ -32,15 +32,12 @@ import { draftOfForm, type EntryForm as FormValues, formOfTransaction } from "./
 import { accountById, currencyOf, materialize, newTag } from "./targets";
 import { usePeriod } from "@/period";
 
-// `partial`: more pages are to come, so sums over the rows would be wrong;
-// `allTime`: the rows are found by a filter, not a month; `byAmount`: the
-// rows come sorted by the server, grouped by currency instead of by day.
+// `byAmount`: the rows come sorted by the server, grouped by currency
+// instead of by day.
 const props = defineProps<{
   transactions: Transaction[];
   accountId?: string;
   balance?: string;
-  partial?: boolean;
-  allTime?: boolean;
   byAmount?: boolean;
 }>();
 
@@ -131,21 +128,6 @@ function daySpent(date: string) {
     .filter(([, amounts]) => amounts.length > 1)
     .map(([currency, amounts]) => ({ currency, amount: sumDecimals(amounts) }));
 }
-
-const totals = computed(() => {
-  const byCurrency = new Map<string, { out: string[]; in: string[] }>();
-  for (const { row } of rows.value) {
-    if (row.tone === "neutral") continue;
-    const sums = byCurrency.get(row.money.currency) ?? { out: [], in: [] };
-    (row.tone === "expense" ? sums.out : sums.in).push(row.money.amount);
-    byCurrency.set(row.money.currency, sums);
-  }
-  return [...byCurrency].map(([currency, sums]) => ({
-    currency,
-    out: sumDecimals(sums.out),
-    in: sumDecimals(sums.in),
-  }));
-});
 
 // The first column is what the user wrote, else (quieter) what the operation
 // is; the second is always the category or who or where the money went.
@@ -657,26 +639,6 @@ watch(
         </div>
       </div>
     </template>
-
-    <div v-if="totals.length && !accountId && !partial" class="totals">
-      <span>{{ allTime ? t("column.totals_found") : t("column.totals") }}</span>
-      <span v-for="sum in totals" :key="sum.currency" class="total">
-        <UiMoney
-          v-if="sum.out !== '0'"
-          :value="sum.out"
-          :currency="sum.currency"
-          :exponent="exponentOf(sum.currency)"
-        />
-        <UiMoney
-          v-if="sum.in !== '0'"
-          class="income"
-          :value="sum.in"
-          :currency="sum.currency"
-          :exponent="exponentOf(sum.currency)"
-          signed
-        />
-      </span>
-    </div>
   </div>
 
   <div v-if="pendingDelete" class="toast" role="status">
@@ -955,10 +917,6 @@ watch(
   .with-balance .day-head {
     display: flex;
   }
-  .totals,
-  .total {
-    flex-wrap: wrap;
-  }
   .day-head {
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);
@@ -974,28 +932,6 @@ watch(
 .empty {
   margin: 0;
   color: var(--muted);
-}
-.totals {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  margin-top: var(--space-3);
-  padding: var(--space-3) var(--space-2);
-  border-top: 1px solid var(--rule-strong);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.totals > span:first-child {
-  margin-right: auto;
-}
-.total {
-  display: flex;
-  gap: var(--space-3);
-  font-weight: 500;
-  color: var(--fg);
-}
-.total .income {
-  color: var(--income);
 }
 .toast {
   position: fixed;

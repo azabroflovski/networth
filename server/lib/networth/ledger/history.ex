@@ -1,5 +1,5 @@
 defmodule Networth.Ledger.History do
-  @moduledoc "Reading transactions: one by id, a filtered page, and the snapshot for the activity log."
+  @moduledoc "Reading transactions: one by id, a filtered page and its totals, and the snapshot for the activity log."
 
   alias Networth.{DB, Money, Params, Scope}
   alias Networth.Ledger.{Debts, Entry, Exchange, Posting, Transaction}
@@ -40,77 +40,18 @@ defmodule Networth.Ledger.History do
   def list(%Scope{} = scope, params \\ %{}) do
     with {:ok, f} <-
            Params.all(
-             account_id: Params.id(params, "account_id"),
-             person_id: Params.id(params, "person_id"),
-             category_id: category(params),
-             tag_id: Params.id(params, "tag_id"),
-             q: Params.string(params, "q"),
-             type:
-               Params.one_of(
-                 params,
-                 "type",
-                 Posting.postable_types() ++ ~w(opening_balance adjustment debt)
-               ),
-             from: Params.date(params, "from", nil),
-             to: Params.date(params, "to", nil),
-             sort: Params.one_of(params, "sort", @sorts),
-             limit: Params.integer(params, "limit", 50, 1, 200),
-             cursor: decode_cursor(params["cursor"])
+             filter_params(params) ++
+               [
+                 sort: Params.one_of(params, "sort", @sorts),
+                 limit: Params.integer(params, "limit", 50, 1, 200),
+                 cursor: decode_cursor(params["cursor"])
+               ]
            ),
          sort = f.sort || "date",
          :ok <- cursor_fits(f.cursor, sort) do
       {conditions, args} =
-        {["t.workspace_id = $1"], [scope.workspace_id]}
-        |> DB.where(
-          f.account_id,
-          &"EXISTS (SELECT 1 FROM ledger_entries e WHERE e.transaction_id = t.id AND e.account_id = #{&1})"
-        )
-        |> DB.where(
-          f.person_id,
-          &"""
-          EXISTS (SELECT 1 FROM ledger_entries e JOIN accounts a ON a.id = e.account_id
-            WHERE e.transaction_id = t.id AND a.person_id = #{&1})
-          """
-        )
-        |> DB.where(
-          if(f.category_id != :none, do: f.category_id),
-          &"""
-          EXISTS (SELECT 1 FROM ledger_entries e WHERE e.transaction_id = t.id
-            AND e.category_id IN (SELECT id FROM categories WHERE id = #{&1} OR parent_id = #{&1}))
-          """
-        )
-        # Income or spending put in no category, to sort them out.
-        |> DB.where(
-          if(f.category_id == :none, do: ["income", "expense"]),
-          &"""
-          EXISTS (SELECT 1 FROM ledger_entries e WHERE e.transaction_id = t.id
-            AND e.account_kind = ANY(#{&1}) AND e.category_id IS NULL)
-          """
-        )
-        |> DB.where(
-          f.tag_id,
-          &"EXISTS (SELECT 1 FROM transaction_tags tt WHERE tt.transaction_id = t.id AND tt.tag_id = #{&1})"
-        )
-        |> DB.where(
-          f.q && "%" <> escape_like(f.q) <> "%",
-          &"""
-          (#{fold("t.description")} LIKE #{fold(&1)} OR EXISTS (SELECT 1 FROM ledger_entries e
-            JOIN categories c ON c.id = e.category_id
-            WHERE e.transaction_id = t.id AND #{fold("c.name")} LIKE #{fold(&1)}))
-          """
-        )
-        |> DB.where(if(f.type != "debt", do: f.type), &"t.type = #{&1}")
-        # Debts are everything with a person, a debt there already included:
-        # its opening balance keeps its type, the filter goes by the account.
-        |> DB.where(
-          if(f.type == "debt", do: "person"),
-          &"""
-          EXISTS (SELECT 1 FROM ledger_entries e JOIN accounts a ON a.id = e.account_id
-            WHERE e.transaction_id = t.id AND a.type = #{&1})
-          """
-        )
-        |> DB.where(f.from, &"t.occurred_on >= #{&1}")
-        |> DB.where(f.to, &"t.occurred_on <= #{&1}")
+        scope
+        |> filter_conditions(f)
         |> DB.where(f.cursor, &after_cursor(sort, &1))
 
       # The amount key is the one row of `size` for every transaction.
@@ -133,6 +74,126 @@ defmodule Networth.Ledger.History do
 
       {:ok, %{transactions: preload(page), next_cursor: next_cursor}}
     end
+  end
+
+  @doc """
+  What the operations `list` would find, all of them, summed as the report
+  sums: how many, and per currency what was spent and what came in (income
+  and expense lines; transfers and corrections move nothing). With a category
+  filter only that category's lines count, not the rest of a split receipt.
+  """
+  def totals(%Scope{} = scope, params \\ %{}) do
+    with {:ok, f} <- Params.all(filter_params(params)) do
+      {conditions, args} = filter_conditions(scope, f)
+      matched = "SELECT t.id FROM transactions t WHERE #{Enum.join(conditions, " AND ")}"
+
+      %{count: count} = DB.one("SELECT count(*) AS count FROM (#{matched}) m", args)
+
+      {lines, line_args} =
+        case f.category_id do
+          nil ->
+            {"", args}
+
+          :none ->
+            {" AND e.category_id IS NULL", args}
+
+          id ->
+            n = length(args) + 1
+
+            {" AND e.category_id IN (SELECT id FROM categories WHERE id = $#{n} OR parent_id = $#{n})",
+             args ++ [id]}
+        end
+
+      currencies =
+        DB.all(
+          """
+          SELECT e.currency,
+            coalesce(sum(e.amount) FILTER (WHERE e.account_kind = 'expense'), 0)::bigint AS spent,
+            coalesce(-sum(e.amount) FILTER (WHERE e.account_kind = 'income'), 0)::bigint AS received
+          FROM ledger_entries e
+          WHERE e.transaction_id IN (#{matched})
+            AND e.account_kind IN ('income', 'expense')#{lines}
+          GROUP BY e.currency ORDER BY e.currency
+          """,
+          line_args
+        )
+        |> Enum.reject(&(&1.spent == 0 and &1.received == 0))
+
+      {:ok, %{count: count, currencies: currencies}}
+    end
+  end
+
+  defp filter_params(params) do
+    [
+      account_id: Params.id(params, "account_id"),
+      person_id: Params.id(params, "person_id"),
+      category_id: category(params),
+      tag_id: Params.id(params, "tag_id"),
+      q: Params.string(params, "q"),
+      type:
+        Params.one_of(
+          params,
+          "type",
+          Posting.postable_types() ++ ~w(opening_balance adjustment debt)
+        ),
+      from: Params.date(params, "from", nil),
+      to: Params.date(params, "to", nil)
+    ]
+  end
+
+  # The WHERE conditions on `t` for the filters, with their arguments.
+  defp filter_conditions(scope, f) do
+    {["t.workspace_id = $1"], [scope.workspace_id]}
+    |> DB.where(
+      f.account_id,
+      &"EXISTS (SELECT 1 FROM ledger_entries e WHERE e.transaction_id = t.id AND e.account_id = #{&1})"
+    )
+    |> DB.where(
+      f.person_id,
+      &"""
+      EXISTS (SELECT 1 FROM ledger_entries e JOIN accounts a ON a.id = e.account_id
+        WHERE e.transaction_id = t.id AND a.person_id = #{&1})
+      """
+    )
+    |> DB.where(
+      if(f.category_id != :none, do: f.category_id),
+      &"""
+      EXISTS (SELECT 1 FROM ledger_entries e WHERE e.transaction_id = t.id
+        AND e.category_id IN (SELECT id FROM categories WHERE id = #{&1} OR parent_id = #{&1}))
+      """
+    )
+    # Income or spending put in no category, to sort them out.
+    |> DB.where(
+      if(f.category_id == :none, do: ["income", "expense"]),
+      &"""
+      EXISTS (SELECT 1 FROM ledger_entries e WHERE e.transaction_id = t.id
+        AND e.account_kind = ANY(#{&1}) AND e.category_id IS NULL)
+      """
+    )
+    |> DB.where(
+      f.tag_id,
+      &"EXISTS (SELECT 1 FROM transaction_tags tt WHERE tt.transaction_id = t.id AND tt.tag_id = #{&1})"
+    )
+    |> DB.where(
+      f.q && "%" <> escape_like(f.q) <> "%",
+      &"""
+      (#{fold("t.description")} LIKE #{fold(&1)} OR EXISTS (SELECT 1 FROM ledger_entries e
+        JOIN categories c ON c.id = e.category_id
+        WHERE e.transaction_id = t.id AND #{fold("c.name")} LIKE #{fold(&1)}))
+      """
+    )
+    |> DB.where(if(f.type != "debt", do: f.type), &"t.type = #{&1}")
+    # Debts are everything with a person, a debt there already included:
+    # its opening balance keeps its type, the filter goes by the account.
+    |> DB.where(
+      if(f.type == "debt", do: "person"),
+      &"""
+      EXISTS (SELECT 1 FROM ledger_entries e JOIN accounts a ON a.id = e.account_id
+        WHERE e.transaction_id = t.id AND a.type = #{&1})
+      """
+    )
+    |> DB.where(f.from, &"t.occurred_on >= #{&1}")
+    |> DB.where(f.to, &"t.occurred_on <= #{&1}")
   end
 
   # Case is folded by Unicode rules whatever the database locale: under "C",

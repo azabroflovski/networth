@@ -27,6 +27,7 @@ import EmptyMonth from "@/operations/EmptyMonth.vue";
 import NothingFound from "@/operations/NothingFound.vue";
 import EntryForm from "@/operations/EntryForm.vue";
 import FilterBar from "@/operations/FilterBar.vue";
+import FoundTotals from "@/operations/FoundTotals.vue";
 import { useFilters } from "@/operations/filters";
 import OperationTable from "@/operations/OperationTable.vue";
 import { LIABILITY_TYPES } from "@/operations/rows";
@@ -239,12 +240,11 @@ async function saveReconcile() {
     <EntryForm ref="entry" :account-id="account.id" />
     <DueList :account-id="account.id" />
     <FilterBar />
+    <FoundTotals v-if="filtered" :query="{ ...range, ...params, account_id: account.id }" />
     <OperationTable
       :transactions="list"
       :account-id="account.id"
       :balance="filtered || allTime ? undefined : summary?.end"
-      :partial="!!store.nextCursor"
-      :all-time="allTime"
       :by-amount="sort !== 'date'"
     >
       <template #empty>

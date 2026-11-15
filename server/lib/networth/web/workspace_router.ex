@@ -174,6 +174,15 @@ defmodule Networth.Web.WorkspaceRouter do
     )
   end
 
+  get "/transactions/totals" do
+    send_result(
+      conn,
+      Ledger.totals(scope(conn), conn.query_params),
+      :totals,
+      &Serializer.totals/1
+    )
+  end
+
   post "/transactions" do
     send_result(
       conn,

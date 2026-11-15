@@ -347,4 +347,90 @@ defmodule Networth.Ledger.HistoryTest do
                Ledger.update(scope, tx.id, %{"version" => tx.version, "tag_ids" => []})
     end
   end
+
+  describe "totals" do
+    test "over a period, the same as the report: spent, came in, how many", %{
+      scope: scope,
+      cash: cash,
+      card: card,
+      usd: usd
+    } do
+      on = fn day, attrs -> post!(scope, Map.put(attrs, "occurred_on", "2026-10-#{day}")) end
+
+      on.("02", %{
+        "type" => "expense",
+        "account_id" => cash.id,
+        "lines" => [
+          %{"amount" => "200000", "category_id" => category_id(scope, "Groceries")},
+          %{"amount" => "50000"}
+        ]
+      })
+
+      on.("03", %{"type" => "income", "account_id" => card.id, "amount" => "900000"})
+      on.("04", %{"type" => "expense", "account_id" => usd.id, "amount" => "12.5"})
+
+      on.("05", %{
+        "type" => "transfer",
+        "from_account_id" => cash.id,
+        "to_account_id" => card.id,
+        "amount" => "1000"
+      })
+
+      on.("06", %{
+        "type" => "transfer",
+        "from_account_id" => cash.id,
+        "to_account_id" => person_account!(scope, "UZS").id,
+        "amount" => "300"
+      })
+
+      period = %{"from" => "2026-10-01", "to" => "2026-10-31"}
+      {:ok, totals} = Ledger.totals(scope, period)
+      {:ok, report} = Networth.Reports.income_expense(scope, period)
+
+      assert totals.count == 5
+
+      assert Enum.map(totals.currencies, &{&1.currency, &1.spent, &1.received}) ==
+               Enum.map(report.currencies, &{&1.currency, &1.expense.total, &1.income.total})
+    end
+
+    test "a category counts its own lines, not the rest of a split receipt; other filters the whole operation",
+         %{scope: scope, cash: cash} do
+      food = category_id(scope, "Groceries")
+      {:ok, household} = Categories.create(scope, %{"name" => "Household", "kind" => "expense"})
+
+      post!(scope, %{
+        "type" => "expense",
+        "account_id" => cash.id,
+        "description" => "Makro",
+        "lines" => [
+          %{"amount" => "200000", "category_id" => food},
+          %{"amount" => "100000", "category_id" => household.id}
+        ]
+      })
+
+      post!(scope, %{"type" => "expense", "account_id" => cash.id, "amount" => "7000"})
+
+      spent = fn filters ->
+        {:ok, %{count: count, currencies: [uzs]}} = Ledger.totals(scope, filters)
+        {count, uzs.spent}
+      end
+
+      {1, food_spent} = spent.(%{"category_id" => food})
+      {1, household_spent} = spent.(%{"category_id" => household.id})
+      {1, makro} = spent.(%{"q" => "makro"})
+      {1, none} = spent.(%{"category_id" => "none"})
+      {2, all} = spent.(%{"type" => "expense"})
+
+      assert food_spent == 2 * household_spent
+      assert makro == food_spent + household_spent
+      assert all == makro + none
+    end
+
+    test "nothing found, and filters checked as the list checks them", %{scope: scope} do
+      assert {:ok, %{count: 0, currencies: []}} = Ledger.totals(scope, %{"q" => "nothing"})
+
+      assert {:error, {:invalid, %{"type" => _, "from" => _}}} =
+               Ledger.totals(scope, %{"type" => "nope", "from" => "yesterday"})
+    end
+  end
 end

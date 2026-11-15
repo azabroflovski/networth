@@ -134,6 +134,20 @@ defmodule Networth.Web.Serializer do
     }
   end
 
+  def totals(totals) do
+    %{
+      count: totals.count,
+      currencies:
+        for c <- totals.currencies do
+          %{
+            currency: c.currency,
+            spent: Money.format(c.spent, c.currency),
+            received: Money.format(c.received, c.currency)
+          }
+        end
+    }
+  end
+
   def income_expense(report) do
     %{
       from: report.from,

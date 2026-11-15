@@ -1486,7 +1486,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** History, newest first; reversed pairs hidden unless include_reversed */
+        /** History, newest first */
         get: {
             parameters: {
                 query?: {
@@ -1568,6 +1568,63 @@ export interface paths {
                 422: components["responses"]["422"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{wid}/transactions/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many operations the list filters find, and what they spent and brought in per currency */
+        get: {
+            parameters: {
+                query?: {
+                    account_id?: components["schemas"]["Id"];
+                    /** @description Operations with the person: any of their accounts, in every currency */
+                    person_id?: components["schemas"]["Id"];
+                    /** @description A category with its subcategories, or `none`: income or spending put in no category */
+                    category_id?: components["schemas"]["Id"] | "none";
+                    tag_id?: components["schemas"]["Id"];
+                    /** @description Text in the description or a category name, case-insensitive */
+                    q?: string;
+                    /** @description debt finds everything with a person's account, the opening balance of a debt that was there already included; any other value matches the stored type */
+                    type?: "expense" | "income" | "transfer" | "exchange" | "opening_balance" | "adjustment" | "debt";
+                    from?: components["schemas"]["Date"];
+                    to?: components["schemas"]["Date"];
+                };
+                header?: never;
+                path: {
+                    /** @description Workspace id; non-members get 404 */
+                    wid: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            totals: components["schemas"]["TransactionTotals"];
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+                404: components["responses"]["404"];
+                422: components["responses"]["422"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3656,6 +3713,15 @@ export interface components {
                     /** @description The limit in force that month */
                     limit: components["schemas"]["Money"] | null;
                 }[];
+            }[];
+        };
+        /** @description Every operation the list finds with the same filters, summed as the income and expense report sums. With category_id only that category's lines count. */
+        TransactionTotals: {
+            count: number;
+            currencies: {
+                currency: string;
+                spent: components["schemas"]["Money"];
+                received: components["schemas"]["Money"];
             }[];
         };
     };

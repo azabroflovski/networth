@@ -188,8 +188,6 @@ export const ru = {
   "column.amount": "Сумма",
   "column.change": "Изменение",
   "column.balance": "Остаток",
-  "column.totals_found": "Итого найдено",
-  "column.totals": "Итого за период",
   "target.group.expense": "Расход",
   "target.group.income": "Доход",
   "target.group.transfer": "Перевод на счёт",
@@ -716,4 +714,7 @@ export const ru = {
   "nav.menu": "Меню",
   "settings.all_sections": "Все разделы",
   "workspace.label": "Пространство",
+  "found.count": "Найдено операций: {n}",
+  "found.spent": "потрачено",
+  "found.received": "пришло",
 };

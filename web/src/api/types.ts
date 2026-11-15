@@ -7,6 +7,7 @@ export type AccountActivity = Schemas["AccountActivity"];
 export type ActivityEvent = Schemas["ActivityEvent"];
 export type BudgetReport = Schemas["BudgetReport"];
 export type IncomeExpenseReport = Schemas["IncomeExpenseReport"];
+export type TransactionTotals = Schemas["TransactionTotals"];
 export type Invitation = Schemas["Invitation"];
 export type Member = Schemas["Member"];
 export type Category = Schemas["Category"];

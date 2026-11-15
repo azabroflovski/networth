@@ -17,6 +17,7 @@ import type {
   RecurringInput,
   Tag,
   Transaction,
+  TransactionTotals,
 } from "@/api/types";
 import { localDate, monthRange, shiftDays } from "@/dates";
 import { rememberAccounts } from "@/recentAccounts";
@@ -129,6 +130,15 @@ const PAGE = 100;
 type Page = { transactions: Transaction[]; next_cursor: string | null };
 const fetchPage = (range: Range, limit: number, cursor?: string) =>
   api<Page>("GET", `${ws()}/transactions${query({ ...range, limit, cursor })}`);
+
+// Everything the filters find, summed by the server (`range` without paging).
+export async function transactionTotals(range: Range) {
+  const { totals } = await api<{ totals: TransactionTotals }>(
+    "GET",
+    `${ws()}/transactions/totals${query({ ...range, sort: undefined })}`,
+  );
+  return totals;
+}
 
 // Whether anything was ever spent here (the first step of a new workspace).
 export async function hasSpent() {
