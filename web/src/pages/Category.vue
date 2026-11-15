@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { PhArrowRight } from "@phosphor-icons/vue";
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import type { CategoryMonths, IncomeExpenseReport } from "@/api/types";
@@ -18,6 +17,9 @@ import { aheadOfMonth, monthElapsed } from "@/report/story";
 import { session } from "@/session";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
+import UiLead from "@/ui/UiLead.vue";
+import UiLink from "@/ui/UiLink.vue";
+import UiNote from "@/ui/UiNote.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import { type MenuItem } from "@/ui/UiMenu.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
@@ -138,26 +140,21 @@ const { editing, amount, save: saveLimit, onKey } = limit;
 
     <section v-if="report && now" class="story">
       <!-- The limit set in place of the words, said as they say it. -->
-      <p v-if="editing" class="told limit-field">
+      <UiLead v-if="editing" class="limit-field">
         {{ t("category.limit") }}
         <UiAmountField v-model="amount" :currency="chosen" :exponent="exponent" @keydown="onKey" />
         {{ t("report.limit_from", { month: formatMonthSince(month, locale) }) }}
         <UiButton variant="primary" @click="saveLimit">{{ t("edit.save") }}</UiButton>
         <UiButton variant="quiet" @click="editing = null">{{ t("edit.cancel") }}</UiButton>
-      </p>
-      <p v-else-if="nothingYet" class="told">
+      </UiLead>
+      <UiLead v-else-if="nothingYet">
         {{ t("category.nothing_yet") }}
-        <button
-          v-if="spending && !now.limit"
-          type="button"
-          class="quiet-link"
-          @click="startEditing"
-        >
-          {{ t("category.set_limit_link") }}
-        </button>
-      </p>
+        <UiLink v-if="spending && !now.limit" class="set-limit" @click="startEditing">{{
+          t("category.set_limit_link")
+        }}</UiLink>
+      </UiLead>
       <!-- This month against its limit, then how it usually goes. -->
-      <p v-else class="told">
+      <UiLead v-else>
         {{ t("category.this_month") }}
         <UiMoney :value="now.total" :currency="chosen" :exponent="exponent" /><template
           v-if="now.limit"
@@ -176,15 +173,10 @@ const { editing, amount, save: saveLimit, onKey } = limit;
             >, {{ t("category.kept_months", { kept: kept.kept, of: kept.of }) }}</template
           >.
         </template>
-        <button
-          v-if="spending && !now.limit"
-          type="button"
-          class="quiet-link"
-          @click="startEditing"
-        >
-          {{ t("category.set_limit_link") }}
-        </button>
-      </p>
+        <UiLink v-if="spending && !now.limit" class="set-limit" @click="startEditing">{{
+          t("category.set_limit_link")
+        }}</UiLink>
+      </UiLead>
 
       <MonthBars
         v-if="shownMonths.length > 1"
@@ -194,7 +186,7 @@ const { editing, amount, save: saveLimit, onKey } = limit;
         :exponent="exponent"
       />
 
-      <p v-if="subcategories.length" class="subs">
+      <UiNote v-if="subcategories.length" class="subs">
         {{ t("category.subs_this_month") }}
         <template v-for="(s, i) in subcategories" :key="s.category_id">
           <RouterLink :to="{ name: 'category', params: { id: s.category_id } }">{{
@@ -206,10 +198,8 @@ const { editing, amount, save: saveLimit, onKey } = limit;
             ·
           </template>
         </template>
-      </p>
-      <RouterLink :to="operations" class="to-operations">
-        {{ t("category.operations") }} <PhArrowRight :size="12" />
-      </RouterLink>
+      </UiNote>
+      <UiLink :to="operations" arrow class="to-operations">{{ t("category.operations") }}</UiLink>
     </section>
   </template>
   <NotFoundPlace v-else :title="t('category.not_found')" />
@@ -221,12 +211,6 @@ const { editing, amount, save: saveLimit, onKey } = limit;
   flex-direction: column;
   gap: var(--space-4);
 }
-.told {
-  max-width: 640px;
-  margin: 0;
-  font-size: var(--text-lg);
-  line-height: 1.6;
-}
 .warn {
   color: var(--danger);
 }
@@ -237,28 +221,11 @@ const { editing, amount, save: saveLimit, onKey } = limit;
   align-items: center;
   gap: var(--space-2);
 }
-.quiet-link {
-  padding: 0;
-  margin-left: var(--space-1);
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-.quiet-link:hover {
-  text-decoration: underline;
-}
 .limit-field :deep(input) {
   width: 160px;
 }
 .chart {
   margin-top: var(--space-2);
-}
-.subs {
-  margin: 0;
-  color: var(--muted);
 }
 .subs a {
   margin-right: var(--space-1);
@@ -269,15 +236,11 @@ const { editing, amount, save: saveLimit, onKey } = limit;
   text-decoration: underline;
 }
 .to-operations {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
   align-self: flex-start;
-  color: var(--accent);
   font-size: var(--text-sm);
-  text-decoration: none;
 }
-.to-operations:hover {
-  text-decoration: underline;
+.set-limit {
+  margin-left: var(--space-1);
+  font-size: var(--text-sm);
 }
 </style>

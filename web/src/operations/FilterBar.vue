@@ -167,7 +167,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
       >
         <PhMagnifyingGlass />
       </button>
-      <UiMenu :items="filterMenu" class="add">
+      <UiMenu :items="filterMenu" trigger="control">
         <PhFunnelSimple /> {{ t("filter.title") }}
         <span v-if="setCount" class="count">{{ setCount }}</span>
       </UiMenu>
@@ -187,7 +187,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
         </span>
       </template>
     </div>
-    <UiMenu :items="sorts" align="end" class="add sort">
+    <UiMenu :items="sorts" align="end" trigger="control" class="sort">
       {{ t(`sort.${sort}`) }} <PhCaretDown class="caret" />
     </UiMenu>
   </div>
@@ -257,19 +257,6 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 }
 .search input::-webkit-search-cancel-button {
   display: none;
-}
-.filters :deep(.add) {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: var(--control-h);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius);
-  color: var(--muted);
-}
-.filters :deep(.add:hover) {
-  background: var(--hover);
-  color: var(--fg);
 }
 .filters :deep(.sort) {
   flex: none;

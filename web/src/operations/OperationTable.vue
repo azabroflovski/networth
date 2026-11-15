@@ -5,7 +5,6 @@ import {
   PhArrowUpRight,
   PhArrowUUpLeft,
   PhCalendarBlank,
-  PhDotsThree,
   PhPencilSimple,
   PhRepeat,
   PhTrash,
@@ -636,9 +635,13 @@ watch(
         </span>
 
         <span class="cell actions">
-          <UiMenu :items="rowMenu(tx)" align="end" class="row-menu" :aria-label="t('row.actions')">
-            <PhDotsThree :size="18" weight="bold" />
-          </UiMenu>
+          <UiMenu
+            :items="rowMenu(tx)"
+            align="end"
+            trigger="dots"
+            class="row-menu"
+            :aria-label="t('row.actions')"
+          />
         </span>
 
         <div v-for="(line, i) in row.lines" :key="i" class="line">
@@ -896,23 +899,12 @@ watch(
 }
 /* The menu trigger is rendered by UiMenu, out of this component's scope. */
 .row :deep(.row-menu) {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius);
-  color: var(--muted);
   opacity: 0;
 }
 .row:hover :deep(.row-menu),
 .row :deep(.row-menu:focus-visible),
 .row :deep(.row-menu[data-state="open"]) {
   opacity: 1;
-}
-.row :deep(.row-menu:hover),
-.row :deep(.row-menu[data-state="open"]) {
-  color: var(--fg);
-  background: var(--hover);
 }
 .line {
   grid-column: 1 / -2;

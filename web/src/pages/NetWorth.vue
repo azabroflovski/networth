@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { PhArrowRight } from "@phosphor-icons/vue";
 import { computed, ref, watch } from "vue";
-import { RouterLink } from "vue-router";
 import type { Account, IncomeExpenseReport, NetWorthReport } from "@/api/types";
 import CurrencyMenu from "@/CurrencyMenu.vue";
 import { mostAccountsFirst, useCurrencyChoice } from "@/currencyChoice";
@@ -18,6 +16,9 @@ import { LIABILITY_TYPES } from "@/operations/rows";
 import { session } from "@/session";
 import UiAddButton from "@/ui/UiAddButton.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
+import UiLead from "@/ui/UiLead.vue";
+import UiLink from "@/ui/UiLink.vue";
+import UiNote from "@/ui/UiNote.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 
@@ -213,7 +214,7 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
         <!-- Where the change came from, right under it: in and out, the
              rest, then what share of income stayed. -->
         <div v-if="f.why && f.change" class="story">
-          <p v-if="f.why.moved" class="told">
+          <UiLead v-if="f.why.moved">
             {{ t("networth.earned") }}
             <UiMoney :value="f.why.income" :currency="f.currency" :exponent="f.exponent" />
             {{ t("networth.and_spent") }}
@@ -223,9 +224,9 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
               <UiMoney signed :value="f.why.rest" :currency="f.currency" :exponent="f.exponent" />
               {{ t("networth.rest_is") }}
             </template>
-          </p>
-          <p v-else class="told">{{ t("networth.no_flow") }}</p>
-          <p class="facts">
+          </UiLead>
+          <UiLead v-else>{{ t("networth.no_flow") }}</UiLead>
+          <UiNote>
             <template v-if="f.why.kept !== null">
               {{ t("networth.kept", { percent: f.why.kept }) }} ·
             </template>
@@ -235,10 +236,8 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
               }}</span>
               ·
             </template>
-            <RouterLink :to="reportLink" class="to-report">
-              {{ t("networth.to_report") }} <PhArrowRight :size="12" />
-            </RouterLink>
-          </p>
+            <UiLink :to="reportLink" arrow>{{ t("networth.to_report") }}</UiLink>
+          </UiNote>
         </div>
 
         <!-- The long run: the line by month, its average as its title. -->
@@ -323,27 +322,5 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
   gap: var(--space-1);
   max-width: 640px;
   margin-top: var(--space-3);
-}
-.told {
-  margin: 0;
-  line-height: 1.6;
-}
-.facts {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.to-report {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  align-self: flex-start;
-  margin-top: var(--space-2);
-  color: var(--accent);
-  font-size: var(--text-sm);
-  text-decoration: none;
-}
-.to-report:hover {
-  text-decoration: underline;
 }
 </style>

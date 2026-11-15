@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { PhArrowRight, PhDotsThree, PhPlus } from "@phosphor-icons/vue";
+import { PhPlus } from "@phosphor-icons/vue";
 import { computed, ref, watch } from "vue";
-import { RouterLink, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import type { BudgetReport, IncomeExpenseReport } from "@/api/types";
 import PeriodSwitch from "@/PeriodSwitch.vue";
 import CurrencyMenu from "@/CurrencyMenu.vue";
@@ -23,9 +23,11 @@ import { useLimitEditor } from "@/category/limit";
 import EmptyMonth from "@/operations/EmptyMonth.vue";
 import { aheadOfMonth, comparison, keptPercent, percentChange, sharePercent } from "@/report/story";
 import { session } from "@/session";
-import UiBadge from "@/ui/UiBadge.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
+import UiLead from "@/ui/UiLead.vue";
+import UiLink from "@/ui/UiLink.vue";
+import UiNote from "@/ui/UiNote.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
@@ -263,10 +265,10 @@ watch(newCategory, (id) => {
     <section v-for="s in visible ? [visible] : []" :key="s.currency" class="currency">
       <!-- Which accounts it is about, when there is a choice, then the period
            in a sentence or two. -->
-      <p v-if="sections.length > 1" class="scope">
+      <UiNote v-if="sections.length > 1" class="scope">
         {{ t("currency.accounts_in", { code: s.currency }) }}
-      </p>
-      <p class="told">
+      </UiNote>
+      <UiLead class="intro">
         {{ periodText }} {{ t("report.you_spent") }}
         <UiMoney :value="s.spent" :currency="s.currency" :exponent="s.exponent" /><template
           v-if="s.change !== null"
@@ -280,7 +282,7 @@ watch(newCategory, (id) => {
             >, {{ t("report.kept", { percent: s.kept }) }}</template
           ><template v-else> — {{ t("report.came_less") }}</template>.
         </template>
-      </p>
+      </UiLead>
 
       <h2>{{ t("report.expense") }}</h2>
       <div class="table">
@@ -290,7 +292,7 @@ watch(newCategory, (id) => {
                  is by the spending on the right). -->
             <span class="name">
               {{ row.name }}
-              <UiBadge v-if="row.budget" class="has-limit">{{ t("report.has_limit") }}</UiBadge>
+              <small v-if="row.budget" class="has-limit">{{ t("report.has_limit") }}</small>
             </span>
             <!-- Spent, and beside it the limit, quieter: "650 000 / 500 000". -->
             <span class="amount">
@@ -312,11 +314,9 @@ watch(newCategory, (id) => {
             <UiMenu
               :items="rowMenu(row)"
               align="end"
-              class="more"
+              trigger="dots"
               :aria-label="t('report.actions')"
-            >
-              <PhDotsThree />
-            </UiMenu>
+            />
           </div>
           <div
             v-if="row.budget && editing?.id !== row.id"
@@ -352,9 +352,7 @@ watch(newCategory, (id) => {
           </p>
           <p v-else-if="!row.id" class="note">
             {{ t("report.no_category_note") }} ·
-            <RouterLink :to="uncategorized" class="sort-out">
-              {{ t("report.sort_out") }} <PhArrowRight :size="12" />
-            </RouterLink>
+            <UiLink :to="uncategorized" arrow>{{ t("report.sort_out") }}</UiLink>
           </p>
           <p v-else-if="row.rise" class="note rise">
             {{ t("report.rise", { percent: row.rise }) }}
@@ -417,11 +415,9 @@ watch(newCategory, (id) => {
                 },
               ]"
               align="end"
-              class="more"
+              trigger="dots"
               :aria-label="t('report.actions')"
-            >
-              <PhDotsThree />
-            </UiMenu>
+            />
             <span v-else />
           </div>
         </div>
@@ -435,15 +431,10 @@ watch(newCategory, (id) => {
   margin-bottom: var(--space-5);
 }
 .scope {
-  margin: 0 0 var(--space-1);
-  color: var(--muted);
-  font-size: var(--text-sm);
+  margin-bottom: var(--space-1);
 }
-.told {
-  max-width: 640px;
-  margin: 0 0 var(--space-5);
-  font-size: var(--text-lg);
-  line-height: 1.6;
+.intro {
+  margin-bottom: var(--space-5);
 }
 h2 {
   margin: var(--space-5) 0 var(--space-2);
@@ -492,19 +483,8 @@ h2 {
 }
 .has-limit {
   margin-left: var(--space-2);
-  vertical-align: 1px;
-}
-.more {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius);
   color: var(--muted);
-}
-.more:hover {
-  background: var(--hover);
-  color: var(--fg);
+  font-size: var(--text-sm);
 }
 .note {
   display: flex;
@@ -530,16 +510,6 @@ h2 {
 }
 .rise {
   color: var(--fg);
-}
-.sort-out {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--accent);
-  text-decoration: none;
-}
-.sort-out:hover {
-  text-decoration: underline;
 }
 .add {
   margin-top: var(--space-2);

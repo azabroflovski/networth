@@ -27,26 +27,18 @@ const items = computed<MenuItem[]>(() =>
 </script>
 
 <template>
-  <UiMenu v-if="currencies.length > 1" :items="items" align="end" class="currency-menu">
+  <UiMenu
+    v-if="currencies.length > 1"
+    :items="items"
+    align="end"
+    trigger="control"
+    class="currency-menu"
+  >
     {{ t("currency.accounts_in", { code: model }) }} <PhCaretDown class="caret" />
   </UiMenu>
 </template>
 
 <style scoped>
-.currency-menu {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  height: var(--control-h);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius);
-  color: var(--muted);
-}
-.currency-menu:hover,
-.currency-menu[data-state="open"] {
-  background: var(--hover);
-  color: var(--fg);
-}
 .caret {
   font-size: 12px;
 }

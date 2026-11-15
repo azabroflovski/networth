@@ -1,14 +1,7 @@
 <script setup lang="ts">
-import {
-  PhCaretDown,
-  PhDotsThree,
-  PhLightning,
-  PhPause,
-  PhPlay,
-  PhTrash,
-} from "@phosphor-icons/vue";
+import { PhCaretDown, PhLightning, PhPause, PhPlay, PhTrash } from "@phosphor-icons/vue";
 import { computed, ref } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import type { Recurring } from "@/api/types";
 import { ask } from "@/confirm";
 import { mostAccountsFirst } from "@/currencyChoice";
@@ -27,6 +20,9 @@ import UiEmpty from "@/ui/UiEmpty.vue";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
+import UiLead from "@/ui/UiLead.vue";
+import UiLink from "@/ui/UiLink.vue";
+import UiNote from "@/ui/UiNote.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 
@@ -140,12 +136,13 @@ function plainAmount(item: Recurring) {
     <UiMenu
       v-if="expense.length || income.length"
       :items="perMenu"
+      trigger="text"
       class="per"
       :aria-label="t('recurring.per_label')"
     >
       {{ t(`recurring.per.${per}`) }} <PhCaretDown class="caret" />
     </UiMenu>
-    <p v-if="expense.length || income.length" class="told">
+    <UiLead v-if="expense.length || income.length">
       <template v-if="expense.length">
         {{ t("recurring.you_pay") }}
         <template v-for="(c, i) in expense" :key="c.currency">
@@ -168,11 +165,11 @@ function plainAmount(item: Recurring) {
           /> </template
         >.
       </template>
-    </p>
-    <p v-if="unpriced.length" class="aside">{{ t("recurring.unpriced") }}</p>
-    <p v-if="paused.length" class="aside">
+    </UiLead>
+    <UiNote v-if="unpriced.length">{{ t("recurring.unpriced") }}</UiNote>
+    <UiNote v-if="paused.length">
       {{ t("recurring.paused_out", { names: paused.join(", ") }) }}
-    </p>
+    </UiNote>
   </section>
 
   <!-- Nothing yet: what this page is for, instead of an empty grid. -->
@@ -242,9 +239,9 @@ function plainAmount(item: Recurring) {
       <span class="cell muted">
         <template v-if="waiting.has(item.id)">
           <span class="late">{{ formatDay(item.next_due_on, locale) }}</span> ·
-          <RouterLink :to="{ name: 'operations' }" class="to-mark" v-tip="t('recurring.waits')">{{
+          <UiLink :to="{ name: 'operations' }" v-tip="t('recurring.waits')">{{
             t("recurring.mark")
-          }}</RouterLink>
+          }}</UiLink>
         </template>
         <template v-else>
           {{ item.paused_at ? t("recurring.paused") : formatDay(item.next_due_on, locale) }}
@@ -256,9 +253,13 @@ function plainAmount(item: Recurring) {
         </span>
       </span>
       <span class="cell actions">
-        <UiMenu :items="menu(item)" align="end" class="row-menu" :aria-label="t('row.actions')">
-          <PhDotsThree :size="18" weight="bold" />
-        </UiMenu>
+        <UiMenu
+          :items="menu(item)"
+          align="end"
+          trigger="dots"
+          class="row-menu"
+          :aria-label="t('row.actions')"
+        />
       </span>
     </div>
   </div>
@@ -276,47 +277,14 @@ function plainAmount(item: Recurring) {
 }
 /* Reads as a label, opens as a menu. */
 .story :deep(.per) {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
   align-self: flex-start;
-  padding: 0;
-  color: var(--muted);
   font-size: var(--text-sm);
-}
-.story :deep(.per:hover),
-.story :deep(.per[data-state="open"]) {
-  color: var(--fg);
 }
 .caret {
   font-size: 11px;
 }
-.told {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-lg);
-  line-height: 1.6;
-}
-.aside {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
 .late {
   color: var(--danger);
-}
-.to-mark {
-  color: var(--accent);
-  text-decoration: none;
-}
-.to-mark:hover {
-  text-decoration: underline;
-}
-.aside a {
-  color: var(--accent);
-  text-decoration: none;
-}
-.aside a:hover {
-  text-decoration: underline;
 }
 .table {
   --cols: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr) 130px 120px 190px 28px;
@@ -364,23 +332,12 @@ function plainAmount(item: Recurring) {
 }
 /* The menu trigger is rendered by UiMenu, out of this component's scope. */
 .row :deep(.row-menu) {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius);
-  color: var(--muted);
   opacity: 0;
 }
 .row:hover :deep(.row-menu),
 .row :deep(.row-menu:focus-visible),
 .row :deep(.row-menu[data-state="open"]) {
   opacity: 1;
-}
-.row :deep(.row-menu:hover),
-.row :deep(.row-menu[data-state="open"]) {
-  color: var(--fg);
-  background: var(--hover);
 }
 .skipped {
   display: block;

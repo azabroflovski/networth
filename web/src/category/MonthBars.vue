@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, ref } from "vue";
+import ChartTip from "@/chart/ChartTip.vue";
+import { useWidth } from "@/chart/useWidth";
 import { formatMonthShort, formatMonthYear } from "@/dates";
 import { locale, t } from "@/i18n";
 import UiMoney from "@/ui/UiMoney.vue";
@@ -15,13 +17,7 @@ const PAD = { top: 12, bottom: 24 };
 const BAR = 24;
 
 const box = ref<HTMLElement>();
-const width = ref(0);
-let observer: ResizeObserver | undefined;
-onMounted(() => {
-  observer = new ResizeObserver(([entry]) => (width.value = entry?.contentRect.width ?? 0));
-  if (box.value) observer.observe(box.value);
-});
-onUnmounted(() => observer?.disconnect());
+const width = useWidth(box);
 
 // Geometry only: the amounts shown are the strings.
 const top = computed(() =>
@@ -102,19 +98,14 @@ const shown = computed(() => props.months[active.value ?? -1]);
         <text :x="center(i)" :y="HEIGHT - 6" text-anchor="middle">{{ label(m.month) }}</text>
       </g>
     </svg>
-    <div
-      v-if="shown && active !== null"
-      class="tip"
-      :style="{ left: `${center(active)}px` }"
-      :class="{ flip: center(active) > width / 2 }"
-    >
+    <ChartTip v-if="shown && active !== null" :x="center(active)" :width="width" :gap="20">
       <UiMoney :value="shown.total" :currency="currency" :exponent="exponent" />
       <span v-if="shown.limit">
         {{ t("category.limit_of") }}
         <UiMoney :value="shown.limit" :currency="currency" :exponent="exponent" hide-code />
       </span>
       <span>{{ name(shown.month) }}</span>
-    </div>
+    </ChartTip>
   </figure>
 </template>
 
@@ -160,29 +151,5 @@ text {
 }
 .limit-label {
   fill: var(--fg);
-}
-.tip {
-  position: absolute;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-1) var(--space-2);
-  translate: 20px 0;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-  background: var(--bg);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.tip.flip {
-  translate: calc(-100% - 20px) 0;
-}
-.tip :deep(.money) {
-  font-weight: 600;
-}
-.tip span {
-  color: var(--muted);
 }
 </style>

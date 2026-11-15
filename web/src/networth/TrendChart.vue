@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, ref } from "vue";
+import ChartTip from "@/chart/ChartTip.vue";
+import { useWidth } from "@/chart/useWidth";
 import { formatDate, formatMonthShort } from "@/dates";
 import { locale } from "@/i18n";
 import UiMoney from "@/ui/UiMoney.vue";
@@ -20,13 +22,7 @@ const HEIGHT = 280;
 const PAD = { top: 14, right: 12, bottom: 24, left: 12 };
 
 const box = ref<HTMLElement>();
-const width = ref(0);
-let observer: ResizeObserver | undefined;
-onMounted(() => {
-  observer = new ResizeObserver(([entry]) => (width.value = entry?.contentRect.width ?? 0));
-  if (box.value) observer.observe(box.value);
-});
-onUnmounted(() => observer?.disconnect());
+const width = useWidth(box);
 
 // Geometry only: the amounts shown are the strings, never these numbers.
 const values = computed(() => props.points.map((p) => Number(p.value)));
@@ -149,15 +145,10 @@ const day = (on: string) => formatDate(on, locale.value);
         <circle :cx="x(active)" :cy="y(values[active] ?? 0)" r="4" class="dot" />
       </template>
     </svg>
-    <div
-      v-if="shown && active !== null"
-      class="tip"
-      :style="{ left: `${x(active)}px`, top: `${PAD.top}px` }"
-      :class="{ flip: x(active) > width / 2 }"
-    >
+    <ChartTip v-if="shown && active !== null" :x="x(active)" :width="width" :top="PAD.top">
       <UiMoney :value="shown.value" :currency="currency" :exponent="exponent" />
       <span>{{ day(shown.on) }}</span>
-    </div>
+    </ChartTip>
   </figure>
 </template>
 
@@ -202,28 +193,5 @@ text {
 .crosshair {
   stroke: var(--rule-strong);
   stroke-width: 1;
-}
-.tip {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-1) var(--space-2);
-  translate: 8px 0;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-  background: var(--bg);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.tip.flip {
-  translate: calc(-100% - 8px) 0;
-}
-.tip :deep(.money) {
-  font-weight: 600;
-}
-.tip span {
-  color: var(--muted);
 }
 </style>

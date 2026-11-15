@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhDotsThree, PhPencilSimple, PhTrash } from "@phosphor-icons/vue";
+import { PhPencilSimple, PhTrash } from "@phosphor-icons/vue";
 import { exponentOf } from "@/data";
 import { t } from "@/i18n";
 import UiMenu from "@/ui/UiMenu.vue";
@@ -39,11 +39,9 @@ const emit = defineEmits<{ edit: []; remove: [] }>();
         { label: t('edit.delete'), icon: PhTrash, danger: true, select: () => emit('remove') },
       ]"
       align="end"
-      class="row-menu"
+      trigger="dots"
       :aria-label="t('row.actions')"
-    >
-      <PhDotsThree :size="18" weight="bold" />
-    </UiMenu>
+    />
   </div>
 </template>
 
@@ -74,19 +72,5 @@ const emit = defineEmits<{ edit: []; remove: [] }>();
 .problem {
   color: var(--danger);
   font-size: var(--text-sm);
-}
-/* The menu trigger is rendered by UiMenu, out of this component's scope. */
-.row :deep(.row-menu) {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius);
-  color: var(--muted);
-}
-.row :deep(.row-menu:hover),
-.row :deep(.row-menu[data-state="open"]) {
-  color: var(--fg);
-  background: var(--hover);
 }
 </style>

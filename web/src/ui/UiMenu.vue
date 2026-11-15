@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretRight, PhCheck } from "@phosphor-icons/vue";
+import { PhCaretRight, PhCheck, PhDotsThree } from "@phosphor-icons/vue";
 import type { Component } from "vue";
 import {
   DropdownMenuContent,
@@ -33,19 +33,24 @@ type Submenu = {
 export type MenuItem = Action | Submenu | { heading: string } | "separator";
 
 defineOptions({ inheritAttrs: false });
-// `empty`: what an empty menu says instead of opening blank.
+// `empty`: what an empty menu says instead of opening blank. `trigger`: how
+// the button looks, the same everywhere — "dots", a row's ⋯ (the icon given
+// when the slot is empty); "control", quiet text that reads as a control,
+// like "Фильтры" or "Счета в UZS"; "text", quieter still, a label inside
+// what a page says, like "Каждый месяц".
 defineProps<{
   items: MenuItem[];
   align?: "start" | "end";
   side?: "top" | "bottom";
   empty?: string;
+  trigger?: "dots" | "control" | "text";
 }>();
 </script>
 
 <template>
   <DropdownMenuRoot :modal="false">
-    <DropdownMenuTrigger class="ui-menu-trigger" v-bind="$attrs">
-      <slot />
+    <DropdownMenuTrigger class="ui-menu-trigger" :class="trigger" v-bind="$attrs">
+      <slot><PhDotsThree v-if="trigger === 'dots'" :size="18" weight="bold" /></slot>
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
       <DropdownMenuContent
@@ -108,6 +113,41 @@ defineProps<{
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+.ui-menu-trigger.dots {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+.ui-menu-trigger.control {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control-h);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+.ui-menu-trigger.dots:hover,
+.ui-menu-trigger.dots[data-state="open"],
+.ui-menu-trigger.control:hover,
+.ui-menu-trigger.control[data-state="open"] {
+  background: var(--hover);
+  color: var(--fg);
+}
+.ui-menu-trigger.text {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  color: var(--muted);
+}
+.ui-menu-trigger.text:hover,
+.ui-menu-trigger.text[data-state="open"] {
+  color: var(--fg);
 }
 .ui-menu-content {
   z-index: 30;
