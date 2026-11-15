@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretRight, PhCheck, PhDotsThree } from "@phosphor-icons/vue";
+import { PhCaretDown, PhCaretRight, PhCheck, PhDotsThree } from "@phosphor-icons/vue";
 import type { Component } from "vue";
 import {
   DropdownMenuContent,
@@ -37,13 +37,15 @@ defineOptions({ inheritAttrs: false });
 // the button looks, the same everywhere — "dots", a row's ⋯ (the icon given
 // when the slot is empty); "control", quiet text that reads as a control,
 // like "Фильтры" or "Счета в UZS"; "text", quieter still, a label inside
-// what a page says, like "Каждый месяц".
+// what a page says, like "Каждый месяц". `caret`: a menu that picks a value
+// says so with a small arrow after it.
 defineProps<{
   items: MenuItem[];
   align?: "start" | "end";
   side?: "top" | "bottom";
   empty?: string;
   trigger?: "dots" | "control" | "text";
+  caret?: boolean;
 }>();
 </script>
 
@@ -51,6 +53,7 @@ defineProps<{
   <DropdownMenuRoot :modal="false">
     <DropdownMenuTrigger class="ui-menu-trigger" :class="trigger" v-bind="$attrs">
       <slot><PhDotsThree v-if="trigger === 'dots'" :size="18" weight="bold" /></slot>
+      <PhCaretDown v-if="caret" class="ui-menu-caret" />
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
       <DropdownMenuContent
@@ -148,6 +151,11 @@ defineProps<{
 .ui-menu-trigger.text:hover,
 .ui-menu-trigger.text[data-state="open"] {
   color: var(--fg);
+}
+.ui-menu-caret {
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
 }
 .ui-menu-content {
   z-index: 30;

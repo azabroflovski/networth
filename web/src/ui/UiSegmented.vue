@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string">
-// A small switch between a few views of the same thing: "month | year".
+// A switch between two or three answers to one question: "Мне должны | Я должен".
 defineProps<{ options: { value: T; label: string }[] }>();
 const model = defineModel<T>({ required: true });
 </script>
@@ -28,13 +28,12 @@ const model = defineModel<T>({ required: true });
   background: var(--hover);
 }
 button {
-  padding: 2px var(--space-2);
+  padding: var(--space-1) var(--space-3);
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius);
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: var(--text-sm);
   cursor: pointer;
 }
 button:hover {
@@ -43,5 +42,6 @@ button:hover {
 button.on {
   background: var(--bg);
   color: var(--fg);
+  font-weight: 500;
 }
 </style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretDown, PhLightning, PhPause, PhPlay, PhTrash } from "@phosphor-icons/vue";
+import { PhLightning, PhPause, PhPlay, PhTrash } from "@phosphor-icons/vue";
 import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import type { Recurring } from "@/api/types";
@@ -137,10 +137,11 @@ function plainAmount(item: Recurring) {
       v-if="expense.length || income.length"
       :items="perMenu"
       trigger="text"
+      caret
       class="per"
       :aria-label="t('recurring.per_label')"
     >
-      {{ t(`recurring.per.${per}`) }} <PhCaretDown class="caret" />
+      {{ t(`recurring.per.${per}`) }}
     </UiMenu>
     <UiLead v-if="expense.length || income.length">
       <template v-if="expense.length">
@@ -279,9 +280,6 @@ function plainAmount(item: Recurring) {
 .story :deep(.per) {
   align-self: flex-start;
   font-size: var(--text-sm);
-}
-.caret {
-  font-size: var(--text-xs);
 }
 .late {
   color: var(--danger);

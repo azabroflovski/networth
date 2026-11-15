@@ -8,6 +8,7 @@ import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
 import UiMoney from "@/ui/UiMoney.vue";
+import UiSegmented from "@/ui/UiSegmented.vue";
 import UiSelect from "@/ui/UiSelect.vue";
 import { type DebtValues, newPersonName, type Way } from "./debt";
 import { isOwn } from "@/accounts";
@@ -25,6 +26,7 @@ const emit = defineEmits<{ cancel: [] }>();
 const person = ref<string | null>(null);
 const search = ref("");
 const way = ref<Way>("owes_me");
+const ways = (["owes_me", "i_owe"] as const).map((w) => ({ value: w, label: t(`debt.way.${w}`) }));
 const amount = ref<string | null>(null);
 const currency = ref("");
 const tried = ref(false);
@@ -102,19 +104,7 @@ async function submit() {
       />
     </div>
 
-    <div class="ways" role="radiogroup">
-      <button
-        v-for="w in ['owes_me', 'i_owe'] as const"
-        :key="w"
-        type="button"
-        role="radio"
-        :aria-checked="way === w"
-        :class="{ on: way === w }"
-        @click="way = w"
-      >
-        {{ t(`debt.way.${w}`) }}
-      </button>
-    </div>
+    <UiSegmented v-model="way" :options="ways" class="ways" />
 
     <div class="balance">
       <label class="field amount">
@@ -175,28 +165,7 @@ async function submit() {
   font-size: var(--text-sm);
 }
 .ways {
-  display: inline-flex;
   align-self: flex-start;
-  padding: 2px;
-  border-radius: var(--radius);
-  background: var(--hover);
-}
-.ways button {
-  padding: var(--space-1) var(--space-3);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-.ways button:hover {
-  color: var(--fg);
-}
-.ways button.on {
-  background: var(--bg);
-  color: var(--fg);
-  font-weight: 500;
 }
 .balance {
   display: grid;

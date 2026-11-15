@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretDown, PhFunnelSimple, PhMagnifyingGlass, PhX } from "@phosphor-icons/vue";
+import { PhFunnelSimple, PhMagnifyingGlass, PhX } from "@phosphor-icons/vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { store } from "@/data";
 import { t } from "@/i18n";
@@ -187,8 +187,8 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
         </span>
       </template>
     </div>
-    <UiMenu :items="sorts" align="end" trigger="control" class="sort">
-      {{ t(`sort.${sort}`) }} <PhCaretDown class="caret" />
+    <UiMenu :items="sorts" align="end" trigger="control" caret class="sort">
+      {{ t(`sort.${sort}`) }}
     </UiMenu>
   </div>
 </template>
@@ -260,9 +260,6 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 }
 .filters :deep(.sort) {
   flex: none;
-}
-.caret {
-  font-size: var(--text-sm);
 }
 .count {
   color: var(--accent);

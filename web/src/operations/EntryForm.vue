@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretDown, PhPlus, PhX } from "@phosphor-icons/vue";
+import { PhPlus, PhX } from "@phosphor-icons/vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { onBeforeRouteLeave } from "vue-router";
 import type { Transaction } from "@/api/types";
@@ -25,6 +25,7 @@ import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
 import UiDatePicker from "@/ui/UiDatePicker.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
+import UiTabs from "@/ui/UiTabs.vue";
 import UiTagPicker from "@/ui/UiTagPicker.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 import { inputOf } from "./draft";
@@ -101,6 +102,13 @@ const accountCaption = computed(() => {
 
 // Kind tabs, also Alt+1…4 from anywhere in the form. The amount and the
 // description survive a change of mind.
+const kindTabs = computed(() =>
+  KINDS.map((kind, i) => ({
+    value: kind,
+    label: t(`type.${kind}`),
+    tip: `${t(`type.${kind}`)} · Alt+${i + 1}`,
+  })),
+);
 function setKind(kind: EntryKind) {
   if (form.value.kind === kind) return;
   form.value = {
@@ -447,20 +455,7 @@ defineExpose({ open: show });
 <template>
   <section v-if="open" ref="root" class="entry" @keydown="onKey">
     <header class="head">
-      <div class="kinds" role="tablist">
-        <button
-          v-for="(kind, i) in KINDS"
-          :key="kind"
-          v-tip="`${t(`type.${kind}`)} · Alt+${i + 1}`"
-          type="button"
-          role="tab"
-          :aria-selected="form.kind === kind"
-          :class="{ on: form.kind === kind }"
-          @click="setKind(kind)"
-        >
-          {{ t(`type.${kind}`) }}
-        </button>
-      </div>
+      <UiTabs :model-value="form.kind" :options="kindTabs" @update:model-value="setKind" />
       <button type="button" class="icon" v-tip="t('entry.close')" @click="close">
         <PhX />
       </button>
@@ -499,8 +494,8 @@ defineExpose({ open: show });
       </div>
 
       <div v-else-if="form.kind === 'debt'" class="cell">
-        <UiMenu :items="debtWays" class="way">
-          {{ debtCaption(form.direction) }} <PhCaretDown />
+        <UiMenu :items="debtWays" trigger="text" caret class="way">
+          {{ debtCaption(form.direction) }}
         </UiMenu>
         <UiCombobox
           v-model="person"
@@ -668,28 +663,7 @@ defineExpose({ open: show });
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0 calc(-1 * var(--space-2));
-}
-.kinds {
-  display: flex;
-  gap: var(--space-1);
-}
-.kinds button {
-  padding: var(--space-1) var(--space-3);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-.kinds button:hover {
-  color: var(--fg);
-}
-.kinds button.on {
-  background: var(--hover);
-  color: var(--fg);
-  font-weight: 500;
+  border-bottom: 1px solid var(--rule);
 }
 .main {
   display: grid;
@@ -722,22 +696,9 @@ defineExpose({ open: show });
 /* The way money went is the caption itself, a menu of both ways. The
    trigger renders inside UiMenu, out of this component's scope. */
 .cell :deep(.way) {
-  display: inline-flex;
   align-self: flex-start;
-  align-items: center;
-  gap: 2px;
-  padding: 0;
-  color: var(--muted);
   font-size: var(--text-sm);
   line-height: 1.4;
-}
-.cell :deep(.way:hover),
-.cell :deep(.way[data-state="open"]) {
-  color: var(--fg);
-}
-.cell :deep(.way svg) {
-  width: 10px;
-  height: 10px;
 }
 .split {
   display: flex;

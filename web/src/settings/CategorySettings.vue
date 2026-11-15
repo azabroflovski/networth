@@ -8,6 +8,7 @@ import { t } from "@/i18n";
 import { failedToSave } from "@/notice";
 import UiButton from "@/ui/UiButton.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
+import UiTabs from "@/ui/UiTabs.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
 
 const showArchived = ref(false);
@@ -61,20 +62,7 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
 
 <template>
   <div class="head">
-    <!-- Plain tabs on a rule: one kind's list at a time. -->
-    <div class="tabs" role="tablist">
-      <button
-        v-for="k in kinds"
-        :key="k.value"
-        type="button"
-        role="tab"
-        class="tab"
-        :aria-selected="showing === k.value"
-        @click="showing = k.value"
-      >
-        {{ k.label }}
-      </button>
-    </div>
+    <UiTabs v-model="showing" :options="kinds" />
     <UiButton @click="startAdding(showing, null)"><PhPlus /> {{ t("settings.category") }}</UiButton>
   </div>
   <div class="list">
@@ -186,28 +174,6 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
   max-width: 560px;
   margin-bottom: var(--space-3);
   border-bottom: 1px solid var(--rule);
-}
-.tabs {
-  display: flex;
-  gap: var(--space-4);
-}
-.tab {
-  margin-bottom: -1px;
-  padding: var(--space-2) 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-.tab:hover {
-  color: var(--fg);
-}
-.tab[aria-selected="true"] {
-  border-bottom-color: var(--accent);
-  color: var(--fg);
-  font-weight: 500;
 }
 .head :deep(.btn) {
   margin-bottom: var(--space-1);

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { PhCaretDown } from "@phosphor-icons/vue";
 import { computed } from "vue";
 import { store } from "@/data";
 import { t } from "@/i18n";
@@ -32,14 +31,9 @@ const items = computed<MenuItem[]>(() =>
     :items="items"
     align="end"
     trigger="control"
+    caret
     class="currency-menu"
   >
-    {{ t("currency.accounts_in", { code: model }) }} <PhCaretDown class="caret" />
+    {{ t("currency.accounts_in", { code: model }) }}
   </UiMenu>
 </template>
-
-<style scoped>
-.caret {
-  font-size: var(--text-sm);
-}
-</style>
