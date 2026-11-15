@@ -546,30 +546,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** My workspaces */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            workspaces: components["schemas"]["Workspace"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-            };
-        };
+        get?: never;
         put?: never;
         /**
          * Create a workspace (I become its owner), with the accounts it starts with
@@ -2477,34 +2454,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Limits with their history */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            budgets: components["schemas"]["Budget"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
+        get?: never;
         /** Set a monthly limit from a month on; amount 0 ends it */
         put: {
             parameters: {

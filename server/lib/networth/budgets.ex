@@ -12,15 +12,6 @@ defmodule Networth.Budgets do
   alias Networth.{Activity, Categories, DB, Money, Params, Reports, Scope, Workspaces}
   alias Networth.Budgets.Budget
 
-  @doc "All limits with their history, newest month first."
-  def list(%Scope{} = scope) do
-    DB.all(
-      "SELECT * FROM budgets WHERE workspace_id = $1 ORDER BY category_id, currency, starts_on DESC",
-      [scope.workspace_id],
-      Budget
-    )
-  end
-
   @doc """
   Sets the limit for a category and currency from `month` ("YYYY-MM",
   default: the current month in the workspace timezone) onwards.

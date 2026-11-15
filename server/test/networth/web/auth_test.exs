@@ -197,7 +197,7 @@ defmodule Networth.Web.AuthTest do
   test "every path requires a token except the public ones" do
     {token, ws} = register("paths@example.com")
 
-    for path <- ["/api/me", "/api/workspaces", "/api/nope", "/api/workspaces/#{ws}/accounts"] do
+    for path <- ["/api/me", "/api/invitations", "/api/nope", "/api/workspaces/#{ws}/accounts"] do
       assert {401, %{"error" => "unauthorized"}} = request(:get, path), path
     end
 

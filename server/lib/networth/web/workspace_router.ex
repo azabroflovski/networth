@@ -293,10 +293,6 @@ defmodule Networth.Web.WorkspaceRouter do
 
   # Budgets and reports
 
-  get "/budgets" do
-    send_list(conn, Budgets.list(scope(conn)), :budgets, &Serializer.budget/1)
-  end
-
   put "/budgets" do
     send_result(conn, Budgets.set(scope(conn), conn.body_params), :budget, &Serializer.budget/1)
   end

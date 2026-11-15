@@ -564,38 +564,6 @@
       }
     },
     "/api/workspaces": {
-      "get": {
-        "summary": "My workspaces",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "workspaces": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Workspace"
-                      }
-                    }
-                  },
-                  "required": [
-                    "workspaces"
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/401"
-          }
-        },
-        "tags": [
-          "workspaces"
-        ]
-      },
       "post": {
         "summary": "Create a workspace (I become its owner), with the accounts it starts with",
         "responses": {
@@ -3646,52 +3614,6 @@
       }
     },
     "/api/workspaces/{wid}/budgets": {
-      "get": {
-        "summary": "Limits with their history",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "budgets": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Budget"
-                      }
-                    }
-                  },
-                  "required": [
-                    "budgets"
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/401"
-          },
-          "404": {
-            "$ref": "#/components/responses/404"
-          }
-        },
-        "tags": [
-          "budgets"
-        ],
-        "parameters": [
-          {
-            "name": "wid",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Id"
-            },
-            "description": "Workspace id; non-members get 404"
-          }
-        ]
-      },
       "put": {
         "summary": "Set a monthly limit from a month on; amount 0 ends it",
         "responses": {

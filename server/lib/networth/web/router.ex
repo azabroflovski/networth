@@ -172,15 +172,6 @@ defmodule Networth.Web.Router do
     send_empty(conn, Auth.end_session(user, id, current))
   end
 
-  get "/api/workspaces" do
-    send_list(
-      conn,
-      Workspaces.list_for_user(conn.assigns.current_user.id),
-      :workspaces,
-      &Serializer.workspace/1
-    )
-  end
-
   post "/api/workspaces" do
     result = Workspaces.create(conn.assigns.current_user.id, conn.body_params)
     send_result(conn, result, :workspace, &Serializer.workspace/1, 201)

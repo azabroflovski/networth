@@ -93,20 +93,14 @@ defmodule Networth.BudgetsTest do
     assert limit.("2026-12") == [30_000]
     assert limit.("2027-01") == [30_000]
     assert limit.("2027-02") == []
-
-    assert [
-             %{starts_on: ~D[2027-02-01]},
-             %{starts_on: ~D[2026-12-01]},
-             %{starts_on: ~D[2026-10-01]}
-           ] =
-             Budgets.list(ctx.scope)
   end
 
   test "setting the same month again replaces the limit", ctx do
     set!(ctx, %{"category_id" => ctx.food, "amount" => "500", "month" => "2026-11"})
     set!(ctx, %{"category_id" => ctx.food, "amount" => "700", "month" => "2026-11"})
 
-    assert [%{amount: 70_000}] = Budgets.list(ctx.scope)
+    assert [%{amount: 70_000}] =
+             DB.all("SELECT amount FROM budgets WHERE workspace_id = $1", [ctx.scope.workspace_id])
   end
 
   test "currencies are budgeted separately", ctx do
@@ -181,7 +175,6 @@ defmodule Networth.BudgetsTest do
     assert {:error, {:invalid, %{"category_id" => %{code: :not_found}}}} =
              Budgets.set(other, %{"category_id" => ctx.food, "currency" => "UZS", "amount" => "1"})
 
-    assert Budgets.list(other) == []
     assert {:ok, %{budgets: []}} = Budgets.report(other, %{"month" => "2026-11"})
   end
 end

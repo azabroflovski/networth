@@ -152,7 +152,5 @@ defmodule Networth.Web.ReportsTest do
              "remaining" => "375.00",
              "percent" => 25
            }
-
-    assert {200, %{"budgets" => [_]}} = request(:get, "/api/workspaces/#{ws}/budgets", nil, token)
   end
 end
