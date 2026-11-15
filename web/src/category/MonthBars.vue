@@ -13,7 +13,7 @@ import type { Month } from "./story";
 const props = defineProps<{ months: Month[]; currency: string; exponent: number }>();
 
 const HEIGHT = 200;
-const PAD = { top: 12, bottom: 24 };
+const PAD = { top: 22, bottom: 24 };
 const BAR = 24;
 
 const box = ref<HTMLElement>();
@@ -44,6 +44,16 @@ const lastLimit = computed(() => {
   const i = props.months.findLastIndex((m) => m.limit);
   return i < 0 ? null : { i, limit: props.months[i]!.limit! };
 });
+// Beside the rule's end when there is room, above the rule when not.
+const limitLabel = computed(() => {
+  if (!lastLimit.value) return null;
+  const { i, limit } = lastLimit.value;
+  const x = center(i) + BAR / 2 + 10;
+  const ly = y(Number(limit));
+  return width.value - x >= 80
+    ? { x, y: ly + 4, anchor: "start" }
+    : { x: center(i), y: ly - 8, anchor: "middle" };
+});
 const compact = computed(
   () => new Intl.NumberFormat(locale.value, { notation: "compact", maximumFractionDigits: 1 }),
 );
@@ -72,10 +82,11 @@ const shown = computed(() => props.months[active.value ?? -1]);
     >
       <line class="base" x1="0" :x2="width" :y1="base" :y2="base" />
       <text
-        v-if="lastLimit"
+        v-if="lastLimit && limitLabel"
         class="limit-label"
-        :x="center(lastLimit.i) + BAR / 2 + 10"
-        :y="y(Number(lastLimit.limit)) + 4"
+        :x="limitLabel.x"
+        :y="limitLabel.y"
+        :text-anchor="limitLabel.anchor"
       >
         {{ t("category.limit_of") }} {{ compact.format(Number(lastLimit.limit)) }}
       </text>

@@ -713,4 +713,6 @@ export const ru = {
   "palette.write": "Записать",
   "palette.search_group": "Операции",
   "palette.search": "Найти «{q}» в операциях",
+  "nav.menu": "Меню",
+  "settings.all_sections": "Все разделы",
 };

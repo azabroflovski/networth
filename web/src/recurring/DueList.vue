@@ -197,8 +197,10 @@ async function skip(d: DuePayment) {
 }
 .head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
+  gap: var(--space-1) var(--space-3);
   margin-bottom: var(--space-2);
 }
 .label {
@@ -294,5 +296,19 @@ async function skip(d: DuePayment) {
 }
 .later a:hover {
   text-decoration: underline;
+}
+/* Narrow: what and how much on one line, the buttons under them. */
+@container (max-width: 640px) {
+  .item {
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+  .amount {
+    width: 140px;
+  }
+  .actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 </style>

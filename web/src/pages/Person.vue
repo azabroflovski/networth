@@ -416,4 +416,27 @@ const save = (changes: { name?: string; description?: string | null }) =>
 .muted {
   color: var(--muted);
 }
+/* Narrow: the date and the balance after on top, what happened under them;
+   the form's fields one under another. */
+@container (max-width: 640px) {
+  .step {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date after"
+      "what what";
+    gap: var(--space-1) var(--space-3);
+  }
+  .date {
+    grid-area: date;
+  }
+  .what {
+    grid-area: what;
+  }
+  .after {
+    grid-area: after;
+  }
+  .move {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

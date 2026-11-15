@@ -194,7 +194,7 @@ function plainAmount(item: Recurring) {
     </div>
 
     <div v-for="item in items" :key="item.id" class="row" :class="{ paused: item.paused_at }">
-      <span class="cell">
+      <span class="cell name">
         <UiInlineText
           :value="item.description ?? ''"
           :placeholder="title(item)"
@@ -202,7 +202,7 @@ function plainAmount(item: Recurring) {
           @save="(description) => save(item, { description: description || null })"
         />
       </span>
-      <span class="cell">
+      <span class="cell target">
         <UiInlineCombobox
           :value="targetValue(item)"
           :options="targetOptions(item.account_id)"
@@ -210,14 +210,14 @@ function plainAmount(item: Recurring) {
           @save="(value) => save(item, targetChanges(value))"
         />
       </span>
-      <span class="cell">
+      <span class="cell account">
         <UiInlineCombobox
           :value="item.account_id"
           :options="accountOptions"
           @save="(account_id) => save(item, { account_id })"
         />
       </span>
-      <span class="cell right" :class="{ income: item.type === 'income' }">
+      <span class="cell amount right" :class="{ income: item.type === 'income' }">
         <UiInlineText
           :value="
             item.amount
@@ -230,14 +230,14 @@ function plainAmount(item: Recurring) {
           @save="(amount) => save(item, { amount: amount || null })"
         />
       </span>
-      <span class="cell">
+      <span class="cell schedule">
         <UiInlineCombobox
           :value="`${item.unit}:${item.every}`"
           :options="scheduleOptions(`${item.unit}:${item.every}`)"
           @save="(value) => save(item, parseSchedule(value))"
         />
       </span>
-      <span class="cell muted">
+      <span class="cell next muted">
         <template v-if="waiting.has(item.id)">
           <span class="late">{{ formatDay(item.next_due_on, locale) }}</span> ·
           <UiLink :to="{ name: 'operations' }" v-tip="t('recurring.waits')">{{
@@ -343,5 +343,55 @@ function plainAmount(item: Recurring) {
 }
 .skipped :deep(.link) {
   color: var(--fg);
+}
+/* Narrow: a payment in three short lines, what and how much first. */
+@container (max-width: 880px) {
+  .head {
+    display: none;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
+    grid-template-areas:
+      "name amount actions"
+      "target schedule actions"
+      "account next actions";
+    gap: 0 var(--space-3);
+    padding-block: var(--space-2);
+  }
+  .name {
+    grid-area: name;
+  }
+  .amount {
+    grid-area: amount;
+  }
+  .target {
+    grid-area: target;
+  }
+  .schedule {
+    grid-area: schedule;
+    text-align: right;
+  }
+  .account {
+    grid-area: account;
+  }
+  .next {
+    grid-area: next;
+    text-align: right;
+  }
+  .actions {
+    grid-area: actions;
+  }
+  .target,
+  .schedule,
+  .account,
+  .next {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+}
+@media (hover: none) {
+  .row :deep(.row-menu) {
+    opacity: 1;
+  }
 }
 </style>

@@ -717,4 +717,6 @@ export const en: Messages = {
   "palette.write": "Record",
   "palette.search_group": "Transactions",
   "palette.search": "Find “{q}” in transactions",
+  "nav.menu": "Menu",
+  "settings.all_sections": "All sections",
 };

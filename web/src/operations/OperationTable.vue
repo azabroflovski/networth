@@ -576,7 +576,7 @@ watch(
 
         <span
           v-if="!accountId"
-          class="cell"
+          class="cell account-cell"
           :class="{ editing: isEditing(tx.id, 'account'), locked: !formEditable(tx) }"
           @click="edit(tx, 'account')"
         >
@@ -626,7 +626,7 @@ watch(
           </span>
         </span>
 
-        <span v-if="accountId" class="cell right muted">
+        <span v-if="accountId" class="cell right muted balance-cell">
           <UiMoney
             v-if="balanceAfter !== null"
             :value="balanceAfter"
@@ -915,6 +915,60 @@ watch(
   padding: 0 0 var(--space-1) var(--space-3);
   color: var(--muted);
   font-size: var(--text-sm);
+}
+/* Narrow: a row in two lines, what and how much above, where from below,
+   smaller. */
+@container (max-width: 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto 28px;
+    grid-template-areas:
+      "what amount actions"
+      "other side actions";
+    padding-block: var(--space-1);
+  }
+  .row > .with-day {
+    grid-area: what;
+  }
+  .row > .amount-cell {
+    grid-area: amount;
+  }
+  .row > .actions {
+    grid-area: actions;
+  }
+  .row > .with-tags {
+    grid-area: other;
+  }
+  .row > .account-cell,
+  .row > .balance-cell {
+    grid-area: side;
+    text-align: right;
+  }
+  .row > .with-tags,
+  .row > .account-cell,
+  .row > .balance-cell {
+    padding-top: 0;
+    font-size: var(--text-sm);
+  }
+  .line {
+    grid-column: 1 / -1;
+  }
+  .with-balance .day-head {
+    display: flex;
+  }
+  .totals,
+  .total {
+    flex-wrap: wrap;
+  }
+  .day-head {
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+}
+/* No hover on a touch screen: the row's ⋯ is always there. */
+@media (hover: none) {
+  .row :deep(.row-menu) {
+    opacity: 1;
+  }
 }
 /* Lined up with the page title: there is no table to indent it into. */
 .empty {

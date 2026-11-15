@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { PhWarningCircle, PhX } from "@phosphor-icons/vue";
-import { computed, watch } from "vue";
+import { PhList, PhMagnifyingGlass, PhWarningCircle, PhX } from "@phosphor-icons/vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { failedToLoad, notice, noticeAction, noticeKind, runNoticeAction } from "@/notice";
 import { useRoute } from "vue-router";
 import { t } from "./i18n";
@@ -10,10 +10,22 @@ import ConfirmDialog from "./ConfirmDialog.vue";
 import SettingsDialog from "./settings/SettingsDialog.vue";
 import UiLoading from "./ui/UiLoading.vue";
 import { loadWorkspace, store } from "./data";
-import { session } from "./session";
+import { palette } from "./palette";
+import { session, workspace } from "./session";
 
 const route = useRoute();
 const ready = computed(() => store.loaded === session.workspaceId);
+
+// In a narrow window the sidebar is a drawer over the page, opened from the
+// bar on top; going anywhere closes it.
+const drawer = ref(false);
+watch(
+  () => route.fullPath,
+  () => (drawer.value = false),
+);
+const closeOnEsc = (event: KeyboardEvent) => event.key === "Escape" && (drawer.value = false);
+onMounted(() => window.addEventListener("keydown", closeOnEsc));
+onUnmounted(() => window.removeEventListener("keydown", closeOnEsc));
 
 watch(
   () => session.workspaceId,
@@ -32,7 +44,27 @@ watch(
 <template>
   <RouterView v-if="route.meta.public || (route.meta.bare && session.user)" />
   <div v-else-if="session.user" class="app">
-    <AppSidebar />
+    <header class="topbar">
+      <button
+        type="button"
+        class="topbar-button"
+        :aria-label="t('nav.menu')"
+        @click="drawer = true"
+      >
+        <PhList />
+      </button>
+      <span class="topbar-name">{{ workspace?.name }}</span>
+      <button
+        type="button"
+        class="topbar-button"
+        :aria-label="t('palette.find')"
+        @click="palette.open = true"
+      >
+        <PhMagnifyingGlass />
+      </button>
+    </header>
+    <AppSidebar :class="{ open: drawer }" />
+    <div v-if="drawer" class="scrim" @click="drawer = false" />
     <main class="content">
       <RouterView v-if="ready" />
       <UiLoading v-else />
@@ -64,6 +96,74 @@ watch(
   max-width: 1040px;
   margin-inline: auto;
   padding: var(--space-5) var(--space-6) var(--space-6);
+  container-type: inline-size;
+}
+.topbar {
+  display: none;
+}
+/* Narrow: no room for the sidebar beside the page. Under the dialogs. */
+@media (max-width: 899px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 48px;
+    padding: 0 var(--space-2);
+    border-bottom: 1px solid var(--rule);
+    background: var(--bg);
+  }
+  .topbar-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topbar-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: inherit;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  .topbar-button:hover {
+    background: var(--hover);
+  }
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 19;
+    display: none;
+    width: min(300px, 85vw);
+    background: var(--raised);
+  }
+  .sidebar.open {
+    display: flex;
+  }
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 18;
+    background: rgb(0 0 0 / 0.28);
+  }
+  .content {
+    padding: var(--space-4) var(--space-4) var(--space-6);
+  }
 }
 /* Above everything, open dialogs too. One look for news and failures; a
    failure says so with its mark. */

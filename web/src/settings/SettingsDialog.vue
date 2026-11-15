@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  PhCaretLeft,
   PhClockCounterClockwise,
   PhDevices,
   PhFolders,
@@ -18,7 +19,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui";
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { t } from "@/i18n";
 import { workspace } from "@/session";
@@ -82,7 +83,13 @@ const open = computed({
   },
 });
 
-const go = (section: Section) => router.replace({ query: { ...route.query, settings: section } });
+// Narrow, the window shows the list of sections or one section, with a way
+// back to the list.
+const listing = ref(false);
+const go = (section: Section) => {
+  listing.value = false;
+  router.replace({ query: { ...route.query, settings: section } });
+};
 
 const groups = computed(() => [
   { title: t("settings.group.account"), items: ["profile", "appearance", "sessions"] as Section[] },
@@ -107,11 +114,18 @@ function focusWindow(event: Event) {
       <DialogContent
         v-if="current"
         class="ui-settings"
+        :class="{ listing }"
         tabindex="-1"
         :aria-describedby="undefined"
         @open-auto-focus="focusWindow"
       >
         <nav class="ui-settings-nav">
+          <DialogClose
+            class="ui-settings-close ui-settings-nav-close"
+            :aria-label="t('dialog.close')"
+          >
+            <PhX />
+          </DialogClose>
           <section v-for="group in groups" :key="group.title" class="ui-settings-group">
             <h3>{{ group.title }}</h3>
             <button
@@ -129,6 +143,14 @@ function focusWindow(event: Event) {
         </nav>
         <div class="ui-settings-body">
           <header class="ui-settings-head">
+            <button
+              type="button"
+              class="ui-settings-close ui-settings-back"
+              :aria-label="t('settings.all_sections')"
+              @click="listing = true"
+            >
+              <PhCaretLeft />
+            </button>
             <DialogTitle class="ui-settings-title">
               {{ t(`settings.section.${current}`) }}
             </DialogTitle>
@@ -228,6 +250,7 @@ function focusWindow(event: Event) {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-2);
   margin-bottom: var(--space-4);
 }
 .ui-settings-title {
@@ -250,5 +273,44 @@ function focusWindow(event: Event) {
 .ui-settings-close:hover {
   color: var(--fg);
   background: var(--hover);
+}
+.ui-settings-nav-close,
+.ui-settings-back {
+  display: none;
+}
+/* Narrow: the whole screen, the list of sections or one of them. */
+@media (max-width: 699px) {
+  .ui-settings {
+    inset: 0;
+    grid-template-columns: minmax(0, 1fr);
+    width: auto;
+    height: auto;
+    translate: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .ui-settings-nav {
+    display: none;
+    border-right: 0;
+  }
+  .ui-settings.listing .ui-settings-nav {
+    display: flex;
+  }
+  .ui-settings.listing .ui-settings-body {
+    display: none;
+  }
+  .ui-settings-nav-close {
+    display: inline-grid;
+    align-self: flex-end;
+  }
+  .ui-settings-back {
+    display: inline-grid;
+  }
+  .ui-settings-title {
+    flex: 1;
+  }
+  .ui-settings-body {
+    padding: var(--space-3) var(--space-4) var(--space-5);
+  }
 }
 </style>
