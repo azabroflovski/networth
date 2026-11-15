@@ -25,7 +25,6 @@ import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
 import UiDatePicker from "@/ui/UiDatePicker.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
-import UiTabs from "@/ui/UiTabs.vue";
 import UiTagPicker from "@/ui/UiTagPicker.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 import { inputOf } from "./draft";
@@ -102,13 +101,6 @@ const accountCaption = computed(() => {
 
 // Kind tabs, also Alt+1…4 from anywhere in the form. The amount and the
 // description survive a change of mind.
-const kindTabs = computed(() =>
-  KINDS.map((kind, i) => ({
-    value: kind,
-    label: t(`type.${kind}`),
-    tip: `${t(`type.${kind}`)} · Alt+${i + 1}`,
-  })),
-);
 function setKind(kind: EntryKind) {
   if (form.value.kind === kind) return;
   form.value = {
@@ -456,7 +448,20 @@ defineExpose({ open: show });
 <template>
   <section v-if="open" ref="root" class="entry" @keydown="onKey">
     <header class="head">
-      <UiTabs :model-value="form.kind" :options="kindTabs" @update:model-value="setKind" />
+      <div class="kinds" role="tablist">
+        <button
+          v-for="(kind, i) in KINDS"
+          :key="kind"
+          v-tip="`${t(`type.${kind}`)} · Alt+${i + 1}`"
+          type="button"
+          role="tab"
+          :aria-selected="form.kind === kind"
+          :class="{ on: form.kind === kind }"
+          @click="setKind(kind)"
+        >
+          {{ t(`type.${kind}`) }}
+        </button>
+      </div>
       <button type="button" class="icon" v-tip="t('entry.close')" @click="close">
         <PhX />
       </button>
@@ -664,7 +669,30 @@ defineExpose({ open: show });
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--rule);
+  margin: 0 calc(-1 * var(--space-2));
+}
+/* The kind is a choice within the form, not a place: buttons, not tabs. */
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.kinds button {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.kinds button:hover {
+  color: var(--fg);
+}
+.kinds button.on {
+  background: var(--hover);
+  color: var(--fg);
+  font-weight: 500;
 }
 .main {
   display: grid;
