@@ -1,5 +1,7 @@
 :root {
   --bg: #ffffff;
+  /* What floats above the page: menus, dialogs, popovers. */
+  --raised: #ffffff;
   --hover: rgb(0 0 0 / 0.04);
   /* Hover on something already on --hover (a grey panel). */
   --hover-strong: rgb(0 0 0 / 0.07);
@@ -45,6 +47,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #1c1c1e;
+    --raised: #2c2c2e;
     --hover: rgb(255 255 255 / 0.06);
     --hover-strong: rgb(255 255 255 / 0.1);
     --fg: #f2f2f7;
@@ -64,6 +67,7 @@
 
 :root[data-theme="dark"] {
   --bg: #1c1c1e;
+  --raised: #2c2c2e;
   --hover: rgb(255 255 255 / 0.06);
   --hover-strong: rgb(255 255 255 / 0.1);
   --fg: #f2f2f7;

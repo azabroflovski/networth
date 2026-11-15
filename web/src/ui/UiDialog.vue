@@ -60,7 +60,7 @@ const emit = defineEmits<{ openAutoFocus: [event: Event] }>();
   padding: var(--space-4) var(--space-5) var(--space-5);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--raised);
   color: var(--fg);
 }
 .ui-dialog.wide {

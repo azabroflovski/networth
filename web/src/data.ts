@@ -64,6 +64,8 @@ export const store = reactive({
   hasOperations: null as boolean | null,
   nextCursor: null as string | null,
   loading: false,
+  // The workspace whose data above is in; null while the first load runs.
+  loaded: null as string | null,
   // What was just written or changed, marked in the list for a moment.
   fresh: [] as string[],
 });
@@ -94,6 +96,7 @@ export async function loadCurrencies() {
 }
 
 export async function loadWorkspace() {
+  const id = session.workspaceId;
   await loadCurrencies();
   const [accounts, categories, tags, people] = await Promise.all([
     api<{ accounts: Account[] }>("GET", `${ws()}/accounts`),
@@ -107,6 +110,7 @@ export async function loadWorkspace() {
   store.people = people.people;
   store.hasOperations = null;
   await Promise.all([loadNetWorth(), loadRecurring(), checkOperations()]);
+  store.loaded = id;
 }
 
 async function checkOperations() {
@@ -141,16 +145,19 @@ export async function loadTransactions(range: Range, keep = 0) {
   store.loading = true;
   const all: Transaction[] = [];
   let cursor: string | undefined;
-  do {
-    const page = await fetchPage(range, bounded ? 200 : PAGE, cursor);
-    all.push(...page.transactions);
-    cursor = page.next_cursor ?? undefined;
-    if (!bounded && all.length >= keep) break;
-  } while (cursor);
+  try {
+    do {
+      const page = await fetchPage(range, bounded ? 200 : PAGE, cursor);
+      all.push(...page.transactions);
+      cursor = page.next_cursor ?? undefined;
+      if (!bounded && all.length >= keep) break;
+    } while (cursor);
+  } finally {
+    if (load === latestLoad) store.loading = false;
+  }
   if (load === latestLoad) {
     store.transactions = all;
     store.nextCursor = cursor ?? null;
-    store.loading = false;
   }
 }
 

@@ -22,6 +22,7 @@ import UiLink from "@/ui/UiLink.vue";
 import UiNote from "@/ui/UiNote.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import { type MenuItem } from "@/ui/UiMenu.vue";
+import UiLoading from "@/ui/UiLoading.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 import UiSettingsMenu from "@/ui/UiSettingsMenu.vue";
 
@@ -138,7 +139,8 @@ const { editing, amount, save: saveLimit, onKey } = limit;
       </template>
     </UiPageHeader>
 
-    <section v-if="report && now" class="story">
+    <UiLoading v-if="!report" />
+    <section v-else-if="report && now" class="story">
       <!-- The limit set in place of the words, said as they say it. -->
       <UiLead v-if="editing" class="limit-field">
         {{ t("category.limit") }}

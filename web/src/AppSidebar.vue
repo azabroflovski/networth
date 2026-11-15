@@ -290,7 +290,7 @@ const isCurrent = (name: string, id?: string) =>
     />
 
     <footer class="footer">
-      <StartGuide />
+      <StartGuide v-if="store.loaded === session.workspaceId" />
       <UiMenu :items="userMenu" side="top" class="user">
         <PhUserCircle class="user-icon" />
         <span class="user-name">{{ session.user?.name }}</span>

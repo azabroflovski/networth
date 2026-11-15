@@ -31,7 +31,7 @@ const offset = computed(() => props.gap ?? 8);
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--raised);
   font-size: var(--text-sm);
   white-space: nowrap;
   pointer-events: none;

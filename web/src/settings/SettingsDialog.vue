@@ -161,7 +161,7 @@ function focusWindow(event: Event) {
   overflow: hidden;
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--raised);
   color: var(--fg);
 }
 .ui-settings-nav {
@@ -211,7 +211,7 @@ function focusWindow(event: Event) {
   color: var(--fg);
 }
 .ui-settings-group button.current {
-  background: var(--bg);
+  background: var(--raised);
   font-weight: 500;
 }
 .ui-settings-version {

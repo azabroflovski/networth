@@ -172,7 +172,7 @@ function pick(date: string) {
   padding: var(--space-3);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--raised);
   color: var(--fg);
   font-size: var(--text);
 }

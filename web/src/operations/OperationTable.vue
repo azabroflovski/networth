@@ -19,6 +19,7 @@ import { failedToSave, showInfo } from "@/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
+import UiLoading from "@/ui/UiLoading.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiDatePicker from "@/ui/UiDatePicker.vue";
 import UiTagPicker from "@/ui/UiTagPicker.vue";
@@ -462,7 +463,8 @@ watch(
 <template>
   <div ref="table" class="table" :class="{ 'with-balance': accountId }">
     <div v-if="rows.length === 0" class="empty">
-      <slot name="empty">{{ t("list.empty") }}</slot>
+      <UiLoading v-if="store.loading" />
+      <slot v-else name="empty">{{ t("list.empty") }}</slot>
     </div>
 
     <template v-for="{ tx, row, balanceAfter, firstOfDay, lastOfDay } in rows" :key="tx.id">

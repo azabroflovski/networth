@@ -245,7 +245,7 @@ function close() {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--raised);
   color: var(--fg);
 }
 .ui-start-head {

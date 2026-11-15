@@ -40,7 +40,7 @@ button:hover {
   color: var(--fg);
 }
 button.on {
-  background: var(--bg);
+  background: var(--raised);
   color: var(--fg);
   font-weight: 500;
 }

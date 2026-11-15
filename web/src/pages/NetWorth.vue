@@ -20,6 +20,7 @@ import UiLead from "@/ui/UiLead.vue";
 import UiLink from "@/ui/UiLink.vue";
 import UiNote from "@/ui/UiNote.vue";
 import UiMoney from "@/ui/UiMoney.vue";
+import UiLoading from "@/ui/UiLoading.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 
 // From "how much" to "why", in one currency at a time (never added up): the
@@ -39,6 +40,8 @@ const month = computed(() => monthRange(on.value.slice(0, 7)));
 const accounts = ref<Account[]>([]);
 // Income and spending from the month's start to `on`.
 const flow = ref<IncomeExpenseReport | null>(null);
+const historyLoaded = ref(false);
+const loading = computed(() => !historyLoaded.value || (history.value.length > 0 && !flow.value));
 // Spending of the full months before `on`'s own, for the cushion.
 const spent = ref<{ months: number; byCurrency: Map<string, string> } | null>(null);
 
@@ -46,6 +49,7 @@ watch(
   [() => session.workspaceId, () => store.accounts],
   async () => {
     history.value = await netWorthHistory(localDate()).catch((e) => (failedToLoad(e), []));
+    historyLoaded.value = true;
   },
   { immediate: true },
 );
@@ -183,6 +187,7 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
     <UiAddButton :label="t('empty.add_account')" @click="newAccountDialog.open = true" />
   </UiEmpty>
 
+  <UiLoading v-else-if="loading" />
   <template v-else>
     <p v-if="past" class="past">
       {{ t("networth.on_date", { date: formatDay(on, locale) }) }}

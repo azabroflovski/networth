@@ -32,6 +32,7 @@ import UiNote from "@/ui/UiNote.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
+import UiLoading from "@/ui/UiLoading.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 import UiSelect from "@/ui/UiSelect.vue";
 
@@ -206,6 +207,7 @@ watch(newCategory, (id) => {
   </UiEmpty>
   <template v-else>
     <PeriodSwitch class="report-period" />
+    <UiLoading v-if="!report" />
 
     <EmptyMonth v-if="report && sections.length === 0" :title="t('report.empty')" />
 
