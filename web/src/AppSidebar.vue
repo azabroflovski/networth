@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import {
   PhCaretUpDown,
+  PhChartLineUp,
+  PhChartPieSlice,
+  PhListBullets,
+  PhRepeat,
   PhGear,
   PhPaintBrush,
   PhPlus,
@@ -111,6 +115,8 @@ async function signOut() {
   router.push({ name: "login" });
 }
 
+const initial = computed(() => (workspace.value?.name.trim()[0] ?? "").toUpperCase());
+
 const debtTypes = new Set(["person", "loan"]);
 const active = computed(() => store.accounts.filter((a) => !a.archived_at));
 const archived = computed(() => store.accounts.filter((a) => a.archived_at));
@@ -147,7 +153,10 @@ const isCurrent = (name: string, id?: string) =>
 
 <template>
   <aside class="sidebar">
+    <!-- The workspace: its mark (the first letter) says what this is and that
+         it switches, without a word for it. -->
     <UiMenu :items="workspaceMenu" class="workspace">
+      <span class="workspace-mark" aria-hidden="true">{{ initial }}</span>
       <span class="workspace-name">{{ workspace?.name }}</span>
       <PhCaretUpDown class="workspace-caret" />
     </UiMenu>
@@ -159,16 +168,16 @@ const isCurrent = (name: string, id?: string) =>
 
     <nav class="nav">
       <RouterLink :to="{ name: 'operations' }" :class="{ current: isCurrent('operations') }">
-        {{ t("nav.all_operations") }}
+        <PhListBullets class="nav-icon" />{{ t("nav.all_operations") }}
       </RouterLink>
       <RouterLink :to="{ name: 'report' }" :class="{ current: isCurrent('report') }">
-        {{ t("nav.report") }}
+        <PhChartPieSlice class="nav-icon" />{{ t("nav.report") }}
       </RouterLink>
       <RouterLink :to="{ name: 'networth' }" :class="{ current: isCurrent('networth') }">
-        {{ t("nav.networth") }}
+        <PhChartLineUp class="nav-icon" />{{ t("nav.networth") }}
       </RouterLink>
       <RouterLink :to="{ name: 'recurring' }" :class="{ current: isCurrent('recurring') }">
-        {{ t("nav.recurring") }}
+        <PhRepeat class="nav-icon" />{{ t("nav.recurring") }}
         <UiBadge v-if="dueNow" class="due">{{ dueNow }}</UiBadge>
       </RouterLink>
     </nav>
@@ -320,11 +329,23 @@ const isCurrent = (name: string, id?: string) =>
 .sidebar :deep(.user[data-state="open"]) {
   background: var(--hover);
 }
+.workspace-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
 .workspace-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--text);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -370,12 +391,20 @@ const isCurrent = (name: string, id?: string) =>
   background: var(--hover);
 }
 .nav a {
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--muted);
+}
+.nav-icon {
+  flex: none;
+  font-size: 16px;
 }
 .due {
   margin-left: auto;
 }
 .nav a.current {
+  background: var(--hover);
   color: var(--fg);
   font-weight: 500;
 }

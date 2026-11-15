@@ -281,7 +281,7 @@ function plainAmount(item: Recurring) {
   font-size: var(--text-sm);
 }
 .caret {
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 .late {
   color: var(--danger);

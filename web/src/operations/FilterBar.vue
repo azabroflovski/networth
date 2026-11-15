@@ -262,7 +262,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
   flex: none;
 }
 .caret {
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .count {
   color: var(--accent);

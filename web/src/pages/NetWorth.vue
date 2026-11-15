@@ -296,7 +296,7 @@ const noAccounts = computed(() => !store.accounts.some((a) => !a.person_id));
   min-width: 0;
 }
 .net {
-  font-size: 28px;
+  font-size: var(--text-figure);
   font-weight: 600;
 }
 .change {

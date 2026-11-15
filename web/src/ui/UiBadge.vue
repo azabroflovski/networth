@@ -22,7 +22,7 @@ defineProps<{ variant?: "quiet" | "strong" }>();
   padding: 0 6px;
   background: var(--hover);
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 18px;
 }
 .strong {

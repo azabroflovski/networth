@@ -62,7 +62,7 @@ dd {
 h3 {
   margin: 0 0 var(--space-2);
   color: var(--danger);
-  font-size: var(--text-base);
+  font-size: var(--text);
   font-weight: 600;
 }
 </style>

@@ -91,13 +91,26 @@ const groups = computed(() => [
     items: ["workspace", "categories", "tags", "members", "activity"] as Section[],
   },
 ]);
+
+function focusWindow(event: Event) {
+  event.preventDefault();
+  (document.querySelector(".ui-settings") as HTMLElement | null)?.focus();
+}
 </script>
 
 <template>
   <DialogRoot v-model:open="open">
     <DialogPortal>
       <DialogOverlay class="ui-dialog-overlay" />
-      <DialogContent v-if="current" class="ui-settings" :aria-describedby="undefined">
+      <!-- Opened, the window itself takes the focus, not its first item: a ring
+           there would show a keyboard focus nobody made. Tab goes on from it. -->
+      <DialogContent
+        v-if="current"
+        class="ui-settings"
+        tabindex="-1"
+        :aria-describedby="undefined"
+        @open-auto-focus="focusWindow"
+      >
         <nav class="ui-settings-nav">
           <section v-for="group in groups" :key="group.title" class="ui-settings-group">
             <h3>{{ group.title }}</h3>
@@ -132,6 +145,9 @@ const groups = computed(() => [
 
 <style>
 /* Unscoped: content is portalled to body. */
+.ui-settings:focus {
+  outline: none;
+}
 .ui-settings {
   position: fixed;
   top: 50%;

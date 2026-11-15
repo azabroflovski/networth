@@ -308,7 +308,7 @@ const save = (changes: { name?: string; description?: string | null }) =>
   color: var(--muted);
 }
 .balance-amount {
-  font-size: 22px;
+  font-size: var(--text-figure);
   font-weight: 600;
 }
 .balance.i_owe .balance-amount {

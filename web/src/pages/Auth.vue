@@ -307,7 +307,7 @@ function signInWith(provider: Provider) {
 }
 h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--text-xl);
   font-weight: 600;
 }
 .text {

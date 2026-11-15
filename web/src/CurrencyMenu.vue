@@ -40,6 +40,6 @@ const items = computed<MenuItem[]>(() =>
 
 <style scoped>
 .caret {
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 </style>

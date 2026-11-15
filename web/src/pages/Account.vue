@@ -283,7 +283,7 @@ async function saveReconcile() {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  font-size: 24px;
+  font-size: var(--text-figure);
   font-weight: 600;
 }
 .balance > :deep(button) {
