@@ -29,3 +29,4 @@ export type Provider = Schemas["Provider"];
 export type Identity = Schemas["Identity"];
 export type NewWorkspace =
   paths["/api/workspaces"]["post"]["requestBody"]["content"]["application/json"];
+export type CategoryMonths = Schemas["CategoryMonths"];

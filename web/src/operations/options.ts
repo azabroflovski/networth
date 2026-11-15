@@ -1,9 +1,10 @@
 import { computed } from "vue";
-import type { Category } from "@/api/types";
+import type { Account, Category } from "@/api/types";
 import { locale } from "@/i18n";
 import { formatAmount } from "@/money";
 import { exponentOf, store } from "@/data";
 import { recentAccounts } from "@/recentAccounts";
+import { accountLabelAmong } from "./accountLabel";
 import type { Option } from "@/ui/UiCombobox.vue";
 
 export function categoryName(id: string | null): string | null {
@@ -28,6 +29,10 @@ function recentRank(id: string) {
   return i === -1 ? recentAccounts.value.length : i;
 }
 
+// An account's name where accounts are picked, with its currency when needed.
+export const accountLabel = (account: Pick<Account, "id" | "name" | "currency">) =>
+  accountLabelAmong(account, store.accounts);
+
 export const accountOptions = computed<Option[]>(() => {
   // A person's account is chosen through the person ("gave", "got"), not here.
   return store.accounts
@@ -35,7 +40,7 @@ export const accountOptions = computed<Option[]>(() => {
     .toSorted((a, b) => recentRank(a.id) - recentRank(b.id))
     .map((a) => ({
       value: a.id,
-      label: a.name,
+      label: accountLabel(a),
       hint: `${formatAmount(a.balance, exponentOf(a.currency), locale.value, a.currency)} ${a.currency}`,
     }));
 });

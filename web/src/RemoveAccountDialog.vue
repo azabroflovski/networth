@@ -9,6 +9,7 @@ import UiButton from "@/ui/UiButton.vue";
 import UiDialog from "@/ui/UiDialog.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiSelect from "@/ui/UiSelect.vue";
+import { accountLabel } from "@/operations/options";
 import UiTextField from "@/ui/UiTextField.vue";
 
 // Removing an account with history: what becomes of its operations is the
@@ -40,10 +41,13 @@ const targets = computed(() =>
         !a.person_id &&
         !props.account.person_id,
     )
-    .map((a) => ({ value: a.id, label: a.name })),
+    .map((a) => ({ value: a.id, label: accountLabel(a) })),
 );
 const way = ref<Way>(archived ? (targets.value.length ? "move" : "delete") : "archive");
-const targetName = computed(() => store.accounts.find((a) => a.id === target.value)?.name ?? "");
+const targetName = computed(() => {
+  const a = store.accounts.find((x) => x.id === target.value);
+  return a ? accountLabel(a) : "";
+});
 
 watch(target, async (id) => {
   between.value = id ? await accountRemoval(props.account.id, id).catch(() => null) : null;

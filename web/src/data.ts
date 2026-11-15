@@ -6,6 +6,7 @@ import type {
   AccountActivity,
   ActivityEvent,
   BudgetReport,
+  CategoryMonths,
   Category,
   Currency,
   IncomeExpenseReport,
@@ -340,6 +341,15 @@ export async function budgetReport(month: string) {
   const { report } = await api<{ report: BudgetReport }>(
     "GET",
     `${ws()}/reports/budget${query({ month })}`,
+  );
+  return report;
+}
+
+// A category month by month: spent (or received) per currency, the limit then.
+export async function categoryMonths(id: string, months = 6) {
+  const { report } = await api<{ report: CategoryMonths }>(
+    "GET",
+    `${ws()}/reports/categories/${id}${query({ months })}`,
   );
   return report;
 }

@@ -2681,6 +2681,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{wid}/reports/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A category month by month: what went through it and the limit in force */
+        get: {
+            parameters: {
+                query?: {
+                    months?: number;
+                    /** @description Default: today in the workspace timezone */
+                    to?: components["schemas"]["Date"];
+                };
+                header?: never;
+                path: {
+                    /** @description Workspace id; non-members get 404 */
+                    wid: components["schemas"]["Id"];
+                    id: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            report: components["schemas"]["CategoryMonths"];
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+                404: components["responses"]["404"];
+                422: components["responses"]["422"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{wid}/reports/balances": {
         parameters: {
             query?: never;
@@ -3593,6 +3642,21 @@ export interface components {
         NetWorthHistory: {
             /** @description One per month, oldest first: the month's last day, or `to` for its own month */
             points: components["schemas"]["NetWorthReport"][];
+        };
+        CategoryMonths: {
+            category: components["schemas"]["Category"];
+            /** @description Oldest first */
+            months: {
+                /** @example 2026-11 */
+                month: string;
+                currencies: {
+                    currency: string;
+                    /** @description Spent through the category and its subcategories (received, for an income category) */
+                    total: components["schemas"]["Money"];
+                    /** @description The limit in force that month */
+                    limit: components["schemas"]["Money"] | null;
+                }[];
+            }[];
         };
     };
     responses: {

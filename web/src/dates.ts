@@ -33,6 +33,17 @@ export function formatMonth(month: string, locale: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+// A month ("YYYY-MM") as it reads after "since": "сентября 2026", "September 2026".
+export function formatMonthSince(month: string, locale: string): string {
+  const parts = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).formatToParts(new Date(`${month}-01T00:00:00`));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("month")} ${part("year")}`;
+}
+
 export function monthRange(month: string): { from: string; to: string } {
   return { from: `${month}-01`, to: shiftDays(`${shiftMonth(month, 1)}-01`, -1) };
 }

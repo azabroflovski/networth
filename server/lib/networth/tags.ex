@@ -9,7 +9,7 @@ defmodule Networth.Tags do
 
   def list(%Scope{} = scope) do
     DB.all(
-      "SELECT * FROM tags WHERE workspace_id = $1 ORDER BY lower(name)",
+      "SELECT * FROM tags WHERE workspace_id = $1 ORDER BY casefold(name COLLATE pg_unicode_fast)",
       [scope.workspace_id],
       Tag
     )

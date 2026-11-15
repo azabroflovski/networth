@@ -1,5 +1,12 @@
-import { expect, test } from "bun:test";
-import { formatMonth, monthRange, shiftDays, shiftMonth, timeZoneOptions } from "./dates";
+import { describe, expect, test } from "bun:test";
+import {
+  formatMonth,
+  formatMonthSince,
+  monthRange,
+  shiftDays,
+  shiftMonth,
+  timeZoneOptions,
+} from "./dates";
 
 test("shifts across month and year boundaries", () => {
   expect(shiftDays("2026-03-01", -1)).toBe("2026-02-28");
@@ -28,4 +35,11 @@ test("time zones say their offset", () => {
   const york = timeZoneOptions().find((z) => z.value === "America/New_York");
   expect(york?.chip).toMatch(/^New York, UTC-[45]$/);
   expect(timeZoneOptions().find((z) => z.value === "UTC")?.chip).toBe("UTC");
+});
+
+describe("formatMonthSince", () => {
+  test("the month as it reads after since", () => {
+    expect(formatMonthSince("2026-09", "ru")).toBe("сентября 2026");
+    expect(formatMonthSince("2026-09", "en")).toBe("September 2026");
+  });
 });

@@ -33,7 +33,8 @@ CREATE TABLE people (
   UNIQUE (workspace_id, id)
 );
 
-CREATE UNIQUE INDEX people_name_index ON people (workspace_id, lower(name));
+CREATE UNIQUE INDEX people_name_index
+  ON people (workspace_id, casefold(name COLLATE pg_unicode_fast));
 
 -- User accounts hold or owe money: assets (cash, bank, card, deposit,
 -- savings) and liabilities (credit_card, loan). The settlement with a person
@@ -80,8 +81,12 @@ CREATE TABLE accounts (
 
 CREATE INDEX accounts_workspace_id_index ON accounts (workspace_id);
 CREATE UNIQUE INDEX accounts_system_index ON accounts (workspace_id, type, currency) WHERE system;
+-- Names are compared case-folded by Unicode, whatever the database locale
+-- (lower() leaves Cyrillic as is under C): "Карта" and "карта" are one.
+-- A name is unique within its currency: "Карта" in UZS and in USD may both be.
 CREATE UNIQUE INDEX accounts_name_index
-  ON accounts (workspace_id, lower(name)) WHERE NOT system AND person_id IS NULL AND archived_at IS NULL;
+  ON accounts (workspace_id, casefold(name COLLATE pg_unicode_fast), currency)
+  WHERE NOT system AND person_id IS NULL AND archived_at IS NULL;
 -- A person has at most one open account per currency.
 CREATE UNIQUE INDEX accounts_person_index
   ON accounts (person_id, currency) WHERE person_id IS NOT NULL AND archived_at IS NULL;
@@ -138,7 +143,8 @@ CREATE TABLE categories (
 
 CREATE INDEX categories_workspace_id_index ON categories (workspace_id);
 CREATE UNIQUE INDEX categories_name_index
-  ON categories (workspace_id, kind, parent_id, lower(name)) NULLS NOT DISTINCT;
+  ON categories (workspace_id, kind, parent_id, casefold(name COLLATE pg_unicode_fast))
+  NULLS NOT DISTINCT;
 
 CREATE FUNCTION categories_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -166,4 +172,5 @@ CREATE TABLE tags (
   UNIQUE (workspace_id, id)
 );
 
-CREATE UNIQUE INDEX tags_name_index ON tags (workspace_id, lower(name));
+CREATE UNIQUE INDEX tags_name_index
+  ON tags (workspace_id, casefold(name COLLATE pg_unicode_fast));

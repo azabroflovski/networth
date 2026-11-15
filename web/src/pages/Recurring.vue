@@ -1,12 +1,21 @@
 <script setup lang="ts">
-import { PhDotsThree, PhLightning, PhPause, PhPlay, PhTrash } from "@phosphor-icons/vue";
+import {
+  PhCaretDown,
+  PhDotsThree,
+  PhLightning,
+  PhPause,
+  PhPlay,
+  PhTrash,
+} from "@phosphor-icons/vue";
 import { computed, ref } from "vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import type { Recurring } from "@/api/types";
 import { ask } from "@/confirm";
+import { mostAccountsFirst } from "@/currencyChoice";
 import { deleteRecurring, exponentOf, store, unskipRecurring, updateRecurring } from "@/data";
-import { formatDay } from "@/dates";
+import { formatDay, localDate } from "@/dates";
 import { locale, t } from "@/i18n";
-import { formatAmount } from "@/money";
+import { formatAmount, toDecimal, toMinor } from "@/money";
 import { showError } from "@/notice";
 import { accountOptions, categoryName } from "@/operations/options";
 import NewRecurringDialog from "@/recurring/NewRecurringDialog.vue";
@@ -15,7 +24,6 @@ import { scheduleOptions, targetChanges, targetOptions, targetValue } from "@/re
 import UiAddButton from "@/ui/UiAddButton.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
-import UiSegmented from "@/ui/UiSegmented.vue";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
@@ -35,13 +43,43 @@ function targetText(item: Recurring) {
 const title = (item: Recurring) => item.description ?? (targetText(item) || t(`type.${item.type}`));
 
 // What leaves and what comes in by itself, per month and per year.
-const flows = computed(() =>
-  (["expense", "income"] as const)
-    .map((type) => ({ type, totals: costs(store.recurring, exponentOf, type) }))
-    .filter((flow) => flow.totals.length),
+// What the list adds up to, told: paid and received for the period picked in
+// the label; and what is left out of it, said: amounts that change each
+// time, the paused. What waits to be marked is said in its row.
+// The period the totals are for: a month by default, half a year or a year
+// picked in the label, kept in the address (?per=year).
+const PERS = ["month", "half", "year"] as const;
+type Per = (typeof PERS)[number];
+const route = useRoute();
+const router = useRouter();
+const per = computed<Per>(() => PERS.find((p) => p === route.query.per) ?? "month");
+const perMenu = computed<MenuItem[]>(() =>
+  PERS.map((p) => ({
+    label: t(`recurring.per.${p}`),
+    checked: p === per.value,
+    select: () => router.replace({ query: { ...route.query, per: p === "month" ? undefined : p } }),
+  })),
 );
+// Half a year is half the year, in minor units.
+function amountFor(c: { currency: string; month: string; year: string }) {
+  if (per.value === "month") return c.month;
+  if (per.value === "year") return c.year;
+  const exponent = exponentOf(c.currency);
+  return toDecimal(toMinor(c.year, exponent) / 2n, exponent);
+}
 
-const period = ref<"month" | "year">("month");
+const expense = computed(() =>
+  mostAccountsFirst(costs(store.recurring, exponentOf, "expense"), (c) => c.currency),
+);
+const income = computed(() =>
+  mostAccountsFirst(costs(store.recurring, exponentOf, "income"), (c) => c.currency),
+);
+const unpriced = computed(() => store.recurring.filter((r) => !r.paused_at && !r.amount));
+const paused = computed(() => store.recurring.filter((r) => r.paused_at).map(title));
+// Due today or before and not marked yet: said in their rows.
+const waiting = computed(
+  () => new Set(store.due.filter((d) => d.due_on <= localDate()).map((d) => d.recurring.id)),
+);
 
 const items = computed(() =>
   store.recurring.toSorted(
@@ -94,38 +132,50 @@ function plainAmount(item: Recurring) {
 <template>
   <UiPageHeader>
     {{ t("nav.recurring") }}
-    <template v-if="flows.length" #subtitle>
-      <span class="flows">
-        <UiSegmented
-          v-model="period"
-          class="period"
-          :options="[
-            { value: 'month', label: t('recurring.per_month') },
-            { value: 'year', label: t('recurring.per_year') },
-          ]"
-        />
-        <span class="stats">
-          <span v-for="flow in flows" :key="flow.type" class="stat">
-            <span class="stat-label">{{ t(`recurring.flow.${flow.type}`) }}</span>
-            <!-- Currencies in one line, so every figure is one line high. -->
-            <span class="stat-value" :class="{ income: flow.type === 'income' }">
-              <template v-for="(total, i) in flow.totals" :key="total.currency">
-                <span v-if="i" class="stat-dot">·</span>
-                <UiMoney
-                  :value="total[period]"
-                  :currency="total.currency"
-                  :exponent="exponentOf(total.currency)"
-                />
-              </template>
-            </span>
-          </span>
-        </span>
-      </span>
-    </template>
     <template #actions>
       <UiAddButton v-if="items.length" :label="t('empty.add_recurring')" @click="creating = true" />
     </template>
   </UiPageHeader>
+
+  <section v-if="items.length" class="story">
+    <!-- The period the sentence is about, a quiet label that is a menu. -->
+    <UiMenu
+      v-if="expense.length || income.length"
+      :items="perMenu"
+      class="per"
+      :aria-label="t('recurring.per_label')"
+    >
+      {{ t(`recurring.per.${per}`) }} <PhCaretDown class="caret" />
+    </UiMenu>
+    <p v-if="expense.length || income.length" class="told">
+      <template v-if="expense.length">
+        {{ t("recurring.you_pay") }}
+        <template v-for="(c, i) in expense" :key="c.currency">
+          <template v-if="i">{{ ` ${t("recurring.and")} ` }}</template>
+          <UiMoney
+            :value="amountFor(c)"
+            :currency="c.currency"
+            :exponent="exponentOf(c.currency)"
+          /> </template
+        >.
+      </template>
+      <template v-if="income.length">
+        {{ t("recurring.you_get") }}
+        <template v-for="(c, i) in income" :key="c.currency">
+          <template v-if="i">{{ ` ${t("recurring.and")} ` }}</template>
+          <UiMoney
+            :value="amountFor(c)"
+            :currency="c.currency"
+            :exponent="exponentOf(c.currency)"
+          /> </template
+        >.
+      </template>
+    </p>
+    <p v-if="unpriced.length" class="aside">{{ t("recurring.unpriced") }}</p>
+    <p v-if="paused.length" class="aside">
+      {{ t("recurring.paused_out", { names: paused.join(", ") }) }}
+    </p>
+  </section>
 
   <!-- Nothing yet: what this page is for, instead of an empty grid. -->
   <UiEmpty
@@ -192,7 +242,15 @@ function plainAmount(item: Recurring) {
         />
       </span>
       <span class="cell muted">
-        {{ item.paused_at ? t("recurring.paused") : formatDay(item.next_due_on, locale) }}
+        <template v-if="waiting.has(item.id)">
+          <span class="late">{{ formatDay(item.next_due_on, locale) }}</span> ·
+          <RouterLink :to="{ name: 'operations' }" class="to-mark" v-tip="t('recurring.waits')">{{
+            t("recurring.mark")
+          }}</RouterLink>
+        </template>
+        <template v-else>
+          {{ item.paused_at ? t("recurring.paused") : formatDay(item.next_due_on, locale) }}
+        </template>
         <template v-if="item.auto && !item.paused_at"> · {{ t("recurring.auto") }}</template>
         <span v-if="item.last_skipped && item.last_due_on" class="skipped">
           {{ t("recurring.skipped", { date: formatDay(item.last_due_on, locale) }) }} ·
@@ -211,42 +269,56 @@ function plainAmount(item: Recurring) {
 </template>
 
 <style scoped>
-/* The period first, then what leaves and comes in for it. */
-.flows {
+.story {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 var(--space-2);
+  gap: var(--space-1);
+  max-width: 640px;
+  margin-bottom: var(--space-5);
 }
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-6);
-}
-.stat {
-  display: flex;
-  flex-direction: column;
-}
-.stat-label {
+/* Reads as a label, opens as a menu. */
+.story :deep(.per) {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  align-self: flex-start;
+  padding: 0;
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.stat-value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-2);
+.story :deep(.per:hover),
+.story :deep(.per[data-state="open"]) {
   color: var(--fg);
+}
+.caret {
+  font-size: 11px;
+}
+.told {
+  margin: 0 0 var(--space-1);
   font-size: var(--text-lg);
-  font-weight: 600;
+  line-height: 1.6;
 }
-.stat-value.income {
-  color: var(--income);
-}
-.stat-dot {
+.aside {
+  margin: 0;
   color: var(--muted);
-  font-weight: 400;
+  font-size: var(--text-sm);
+}
+.late {
+  color: var(--danger);
+}
+.to-mark {
+  color: var(--accent);
+  text-decoration: none;
+}
+.to-mark:hover {
+  text-decoration: underline;
+}
+.aside a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.aside a:hover {
+  text-decoration: underline;
 }
 .table {
   --cols: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr) 130px 120px 190px 28px;

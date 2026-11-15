@@ -324,6 +324,15 @@ defmodule Networth.Web.WorkspaceRouter do
     )
   end
 
+  get "/reports/categories/:id" do
+    send_result(
+      conn,
+      Reports.category_months(scope(conn), id, conn.query_params),
+      :report,
+      &Serializer.category_months/1
+    )
+  end
+
   get "/reports/balances" do
     send_result(
       conn,

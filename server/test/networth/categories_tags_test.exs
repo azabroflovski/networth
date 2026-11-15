@@ -127,6 +127,11 @@ defmodule Networth.CategoriesTagsTest do
       assert {:error, {:invalid, %{"name" => %{code: :already_exists}}}} =
                Tags.create(scope, %{"name" => "home"})
 
+      {:ok, _} = Tags.create(scope, %{"name" => "Поездка"})
+
+      assert {:error, {:invalid, %{"name" => %{code: :already_exists}}}} =
+               Tags.create(scope, %{"name" => "поездка"})
+
       assert {:error, {:invalid, %{"color" => _}}} =
                Tags.create(scope, %{"name" => "X", "color" => "red"})
     end

@@ -4,7 +4,7 @@ import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import type { Account, IncomeExpenseReport, NetWorthReport } from "@/api/types";
 import CurrencyMenu from "@/CurrencyMenu.vue";
-import { useCurrencyChoice } from "@/currencyChoice";
+import { mostAccountsFirst, useCurrencyChoice } from "@/currencyChoice";
 import { balancesOn, exponentOf, incomeExpense, netWorthHistory, store } from "@/data";
 import { formatDay, localDate, monthRange, shiftMonth } from "@/dates";
 import { locale, t } from "@/i18n";
@@ -13,6 +13,7 @@ import { newAccountDialog } from "@/NewAccountDialog.vue";
 import { showError } from "@/notice";
 import TrendChart from "@/networth/TrendChart.vue";
 import { change, cushion, monthlyAverage, series } from "@/networth/trend";
+import { keptPercent } from "@/report/story";
 import { LIABILITY_TYPES } from "@/operations/rows";
 import { session } from "@/session";
 import UiAddButton from "@/ui/UiAddButton.vue";
@@ -82,9 +83,11 @@ async function spentBefore(day: string) {
 }
 
 // The currency with most accounts first, as in the sidebar and the report.
-const weight = (code: string) => accounts.value.filter((a) => a.currency === code).length;
 const currencies = computed(() =>
-  (point.value?.currencies ?? []).map((c) => c.currency).toSorted((x, y) => weight(y) - weight(x)),
+  mostAccountsFirst(
+    (point.value?.currencies ?? []).map((c) => c.currency),
+    (c) => c,
+  ),
 );
 
 type Part = "mine" | "owe" | "owed";
@@ -144,8 +147,7 @@ function whyOf(currency: string, delta: string, exponent: number) {
     expense,
     rest: toDecimal(rest, exponent),
     moved: inMinor > 0n || outMinor > 0n,
-    // The share of income not spent, when there was income and some stayed.
-    kept: inMinor > outMinor ? Number(((inMinor - outMinor) * 100n) / inMinor) : null,
+    kept: keptPercent(income, expense, exponent),
   };
 }
 

@@ -69,7 +69,7 @@ const menus = computed(() => {
       key: "account",
       label: t("filter.account"),
       items: choices("account", accountOptions.value),
-      selected: store.accounts.find((a) => a.id === filters.value.account)?.name,
+      selected: accountOptions.value.find((o) => o.value === filters.value.account)?.label,
       empty: t("filter.no_accounts"),
     });
   }

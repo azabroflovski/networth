@@ -77,7 +77,8 @@ defmodule Networth.Budgets do
 
   # Limits in effect for `month`: per category and currency, the row with the
   # latest starts_on not after it. A 0 amount means the budget was ended.
-  defp limits(scope, month) do
+  @doc "The limits in force in `month` (its first day): category, currency, amount."
+  def limits(%Scope{} = scope, month) do
     DB.all(
       """
       SELECT * FROM (

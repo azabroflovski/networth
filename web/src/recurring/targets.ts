@@ -1,7 +1,7 @@
 import type { Recurring } from "@/api/types";
 import { store } from "@/data";
 import { t } from "@/i18n";
-import { categoryOptions } from "@/operations/options";
+import { categoryOptions, accountLabel } from "@/operations/options";
 import type { Option } from "@/ui/UiCombobox.vue";
 import { parseSchedule, SCHEDULES, type Unit } from "./schedule";
 
@@ -44,7 +44,11 @@ export function targetOptions(accountId: string | null): Option[] {
           a.id !== accountId &&
           (!currency || a.currency === currency),
       )
-      .map((a) => ({ value: `acc:${a.id}`, label: a.name, group: t("recurring.group.transfer") })),
+      .map((a) => ({
+        value: `acc:${a.id}`,
+        label: accountLabel(a),
+        group: t("recurring.group.transfer"),
+      })),
   ];
 }
 

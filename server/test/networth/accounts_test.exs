@@ -72,11 +72,20 @@ defmodule Networth.AccountsTest do
            } = errors
   end
 
-  test "names are unique among active accounts", %{scope: scope} do
-    account = account!(scope, %{"name" => "Cash"})
+  test "names are unique among active accounts in a currency", %{scope: scope} do
+    account = account!(scope, %{"name" => "Cash", "currency" => "EUR"})
 
     assert {:error, {:invalid, %{"name" => %{code: :already_exists}}}} =
              Accounts.create(scope, %{"name" => "cash", "type" => "cash", "currency" => "EUR"})
+
+    assert {:ok, _} =
+             Accounts.create(scope, %{"name" => "Cash", "type" => "cash", "currency" => "USD"})
+
+    # Case is folded by Unicode, whatever the database locale.
+    account!(scope, %{"name" => "Карта", "currency" => "UZS"})
+
+    assert {:error, {:invalid, %{"name" => %{code: :already_exists}}}} =
+             Accounts.create(scope, %{"name" => "карта", "type" => "card", "currency" => "UZS"})
 
     {:ok, _} = Accounts.update(scope, account.id, %{"archived" => true})
 

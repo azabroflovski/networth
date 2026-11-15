@@ -7,7 +7,7 @@ defmodule Networth.Reports do
   they negate the original entries (with their categories) and simply net out.
   """
 
-  alias Networth.{Accounts, Categories, DB, Params, Scope, Workspaces}
+  alias Networth.{Accounts, Budgets, Categories, DB, Params, Scope, Workspaces}
 
   @doc """
   Income and expenses for a period, per currency: totals, net and a breakdown
@@ -82,6 +82,64 @@ defmodule Networth.Reports do
       |> Enum.sort_by(& &1.total, :desc)
 
     %{total: tops |> Enum.map(& &1.total) |> Enum.sum(), categories: tops}
+  end
+
+  @doc """
+  A category month by month: the last `months` months (default 6, at most
+  24) up to `to` (default today), oldest first, each with what went through
+  the category and its subcategories per currency (spent for an expense
+  category, received for an income one) and the limit in force then, if any.
+  `{:error, :not_found}` for another workspace's category.
+  """
+  def category_months(%Scope{} = scope, category_id, params) do
+    with {:ok, category} <- Categories.get(scope, category_id),
+         {:ok, %{months: months, to: to}} <-
+           Params.all(
+             months: Params.integer(params, "months", 6, 1, 24),
+             to: Params.date(params, "to", fn -> Workspaces.today(scope) end)
+           ) do
+      last = Date.beginning_of_month(to)
+      first = Date.shift(last, month: -(months - 1))
+      sign = if category.kind == "expense", do: 1, else: -1
+
+      totals =
+        DB.all(
+          """
+          SELECT date_trunc('month', t.occurred_on)::date AS month, e.currency,
+            sum(e.amount)::bigint AS amount
+          FROM ledger_entries e JOIN transactions t ON t.id = e.transaction_id
+          WHERE e.workspace_id = $1 AND e.account_kind = $2
+            AND e.category_id IN (SELECT id FROM categories WHERE id = $3 OR parent_id = $3)
+            AND t.occurred_on BETWEEN $4 AND $5
+          GROUP BY 1, 2
+          """,
+          [scope.workspace_id, category.kind, category.id, first, to]
+        )
+
+      points =
+        for back <- (months - 1)..0//-1 do
+          month = Date.shift(last, month: -back)
+
+          spent =
+            for %{month: ^month} = row <- totals, into: %{}, do: {row.currency, sign * row.amount}
+
+          limits =
+            for %{category_id: id} = limit <- Budgets.limits(scope, month),
+                id == category.id,
+                into: %{},
+                do: {limit.currency, limit.amount}
+
+          currencies =
+            (Map.keys(spent) ++ Map.keys(limits))
+            |> Enum.uniq()
+            |> Enum.sort()
+            |> Enum.map(&%{currency: &1, total: Map.get(spent, &1, 0), limit: limits[&1]})
+
+          %{month: month, currencies: currencies}
+        end
+
+      {:ok, %{category: category, months: points}}
+    end
   end
 
   @doc "Balances of all user accounts at the end of the given date (`on`)."

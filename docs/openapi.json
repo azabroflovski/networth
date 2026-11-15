@@ -3883,6 +3883,82 @@
         ]
       }
     },
+    "/api/workspaces/{wid}/reports/categories/{id}": {
+      "get": {
+        "summary": "A category month by month: what went through it and the limit in force",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "report": {
+                      "$ref": "#/components/schemas/CategoryMonths"
+                    }
+                  },
+                  "required": [
+                    "report"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        },
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            },
+            "description": "Workspace id; non-members get 404"
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          },
+          {
+            "name": "months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24,
+              "default": 6
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Date"
+            },
+            "description": "Default: today in the workspace timezone"
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/workspaces/{wid}/reports/balances": {
       "get": {
         "summary": "Account balances at the end of a date",
@@ -6026,6 +6102,70 @@
         },
         "required": [
           "points"
+        ]
+      },
+      "CategoryMonths": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "months": {
+            "type": "array",
+            "description": "Oldest first",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string",
+                  "example": "2026-11"
+                },
+                "currencies": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "currency": {
+                        "type": "string"
+                      },
+                      "total": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/Money"
+                          }
+                        ],
+                        "description": "Spent through the category and its subcategories (received, for an income category)"
+                      },
+                      "limit": {
+                        "oneOf": [
+                          {
+                            "$ref": "#/components/schemas/Money"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The limit in force that month"
+                      }
+                    },
+                    "required": [
+                      "currency",
+                      "total",
+                      "limit"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "month",
+                "currencies"
+              ]
+            }
+          }
+        },
+        "required": [
+          "category",
+          "months"
         ]
       }
     },

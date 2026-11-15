@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PhPlus } from "@phosphor-icons/vue";
 import { computed, nextTick, ref } from "vue";
+import { useRouter } from "vue-router";
 import type { Category } from "@/api/types";
 import { createCategory, store, updateCategory } from "@/data";
 import { t } from "@/i18n";
@@ -8,6 +9,7 @@ import { showError } from "@/notice";
 import UiButton from "@/ui/UiButton.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
+import UiSegmented from "@/ui/UiSegmented.vue";
 
 const showArchived = ref(false);
 const fail = (e: unknown) => showError(e, (code) => t("error.save", { code }));
@@ -24,6 +26,12 @@ const groups = computed(() => [
   { kind: "expense" as const, title: t("target.expenses"), items: tree("expense") },
   { kind: "income" as const, title: t("target.income"), items: tree("income") },
 ]);
+// One kind at a time, expenses first: a list to read, not two side by side.
+const showing = ref<Category["kind"]>("expense");
+const kinds = computed(() =>
+  groups.value.map((g) => ({ value: g.kind, label: `${g.title} · ${g.items.length}` })),
+);
+const shown = computed(() => groups.value.filter((g) => g.kind === showing.value));
 const archivedCount = computed(() => store.categories.filter((c) => c.archived_at).length);
 
 const adding = ref<{ kind: Category["kind"]; parentId: string | null } | null>(null);
@@ -47,13 +55,31 @@ async function add() {
     fail(e);
   }
 }
+
+// A category's own page: its months, its limit. Leaving settings closes them.
+const router = useRouter();
+const open = (id: string) => router.push({ name: "category", params: { id } });
 </script>
 
 <template>
-  <div class="columns">
-    <div v-for="group in groups" :key="group.kind">
-      <h3>{{ group.title }}</h3>
+  <div class="head">
+    <UiSegmented v-model="showing" :options="kinds" />
+    <UiButton @click="startAdding(showing, null)"><PhPlus /> {{ t("settings.category") }}</UiButton>
+  </div>
+  <div class="list">
+    <div v-for="group in shown" :key="group.kind">
       <ul>
+        <!-- A new category goes in at the top, where the button is. -->
+        <li v-if="adding?.kind === group.kind && adding.parentId === null" class="new-category">
+          <input
+            v-model="name"
+            class="new-input"
+            :placeholder="t('settings.new_category')"
+            @keydown.enter.prevent="add"
+            @keydown.esc="adding = null"
+            @blur="adding = null"
+          />
+        </li>
         <template v-for="{ parent, children } in group.items" :key="parent.id">
           <li :class="{ archived: parent.archived_at }">
             <UiInlineText
@@ -61,6 +87,9 @@ async function add() {
               @save="(n) => updateCategory(parent.id, { name: n }).catch(fail)"
             />
             <span class="actions">
+              <button type="button" @click="open(parent.id)">
+                {{ t("settings.open_category") }}
+              </button>
               <button type="button" @click="startAdding(group.kind, parent.id)">
                 {{ t("settings.add_sub") }}
               </button>
@@ -93,6 +122,9 @@ async function add() {
               @save="(n) => updateCategory(child.id, { name: n }).catch(fail)"
             />
             <span class="actions">
+              <button type="button" @click="open(child.id)">
+                {{ t("settings.open_category") }}
+              </button>
               <button
                 v-if="child.archived_at"
                 type="button"
@@ -122,20 +154,7 @@ async function add() {
             />
           </li>
         </template>
-        <li v-if="adding?.kind === group.kind && adding.parentId === null" class="new-category">
-          <input
-            v-model="name"
-            class="new-input"
-            :placeholder="t('settings.new_category')"
-            @keydown.enter.prevent="add"
-            @keydown.esc="adding = null"
-            @blur="adding = null"
-          />
-        </li>
       </ul>
-      <UiButton variant="quiet" @click="startAdding(group.kind, null)"
-        ><PhPlus /> {{ t("settings.category") }}</UiButton
-      >
     </div>
   </div>
   <UiButton v-if="archivedCount" variant="quiet" @click="showArchived = !showArchived">
@@ -148,16 +167,16 @@ async function add() {
 </template>
 
 <style scoped>
-.columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6);
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  max-width: 560px;
+  margin-bottom: var(--space-3);
 }
-h3 {
-  margin: 0 0 var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
+.list {
+  max-width: 560px;
 }
 ul {
   margin: 0;

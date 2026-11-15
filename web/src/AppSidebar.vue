@@ -194,12 +194,8 @@ const isCurrent = (name: string, id?: string) =>
         :class="{ current: isCurrent('account', a.id) }"
       >
         <span class="label">{{ a.name }}</span>
-        <UiMoney
-          :value="shown(a)"
-          :currency="a.currency"
-          :exponent="exponentOf(a.currency)"
-          :hide-code="a.currency === mainCurrency"
-        />
+        <!-- The currency always after the balance: accounts differ in it. -->
+        <UiMoney :value="shown(a)" :currency="a.currency" :exponent="exponentOf(a.currency)" />
       </RouterLink>
       <p v-if="ownAccounts.length === 0" class="no-accounts">{{ t("sidebar.no_accounts") }}</p>
       <button
@@ -220,12 +216,7 @@ const isCurrent = (name: string, id?: string) =>
           :class="{ current: isCurrent('account', a.id) }"
         >
           <span class="label">{{ a.name }}</span>
-          <UiMoney
-            :value="shown(a)"
-            :currency="a.currency"
-            :exponent="exponentOf(a.currency)"
-            hide-code
-          />
+          <UiMoney :value="shown(a)" :currency="a.currency" :exponent="exponentOf(a.currency)" />
         </RouterLink>
       </template>
     </section>

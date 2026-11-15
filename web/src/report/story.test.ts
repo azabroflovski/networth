@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { comparison, keptPercent, percentChange, sharePercent } from "./story";
+import {
+  aheadOfMonth,
+  comparison,
+  keptPercent,
+  monthElapsed,
+  percentChange,
+  sharePercent,
+} from "./story";
 
 describe("comparison", () => {
   test("the current month against the same days of the one before", () => {
@@ -44,5 +51,18 @@ describe("percents", () => {
   test("kept is the share of income not spent", () => {
     expect(keptPercent("15000000", "6255000", 0)).toBe(58);
     expect(keptPercent("100", "120", 0)).toBeNull();
+  });
+});
+
+describe("the month's pace", () => {
+  test("how far through the month a day is", () => {
+    expect(monthElapsed("2026-11-15")).toBe(50);
+    expect(monthElapsed("2026-02-28")).toBe(100);
+  });
+
+  test("ahead means more of the limit gone than of the month, by over ten points", () => {
+    expect(aheadOfMonth(84, 50)).toBe(true);
+    expect(aheadOfMonth(60, 50)).toBe(false);
+    expect(aheadOfMonth(120, 50)).toBe(false);
   });
 });

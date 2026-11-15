@@ -52,6 +52,25 @@ defmodule Networth.Web.ReportsTest do
              "net" => "1000.00"
            }
 
+    {200, %{"categories" => categories}} =
+      request(:get, "/api/workspaces/#{ws}/categories", nil, token)
+
+    food = Enum.find(categories, &(&1["name"] == "Groceries"))
+    by_month = "/api/workspaces/#{ws}/reports/categories/#{food["id"]}?months=1&to=2026-10-31"
+
+    assert {200, %{"report" => %{"category" => %{"name" => "Groceries"}, "months" => [october]}}} =
+             request(:get, by_month, nil, token)
+
+    assert october == %{"month" => "2026-10", "currencies" => []}
+
+    assert {404, _} =
+             request(
+               :get,
+               "/api/workspaces/#{ws}/reports/categories/01900000-0000-7000-8000-000000000000",
+               nil,
+               token
+             )
+
     history = "/api/workspaces/#{ws}/reports/net-worth/history?months=2&to=2026-10-04"
 
     assert {200, %{"report" => %{"points" => [september, october]}}} =

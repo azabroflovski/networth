@@ -19,10 +19,20 @@ export function comparison(period: Range, today: string) {
     kind: "days" as const,
     current: { from: whole.from, to: today },
     previous: { from: before.from, to: sameDay < before.to ? sameDay : before.to },
-    // How far through the month, in whole percents.
-    elapsed: Math.floor((day * 100) / Number(whole.to.slice(8, 10))),
+    elapsed: monthElapsed(today),
   };
 }
+
+// How far through its month a day is, in whole percents.
+export function monthElapsed(day: string): number {
+  const last = Number(monthRange(day.slice(0, 7)).to.slice(8, 10));
+  return Math.floor((Number(day.slice(8, 10)) * 100) / last);
+}
+
+// Spending ahead of the month: more of a limit gone than of the month, by more
+// than ten points, and not over the limit yet (that is said on its own).
+export const aheadOfMonth = (spentPercent: number, elapsed: number) =>
+  spentPercent <= 100 && spentPercent > elapsed + 10;
 
 // The change from `before` to `now` in whole percents, rounded towards zero;
 // null when there was nothing before.

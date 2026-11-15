@@ -175,6 +175,26 @@ defmodule Networth.Web.Serializer do
     })
   end
 
+  def category_months(report) do
+    %{
+      category: category(report.category),
+      months:
+        Enum.map(report.months, fn m ->
+          %{
+            month: Calendar.strftime(m.month, "%Y-%m"),
+            currencies:
+              Enum.map(m.currencies, fn c ->
+                %{
+                  currency: c.currency,
+                  total: Money.format(c.total, c.currency),
+                  limit: c.limit && Money.format(c.limit, c.currency)
+                }
+              end)
+          }
+        end)
+    }
+  end
+
   def budget_report(report) do
     %{
       month: Calendar.strftime(report.month, "%Y-%m"),

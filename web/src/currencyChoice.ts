@@ -1,5 +1,6 @@
 import { type Ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { store } from "@/data";
 
 // Pages that show one currency at a time (currencies are never added up):
 // the first of `known` unless another is picked, kept in the address
@@ -19,4 +20,11 @@ export function useCurrencyChoice(known: Ref<string[]>) {
         query: { ...route.query, currency: value === known.value[0] ? undefined : value },
       }),
   });
+}
+
+const accountsIn = (code: string) => store.accounts.filter((a) => a.currency === code).length;
+
+// Currencies ordered as everywhere: the one with most accounts first.
+export function mostAccountsFirst<T>(items: T[], currencyOf: (item: T) => string): T[] {
+  return items.toSorted((x, y) => accountsIn(currencyOf(y)) - accountsIn(currencyOf(x)));
 }

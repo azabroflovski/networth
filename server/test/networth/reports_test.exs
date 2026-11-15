@@ -1,7 +1,7 @@
 defmodule Networth.ReportsTest do
   use Networth.DataCase
 
-  alias Networth.Reports
+  alias Networth.{Budgets, Reports}
 
   # UZS and USD both have 2 decimal places.
   defp m(major), do: major * 100
@@ -293,6 +293,55 @@ defmodule Networth.ReportsTest do
     test "the number of months is bounded", ctx do
       assert {:error, {:invalid, %{"months" => _}}} =
                Reports.net_worth_history(ctx.scope, %{"months" => "61"})
+    end
+  end
+
+  describe "category_months/3" do
+    test "spent through the category and its subcategories, per month and currency, with the limit then",
+         ctx do
+      {:ok, _} =
+        Budgets.set(ctx.scope, %{
+          "category_id" => ctx.food,
+          "currency" => "UZS",
+          "amount" => "500",
+          "month" => "2026-11"
+        })
+
+      {:ok, report} =
+        Reports.category_months(ctx.scope, ctx.food, %{"months" => "3", "to" => "2026-11-15"})
+
+      assert report.category.id == ctx.food
+
+      assert report.months == [
+               %{month: ~D[2026-09-01], currencies: []},
+               %{
+                 month: ~D[2026-10-01],
+                 currencies: [
+                   %{currency: "USD", total: m(5), limit: nil},
+                   %{currency: "UZS", total: m(150), limit: nil}
+                 ]
+               },
+               %{
+                 month: ~D[2026-11-01],
+                 currencies: [%{currency: "UZS", total: m(70), limit: m(500)}]
+               }
+             ]
+
+      # An income category counts what came in, as a positive amount.
+      {:ok, %{months: [%{currencies: [%{total: salary}]}]}} =
+        Reports.category_months(ctx.scope, category_id(ctx.scope, "Salary"), %{
+          "months" => "1",
+          "to" => "2026-10-31"
+        })
+
+      assert salary == m(1000)
+    end
+
+    test "another workspace's category is not found", ctx do
+      %{scope: other} = register!("other@example.com")
+
+      assert {:error, :not_found} =
+               Reports.category_months(other, ctx.food, %{})
     end
   end
 
