@@ -162,6 +162,29 @@ defmodule Networth.Ledger.HistoryTest do
       assert ids.("прод") == [groceries]
     end
 
+    test "text that reads as an amount finds operations of that amount, in any currency",
+         %{scope: scope, cash: cash, usd: usd} do
+      spend = fn account, amount ->
+        post!(scope, %{"type" => "expense", "account_id" => account.id, "amount" => amount}).id
+      end
+
+      lunch = spend.(cash, "30000")
+      coffee = spend.(usd, "12.5")
+      _taxi = spend.(cash, "45000")
+
+      ids = fn q ->
+        {:ok, %{transactions: list}} = Ledger.list(scope, %{"q" => q})
+        Enum.map(list, & &1.id)
+      end
+
+      assert ids.("30 000") == [lunch]
+      assert ids.("30000.00") == [lunch]
+      assert ids.("12,50") == [coffee]
+      assert ids.("-12.5") == [coffee]
+      assert ids.("12,505") == []
+      assert {:ok, %{count: 1}} = Ledger.totals(scope, %{"q" => "30 000"})
+    end
+
     test "sorts by amount in blocks by currency, page after page",
          %{scope: scope, cash: cash, card: card, usd: usd} do
       expense = fn account, amount ->

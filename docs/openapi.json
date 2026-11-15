@@ -2016,7 +2016,7 @@
               "type": "string",
               "maxLength": 100
             },
-            "description": "Text in the description or a category name, case-insensitive"
+            "description": "Text in the description or a category name, case-insensitive; text that reads as an amount (\"30 000\", \"12,50\") also finds operations of that amount in any currency"
           },
           {
             "name": "type",
@@ -2239,7 +2239,7 @@
               "type": "string",
               "maxLength": 100
             },
-            "description": "Text in the description or a category name, case-insensitive"
+            "description": "Text in the description or a category name, case-insensitive; text that reads as an amount (\"30 000\", \"12,50\") also finds operations of that amount in any currency"
           },
           {
             "name": "type",

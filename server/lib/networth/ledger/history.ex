@@ -174,13 +174,20 @@ defmodule Networth.Ledger.History do
       f.tag_id,
       &"EXISTS (SELECT 1 FROM transaction_tags tt WHERE tt.transaction_id = t.id AND tt.tag_id = #{&1})"
     )
+    # Text in the description or a category name; text that reads as an
+    # amount ("30 000", "12,50") also finds operations of that amount.
     |> DB.where(
-      f.q && "%" <> escape_like(f.q) <> "%",
-      &"""
-      (#{fold("t.description")} LIKE #{fold(&1)} OR EXISTS (SELECT 1 FROM ledger_entries e
-        JOIN categories c ON c.id = e.category_id
-        WHERE e.transaction_id = t.id AND #{fold("c.name")} LIKE #{fold(&1)}))
-      """
+      f.q && {"%" <> escape_like(f.q) <> "%", amount_text(f.q)},
+      fn [like, amount] ->
+        """
+        (#{fold("t.description")} LIKE #{fold(like)} OR EXISTS (SELECT 1 FROM ledger_entries e
+          JOIN categories c ON c.id = e.category_id
+          WHERE e.transaction_id = t.id AND #{fold("c.name")} LIKE #{fold(like)})
+        OR EXISTS (SELECT 1 FROM ledger_entries e JOIN currencies cur ON cur.code = e.currency
+          WHERE e.transaction_id = t.id
+            AND abs(e.amount) = #{amount}::text::numeric * power(10::numeric, cur.exponent)))
+        """
+      end
     )
     |> DB.where(if(f.type != "debt", do: f.type), &"t.type = #{&1}")
     # Debts are everything with a person, a debt there already included:
@@ -199,6 +206,14 @@ defmodule Networth.Ledger.History do
   # Case is folded by Unicode rules whatever the database locale: under "C",
   # ILIKE and lower() leave Cyrillic as is.
   defp fold(sql), do: "casefold(#{sql} COLLATE pg_unicode_fast)"
+
+  # The search text as a decimal amount, if it is one: spaces between
+  # thousands dropped, a comma read as the point, a sign ignored.
+  defp amount_text(q) do
+    text = q |> String.replace(~r/[\s\x{00A0}\x{202F}]/u, "") |> String.replace(",", ".")
+    text = String.trim_leading(text, "-") |> String.trim_leading("+")
+    if text =~ ~r/^\d{1,15}(\.\d{1,4})?$/, do: text
+  end
 
   # The search text is matched literally: % and _ are not wildcards here.
   defp escape_like(text), do: String.replace(text, ["\\", "%", "_"], &("\\" <> &1))
