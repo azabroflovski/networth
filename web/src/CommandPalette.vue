@@ -71,7 +71,10 @@ const items = computed<Item[]>(() => {
     ...store.accounts
       .filter(isOpenOwn)
       .map((a) => ({ group: accounts, label: accountLabel(a), run: go(`/accounts/${a.id}`) })),
-    ...store.people.map((p) => ({ group: debts, label: p.name, run: go(`/people/${p.id}`) })),
+    // As in the sidebar: people with a debt account still open.
+    ...store.people
+      .filter((p) => store.accounts.some((a) => a.person_id === p.id && !a.archived_at))
+      .map((p) => ({ group: debts, label: p.name, run: go(`/people/${p.id}`) })),
     ...store.categories
       .filter((c) => !c.archived_at)
       .map((c) => ({
