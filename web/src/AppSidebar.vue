@@ -43,7 +43,6 @@ const invitations = ref<Invitation[]>([]);
 // Everything about the workspace lives in its menu: switching and its
 // settings (the activity log among them).
 const workspaceMenu = computed<MenuItem[]>(() => [
-  { heading: t("workspace.list") },
   ...session.workspaces.map((w) => ({
     label: w.name,
     checked: w.id === session.workspaceId,
@@ -112,8 +111,6 @@ async function signOut() {
   router.push({ name: "login" });
 }
 
-const initial = computed(() => (workspace.value?.name.trim()[0] ?? "").toUpperCase());
-
 const debtTypes = new Set(["person", "loan"]);
 const active = computed(() => store.accounts.filter((a) => !a.archived_at));
 const archived = computed(() => store.accounts.filter((a) => a.archived_at));
@@ -150,11 +147,12 @@ const isCurrent = (name: string, id?: string) =>
 
 <template>
   <aside class="sidebar">
-    <!-- The workspace: its mark (the first letter) says what this is and that
-         it switches, without a word for it. -->
+    <!-- The workspace: a quiet word above its name says what this is. -->
     <UiMenu :items="workspaceMenu" class="workspace">
-      <span class="workspace-mark" aria-hidden="true">{{ initial }}</span>
-      <span class="workspace-name">{{ workspace?.name }}</span>
+      <span class="workspace-what">
+        <span class="workspace-label">{{ t("workspace.label") }}</span>
+        <span class="workspace-name">{{ workspace?.name }}</span>
+      </span>
       <PhCaretUpDown class="workspace-caret" />
     </UiMenu>
 
@@ -330,21 +328,18 @@ const isCurrent = (name: string, id?: string) =>
 .sidebar :deep(.user[data-state="open"]) {
   background: var(--hover);
 }
-.workspace-mark {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--accent-fg);
-  font-size: var(--text-sm);
-  font-weight: 600;
+.workspace-what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.workspace-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.3;
 }
 .workspace-name {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
   font-size: var(--text);
   font-weight: 600;

@@ -719,4 +719,5 @@ export const en: Messages = {
   "palette.search": "Find “{q}” in transactions",
   "nav.menu": "Menu",
   "settings.all_sections": "All sections",
+  "workspace.label": "Workspace",
 };

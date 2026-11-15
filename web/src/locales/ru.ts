@@ -715,4 +715,5 @@ export const ru = {
   "palette.search": "Найти «{q}» в операциях",
   "nav.menu": "Меню",
   "settings.all_sections": "Все разделы",
+  "workspace.label": "Пространство",
 };
