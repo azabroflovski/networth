@@ -710,4 +710,11 @@ export const en: Messages = {
   "recurring.field.auto": "Post automatically on its date",
   "recurring.field.auto_hint": "The transaction is recorded on its own, no need to mark it.",
   "recurring.save": "Save",
+  "palette.title": "Search and commands",
+  "palette.find": "Search",
+  "palette.placeholder": "Where to go or what to do",
+  "palette.pages": "Pages",
+  "palette.write": "Record",
+  "palette.search_group": "Transactions",
+  "palette.search": "Find “{q}” in transactions",
 };

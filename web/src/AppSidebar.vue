@@ -4,6 +4,7 @@ import {
   PhChartLineUp,
   PhChartPieSlice,
   PhListBullets,
+  PhMagnifyingGlass,
   PhRepeat,
   PhGear,
   PhPaintBrush,
@@ -17,6 +18,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import type { Account, Invitation } from "@/api/types";
 import { mostAccountsFirst } from "@/currencyChoice";
 import { exponentOf, store } from "@/data";
+import { palette, paletteKeys } from "@/palette";
 import { localDate } from "@/dates";
 import { LANGUAGES, locale, t } from "@/i18n";
 import { THEMES, theme } from "@/theme";
@@ -167,6 +169,10 @@ const isCurrent = (name: string, id?: string) =>
     </div>
 
     <nav class="nav">
+      <button type="button" class="find" @click="palette.open = true">
+        <PhMagnifyingGlass class="nav-icon" />{{ t("palette.find") }}
+        <kbd>{{ paletteKeys }}</kbd>
+      </button>
       <RouterLink :to="{ name: 'operations' }" :class="{ current: isCurrent('operations') }">
         <PhListBullets class="nav-icon" />{{ t("nav.all_operations") }}
       </RouterLink>
@@ -372,6 +378,7 @@ const isCurrent = (name: string, id?: string) =>
   margin-top: calc(-1 * var(--space-3));
 }
 .nav a,
+.nav .find,
 .account {
   display: flex;
   justify-content: space-between;
@@ -387,10 +394,12 @@ const isCurrent = (name: string, id?: string) =>
   text-decoration: none;
 }
 .nav a:hover,
+.nav .find:hover,
 .account:hover {
   background: var(--hover);
 }
-.nav a {
+.nav a,
+.nav .find {
   justify-content: flex-start;
   align-items: center;
   gap: var(--space-2);
@@ -400,7 +409,8 @@ const isCurrent = (name: string, id?: string) =>
   flex: none;
   font-size: 16px;
 }
-.due {
+.due,
+.find kbd {
   margin-left: auto;
 }
 .nav a.current {

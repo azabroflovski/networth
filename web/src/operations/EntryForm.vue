@@ -393,9 +393,10 @@ async function submit() {
 
 // The account kept may be gone, or there was none when the form was made
 // (the first one added since): then it starts from the usual one.
-async function show(preset: Partial<EntryForm> = {}) {
+async function show(kind?: EntryKind) {
   const kept = accountOptions.value.some((o) => o.value === form.value.accountId);
-  form.value = { ...form.value, ...(kept ? {} : { accountId: defaultAccount() }), ...preset };
+  if (!kept) form.value = { ...form.value, accountId: defaultAccount() };
+  if (kind) setKind(kind);
   open.value = true;
   await nextTick();
   focus();

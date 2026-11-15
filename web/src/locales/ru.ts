@@ -706,4 +706,11 @@ export const ru = {
   "recurring.field.auto": "Проводить автоматически в день списания",
   "recurring.field.auto_hint": "Операция запишется сама, отмечать её не нужно.",
   "recurring.save": "Сохранить",
+  "palette.title": "Поиск и команды",
+  "palette.find": "Поиск",
+  "palette.placeholder": "Куда перейти или что сделать",
+  "palette.pages": "Страницы",
+  "palette.write": "Записать",
+  "palette.search_group": "Операции",
+  "palette.search": "Найти «{q}» в операциях",
 };

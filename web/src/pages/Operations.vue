@@ -10,6 +10,7 @@ import NothingFound from "@/operations/NothingFound.vue";
 import EntryForm from "@/operations/EntryForm.vue";
 import FilterBar from "@/operations/FilterBar.vue";
 import { useFilters } from "@/operations/filters";
+import { KINDS } from "@/operations/form";
 import OperationTable from "@/operations/OperationTable.vue";
 import DueList from "@/recurring/DueList.vue";
 import { session } from "@/session";
@@ -24,17 +25,19 @@ const { period, allTime, range, setAllTime } = usePeriod();
 const { active: filtered, params, sort } = useFilters();
 const entry = ref<InstanceType<typeof EntryForm>>();
 
-// ?entry=new, from elsewhere in the app, opens the entry form.
+// ?entry=new (or a kind: ?entry=income), from elsewhere in the app, opens
+// the entry form.
 const route = useRoute();
 const router = useRouter();
 watch(
   () => route.query.entry,
   async (value) => {
-    if (value !== "new") return;
+    const kind = KINDS.find((k) => k === value);
+    if (value !== "new" && !kind) return;
     const { entry: _, ...query } = route.query;
     await router.replace({ query });
     await nextTick();
-    entry.value?.open();
+    entry.value?.open(kind);
   },
   { immediate: true },
 );

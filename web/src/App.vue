@@ -5,6 +5,7 @@ import { failedToLoad, notice, noticeAction, noticeKind, runNoticeAction } from 
 import { useRoute } from "vue-router";
 import { t } from "./i18n";
 import AppSidebar from "./AppSidebar.vue";
+import CommandPalette from "./CommandPalette.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import SettingsDialog from "./settings/SettingsDialog.vue";
 import UiLoading from "./ui/UiLoading.vue";
@@ -37,6 +38,7 @@ watch(
       <UiLoading v-else />
     </main>
     <SettingsDialog v-if="ready" />
+    <CommandPalette v-if="ready" />
   </div>
   <div v-if="notice" class="notice" role="alert">
     <PhWarningCircle v-if="noticeKind === 'error'" class="notice-icon" weight="fill" />
