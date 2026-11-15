@@ -717,4 +717,5 @@ export const ru = {
   "found.count": "Найдено операций: {n}",
   "found.spent": "потрачено",
   "found.received": "пришло",
+  "list.fee": "комиссия",
 };

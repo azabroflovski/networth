@@ -1,5 +1,5 @@
 import type { Entry, Transaction } from "@/api/types";
-import { negate, sumDecimals } from "@/money";
+import { isZero, negate, sumDecimals } from "@/money";
 
 export const SYSTEM_ACCOUNT_TYPES = new Set([
   "expense",
@@ -53,6 +53,8 @@ export type Row = {
   debtAction?: "lend" | "repay" | "borrow" | "get_back";
   money: Money;
   secondary: Money | null;
+  // What an exchange cost on top, in the currency given; null without one.
+  fee: Money | null;
   tone: "expense" | "income" | "neutral";
   signed: boolean;
   lines: { categoryId: string | null; money: Money }[];
@@ -117,6 +119,10 @@ export function toRow(tx: Transaction, accountId?: string): Row {
           }))
         : [],
     secondary: null as Money | null,
+    fee:
+      tx.exchange && !isZero(tx.exchange.fee_amount)
+        ? { amount: tx.exchange.fee_amount, currency: tx.exchange.from_currency }
+        : null,
     tone,
   };
   const person = user.find(isPerson);

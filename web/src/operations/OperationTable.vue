@@ -26,7 +26,7 @@ import UiTagPicker from "@/ui/UiTagPicker.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 import { accountOptions, categoryName, categoryOptions } from "./options";
 import { type Draft, draftOf, emptyDraft, inputOf } from "./draft";
-import { LIABILITY_TYPES, type Row, SYSTEM_ACCOUNT_TYPES, toRow } from "./rows";
+import { LIABILITY_TYPES, type Money, type Row, SYSTEM_ACCOUNT_TYPES, toRow } from "./rows";
 import EntryForm from "./EntryForm.vue";
 import { draftOfForm, type EntryForm as FormValues, formOfTransaction } from "./form";
 import { accountById, currencyOf, materialize, newTag } from "./targets";
@@ -117,12 +117,13 @@ function dayLabel(date: string) {
 // not summed: its row already shows the amount.
 function daySpent(date: string) {
   const byCurrency = new Map<string, string[]>();
+  const add = (money: Money) =>
+    byCurrency.set(money.currency, [...(byCurrency.get(money.currency) ?? []), money.amount]);
   for (const { row } of rows.value) {
-    if (row.date !== date || row.tone !== "expense") continue;
-    byCurrency.set(row.money.currency, [
-      ...(byCurrency.get(row.money.currency) ?? []),
-      row.money.amount,
-    ]);
+    if (row.date !== date) continue;
+    if (row.tone === "expense") add(row.money);
+    // An exchange's fee is spent, as the report counts it.
+    if (row.fee) add({ ...row.fee, amount: negate(row.fee.amount) });
   }
   return [...byCurrency]
     .filter(([, amounts]) => amounts.length > 1)
@@ -605,6 +606,14 @@ watch(
               :currency="row.secondary.currency"
               :exponent="exponentOf(row.secondary.currency)"
             />
+            <span v-if="row.fee" class="fee">
+              {{ t("list.fee") }}
+              <UiMoney
+                :value="row.fee.amount"
+                :currency="row.fee.currency"
+                :exponent="exponentOf(row.fee.currency)"
+              />
+            </span>
           </span>
         </span>
 
@@ -854,9 +863,13 @@ watch(
   color: var(--muted);
   font-weight: 400;
 }
-.secondary {
+.secondary,
+.fee {
   font-size: var(--text-sm);
   font-weight: 400;
+}
+.fee {
+  color: var(--muted);
 }
 .actions {
   text-align: right;

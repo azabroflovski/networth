@@ -40,8 +40,8 @@ test("split expense: one amount, a line per category", () => {
 });
 
 test("exchange with fee shows what arrived and what left, fee included", () => {
-  const row = toRow(
-    tx("exchange", [
+  const row = toRow({
+    ...tx("exchange", [
       entry("xusd", "exchange", "100.00", null, "USD"),
       entry("Cash USD", "cash", "-100.00", null, "USD"),
       entry("exp", "expense", "1.50", "bank", "USD"),
@@ -49,12 +49,20 @@ test("exchange with fee shows what arrived and what left, fee included", () => {
       entry("Card", "card", "1270000.00"),
       entry("xuzs", "exchange", "-1270000.00"),
     ]),
-  );
+    exchange: {
+      from_amount: "100.00",
+      from_currency: "USD",
+      to_amount: "1270000.00",
+      to_currency: "UZS",
+      fee_amount: "1.50",
+    } as Transaction["exchange"],
+  });
   expect(row.kind).toBe("exchange");
   expect(row.account).toBe("Cash USD");
   expect(row.other).toEqual({ kind: "account", name: "Card", arrow: "move" });
   expect(row.money).toEqual({ amount: "1270000.00", currency: "UZS" });
   expect(row.secondary).toEqual({ amount: "-101.50", currency: "USD" });
+  expect(row.fee).toEqual({ amount: "1.50", currency: "USD" });
   expect(row.signed).toBe(false);
 });
 

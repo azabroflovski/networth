@@ -721,4 +721,5 @@ export const en: Messages = {
   "found.count": "Transactions found: {n}",
   "found.spent": "spent",
   "found.received": "came in",
+  "list.fee": "fee",
 };
