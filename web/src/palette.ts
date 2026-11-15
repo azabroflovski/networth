@@ -15,8 +15,10 @@ const KEEP = 50;
 const DAY = 86_400_000;
 const storageKey = () => `palette-uses:${session.workspaceId}`;
 export const uses = reactive<Record<string, Use>>({});
+let loadedFor: string | null = null;
 
 export function loadUses() {
+  loadedFor = session.workspaceId;
   for (const key of Object.keys(uses)) delete uses[key];
   try {
     Object.assign(uses, JSON.parse(localStorage.getItem(storageKey()) ?? "{}"));
@@ -26,6 +28,8 @@ export function loadUses() {
 }
 
 export function noteUse(key: string) {
+  // What is kept is read first: noting must not overwrite it.
+  if (loadedFor !== session.workspaceId) loadUses();
   uses[key] = { count: (uses[key]?.count ?? 0) + 1, last: Date.now() };
   const kept = Object.entries(uses)
     .toSorted(([, a], [, b]) => b.last - a.last)

@@ -725,4 +725,5 @@ export const ru = {
   "palette.this_month": "в этом месяце",
   "palette.all_found": "Все найденные операции · {n}",
   "palette.nothing": "Ничего не нашлось",
+  "palette.tip": "Напишите «кофе 30000» — запишем, слово — найдём",
 };

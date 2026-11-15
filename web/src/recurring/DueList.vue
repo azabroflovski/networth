@@ -8,10 +8,10 @@ import { formatDay, localDate, shiftDays } from "@/dates";
 import { locale, t } from "@/i18n";
 import { negate } from "@/money";
 import { failedToSave, showInfo } from "@/notice";
-import { categoryName } from "@/operations/options";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiMoney from "@/ui/UiMoney.vue";
+import { dueTitle } from "./targets";
 
 // Payments to mark, as a short to-do list: the circle marks one paid (with
 // undo), the amount can be changed first, skipping is on hover. Later dates
@@ -55,9 +55,7 @@ async function editAmount(d: DuePayment) {
 const accountName = (id: string | null | undefined) =>
   store.accounts.find((a) => a.id === id)?.name ?? "";
 
-const title = (d: DuePayment) =>
-  d.recurring.description ??
-  (categoryName(d.recurring.category_id ?? null) || t(`type.${d.recurring.type}`));
+const title = dueTitle;
 
 function when(date: string) {
   if (date === today) return t("date.today_short");

@@ -729,4 +729,5 @@ export const en: Messages = {
   "palette.this_month": "this month",
   "palette.all_found": "All found transactions · {n}",
   "palette.nothing": "Nothing found",
+  "palette.tip": "Type “coffee 30000” to record it, a word to find it",
 };

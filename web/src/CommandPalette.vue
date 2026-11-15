@@ -8,18 +8,19 @@ import type { Transaction, TransactionTotals } from "@/api/types";
 import { exponentOf, findTransactions, store, transactionTotals } from "@/data";
 import { formatDay, localDate, monthRange } from "@/dates";
 import { locale, t } from "@/i18n";
-import { formatAmount, isZero } from "@/money";
+import { formatAmount, isZero, negate } from "@/money";
 import { newAccountDialog } from "@/NewAccountDialog.vue";
 import { accountLabel, categoryName } from "@/operations/options";
 import { formOf, sides, toRow } from "@/operations/rows";
 import { entryPrefill } from "@/operations/prefill";
 import { KINDS } from "@/operations/form";
 import { PAGES } from "@/pages";
+import { dueTitle } from "@/recurring/targets";
 import { selectWorkspace, session } from "@/session";
 import { SECTIONS } from "@/settings/sections";
 import { matches, normalize, parseEntry, startsWith } from "@/search";
 import UiMoney from "@/ui/UiMoney.vue";
-import { loadUses, noteUse, palette, useScore } from "./palette";
+import { loadUses, noteUse, palette, useScore, uses } from "./palette";
 
 // ⌘K: record an operation, go anywhere in the app by its name, find
 // operations and what they come to, without the mouse. G then a letter goes
@@ -34,6 +35,9 @@ type Item = {
   hint?: string;
   keys?: string;
   money?: { amount: string; currency: string };
+  // A search: shown with a magnifier, run in place (the palette stays open).
+  icon?: boolean;
+  stay?: boolean;
   run: () => void;
 };
 
@@ -125,10 +129,13 @@ function routeKey(route: RouteLocationNormalized): string | null {
   if (route.name === "category") return `category:${id}`;
   return PAGES.some((p) => p.name === route.name) ? `page:${String(route.name)}` : null;
 }
-const stopNoting = router.afterEach((to) => {
-  const key = routeKey(to);
+const note = (route: RouteLocationNormalized) => {
+  const key = routeKey(route);
   if (key) noteUse(key);
-});
+};
+// The page the app opened on counts too.
+note(router.currentRoute.value);
+const stopNoting = router.afterEach(note);
 onUnmounted(stopNoting);
 
 const query = ref("");
@@ -183,7 +190,10 @@ function operationItem(group: string, tx: Transaction): Item {
     label: row.description ?? (categories || t(`type.${row.type}`)),
     hint: [formatDay(row.date, locale.value), row.account].filter(Boolean).join(" · "),
     money: row.money,
-    run: go({ name: "operations", query: { op: tx.id } }),
+    run: () => {
+      noteUse(`search:${searchText.value}`);
+      router.push({ name: "operations", query: { op: tx.id } });
+    },
   };
 }
 
@@ -260,22 +270,56 @@ function entryItem(e: { description: string; amount: string }): Item {
   };
 }
 
-// Opened empty: where one went lately, then what is recorded most. Typed:
+// Payments whose day has come, to confirm: the operations page has them.
+const dueItems = computed<Item[]>(() =>
+  store.due
+    .filter((d) => d.due_on <= localDate())
+    .map((d) => ({
+      group: t("due.title"),
+      label: dueTitle(d),
+      hint: formatDay(d.due_on, locale.value),
+      money: d.recurring.amount
+        ? {
+            amount: d.recurring.type === "income" ? d.recurring.amount : negate(d.recurring.amount),
+            currency: d.recurring.currency,
+          }
+        : undefined,
+      run: go({ name: "operations" }),
+    })),
+);
+
+// What one went to lately that the sidebar does not hold: searches,
+// categories, settings sections. A search typed again, in place.
+const recentItems = computed<Item[]>(() => {
+  const named = items.value.filter(
+    (i) => i.key?.startsWith("category:") || i.key?.startsWith("settings:"),
+  );
+  const searches = Object.keys(uses)
+    .filter((key) => key.startsWith("search:"))
+    .map((key) => ({
+      key,
+      group: "",
+      label: key.slice("search:".length),
+      icon: true,
+      stay: true,
+      run: () => (query.value = key.slice("search:".length)),
+    }));
+  return [...searches, ...named]
+    .filter((i) => useScore(i.key!) > 0)
+    .toSorted((a, b) => useScore(b.key!) - useScore(a.key!))
+    .slice(0, 5)
+    .map((i) => ({ ...i, group: t("palette.recent") }));
+});
+
+// Opened empty: recording first, payments waiting for today, then recent
+// places the sidebar does not have. Typed:
 // an entry to record, if it reads as one; names with every typed word
 // (either layout), those starting with it first, then the often used; then
 // the operations with the text and the way to all of them, when there are
 // more than shown.
 const shown = computed<Item[]>(() => {
   const q = query.value.trim();
-  if (!q) {
-    const recent = items.value
-      .filter((i) => i.key && !i.key.startsWith("write:") && useScore(i.key) > 0)
-      .toSorted((a, b) => useScore(b.key!) - useScore(a.key!))
-      .slice(0, 5)
-      .map((i) => ({ ...i, group: t("palette.recent") }));
-    const start = recent.length ? recent : items.value.filter((i) => i.key?.startsWith("page:"));
-    return [...start, ...writeItems.value];
-  }
+  if (!q) return [...writeItems.value, ...dueItems.value, ...recentItems.value];
   const rank = (i: Item) => (startsWith(i.label, q) ? 1000 : 0) + (i.key ? useScore(i.key) : 0);
   const named = items.value
     .filter((i) => matches(text(i), q))
@@ -291,7 +335,10 @@ const shown = computed<Item[]>(() => {
           {
             group,
             label: t("palette.all_found", { n: result.all.count }),
-            run: go({ name: "operations", query: { q: result.q, period: "all" } }),
+            run: () => {
+              noteUse(`search:${result.q}`);
+              router.push({ name: "operations", query: { q: result.q, period: "all" } });
+            },
           },
         ]
       : []),
@@ -327,6 +374,10 @@ async function move(by: number) {
 
 function run(item: Item | undefined) {
   if (!item) return;
+  if (item.stay) {
+    item.run();
+    return;
+  }
   palette.open = false;
   if (item.key?.startsWith("write:")) noteUse(item.key);
   item.run();
@@ -415,6 +466,7 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKey, { capture: 
               @mousemove="active = row.i"
               @click="run(row.item)"
             >
+              <PhMagnifyingGlass v-if="row.item.icon" class="palette-search-icon" />
               <span class="palette-label">{{ row.item.label }}</span>
               <span v-if="row.item.hint" class="palette-hint">{{ row.item.hint }}</span>
               <UiMoney
@@ -429,6 +481,7 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKey, { capture: 
             </button>
           </template>
         </div>
+        <p v-if="!query.trim()" class="palette-tip">{{ t("palette.tip") }}</p>
       </DialogContent>
     </DialogPortal>
   </DialogRoot>
@@ -484,6 +537,17 @@ onUnmounted(() => window.removeEventListener("keydown", onGlobalKey, { capture: 
 .palette-list {
   overflow-y: auto;
   padding: var(--space-1) var(--space-2) var(--space-2);
+}
+.palette-search-icon {
+  flex: none;
+  color: var(--muted);
+}
+.palette-tip {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 .palette-nothing {
   margin: 0;

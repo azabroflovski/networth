@@ -1,7 +1,7 @@
-import type { Recurring } from "@/api/types";
+import type { DuePayment, Recurring } from "@/api/types";
 import { store } from "@/data";
 import { t } from "@/i18n";
-import { categoryOptions, accountLabel } from "@/operations/options";
+import { accountLabel, categoryName, categoryOptions } from "@/operations/options";
 import type { Option } from "@/ui/UiCombobox.vue";
 import { parseSchedule, SCHEDULES, type Unit } from "./schedule";
 import { isOpenOwn } from "@/accounts";
@@ -58,3 +58,8 @@ export function targetChanges(value: string | null) {
   const [kind, id] = (value ?? "expense:").split(":");
   return { type: kind as "expense" | "income", category_id: id || null, to_account_id: null };
 }
+
+// A payment waiting to be confirmed, as the list of them names it.
+export const dueTitle = (d: DuePayment) =>
+  d.recurring.description ??
+  (categoryName(d.recurring.category_id ?? null) || t(`type.${d.recurring.type}`));
