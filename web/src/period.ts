@@ -108,13 +108,19 @@ export function usePeriod() {
   const router = useRouter();
   const iso = /^\d{4}-\d{2}-\d{2}$/;
 
-  const period = computed<Period>(() => {
+  // The same period stays the same object, so a change elsewhere in the
+  // query (?settings=…) does not load the page again.
+  const period = computed<Period>((before) => {
+    const now = readPeriod();
+    return now && before && now.from === before.from && now.to === before.to ? before : now;
+  });
+  function readPeriod(): Period {
     if (route.query.period === "all") return null;
     const { from, to } = route.query;
     if (typeof from === "string" && typeof to === "string" && iso.test(from) && iso.test(to))
       return from <= to ? { from, to } : { from: to, to: from };
     return monthRange(localDate().slice(0, 7));
-  });
+  }
 
   const allTime = computed(() => period.value === null);
   // As API parameters: none for all time.

@@ -18,13 +18,18 @@ export function useFilters() {
     const value = route.query[key];
     return typeof value === "string" && value ? value : undefined;
   };
-  const filters = computed(() => ({
-    category: read("category"),
-    tag: read("tag"),
-    account: read("account"),
-    type: read("type"),
-    q: read("q"),
-  }));
+  // Unchanged filters stay the same object, so a change elsewhere in the
+  // query (?settings=…) does not load the page again.
+  const filters = computed<Record<FilterKey, string | undefined>>((before) => {
+    const now = {
+      category: read("category"),
+      tag: read("tag"),
+      account: read("account"),
+      type: read("type"),
+      q: read("q"),
+    };
+    return before && FILTER_KEYS.every((key) => now[key] === before[key]) ? before : now;
+  });
 
   const sort = computed<Sort>(() => {
     const value = read("sort");
