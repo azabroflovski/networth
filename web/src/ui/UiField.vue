@@ -23,8 +23,11 @@ withDefaults(
 </template>
 
 <style scoped>
+/* One column that takes the width given, never the control's own: an input
+   is wider than a narrow column (the currency's) by default. */
 .ui-field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   min-width: 0;
 }

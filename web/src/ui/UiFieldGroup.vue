@@ -7,6 +7,7 @@
 <style scoped>
 .ui-field-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-width: 0;
 }
