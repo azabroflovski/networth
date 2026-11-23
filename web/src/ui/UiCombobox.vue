@@ -26,6 +26,8 @@ const props = defineProps<{
   invalid?: boolean;
   defaultOpen?: boolean;
   none?: string;
+  // The field a value edited in place opens into, in the value's own box.
+  inline?: boolean;
 }>();
 const model = defineModel<string | null>({ default: null });
 const NONE = "__none";
@@ -80,7 +82,7 @@ function label(value: unknown) {
     reset-search-term-on-blur
     ignore-filter
   >
-    <ComboboxAnchor class="anchor" :data-invalid="invalid || undefined">
+    <ComboboxAnchor class="anchor" :class="{ inline }" :data-invalid="invalid || undefined">
       <ComboboxInput
         class="input"
         :display-value="label"
@@ -146,6 +148,15 @@ function label(value: unknown) {
   border: 0;
   background: none;
   outline: none;
+}
+.anchor.inline {
+  height: auto;
+  margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
+}
+.inline .input {
+  padding: var(--inline-pad-y) var(--inline-pad-x);
+  font: inherit;
+  line-height: inherit;
 }
 .input::placeholder {
   color: var(--muted);

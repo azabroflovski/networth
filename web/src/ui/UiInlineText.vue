@@ -61,8 +61,8 @@ function finish(save: boolean) {
 .inline-input {
   display: inline-block;
   max-width: 100%;
-  padding: 2px var(--space-2);
-  margin: -2px calc(-1 * var(--space-2));
+  padding: var(--inline-pad-y) var(--inline-pad-x);
+  margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
   border: 1px solid transparent;
   border-radius: var(--radius);
   font: inherit;

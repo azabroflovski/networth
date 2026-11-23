@@ -3,14 +3,24 @@ import { computed, ref, watch } from "vue";
 import { locale, t } from "@/lib/i18n";
 import { caretAfter, formatInput, groupTyped, keptBefore, parseAmount } from "@/lib/money";
 
-// With a currency its code stays in the field, after the number.
+// With a currency the number is written as that currency's, and its code
+// stays in the field after it, unless `code` is false (as UiMoney's: where
+// the currency goes without saying).
 // large: the amount a form is about, set bigger than the fields around it.
-const props = defineProps<{
-  exponent: number;
-  currency?: string;
-  invalid?: boolean;
-  large?: boolean;
-}>();
+// inline: the field a value edited in place opens into, in the value's own
+// box (--inline-pad-*), so the row keeps still.
+const props = withDefaults(
+  defineProps<{
+    exponent: number;
+    currency?: string;
+    code?: boolean;
+    invalid?: boolean;
+    large?: boolean;
+    inline?: boolean;
+  }>(),
+  { code: true },
+);
+const shownCode = computed(() => (props.code ? props.currency : undefined));
 const model = defineModel<string | null>({ default: null });
 defineOptions({ inheritAttrs: false });
 const field = ref<HTMLInputElement>();
@@ -68,13 +78,13 @@ function onBlur() {
 </script>
 
 <template>
-  <span class="group" :class="{ suffixed: currency }">
+  <span class="group" :class="{ suffixed: shownCode, inline }">
     <input
       ref="field"
       v-bind="$attrs"
       :value="text"
       class="amount num"
-      :class="{ large }"
+      :class="{ large, inline }"
       inputmode="decimal"
       autocomplete="off"
       :aria-invalid="error || invalid ? true : undefined"
@@ -84,7 +94,7 @@ function onBlur() {
       @focus="touched = false"
       @blur="onBlur"
     />
-    <span v-if="currency" class="suffix" aria-hidden="true" @mousedown.prevent="field?.focus()">{{
+    <span v-if="shownCode" class="suffix" aria-hidden="true" @mousedown.prevent="field?.focus()">{{
       currency
     }}</span>
   </span>
@@ -159,6 +169,28 @@ function onBlur() {
 }
 .amount::placeholder {
   color: var(--muted);
+}
+/* In place: the value's box. With the currency, the group is that box. */
+.group.suffixed.inline {
+  height: auto;
+  margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
+}
+.suffixed.inline .amount {
+  height: auto;
+  padding: var(--inline-pad-y) 0 var(--inline-pad-y) var(--inline-pad-x);
+  font: inherit;
+  line-height: inherit;
+}
+.suffixed.inline .suffix {
+  padding-right: var(--inline-pad-x);
+}
+.group:not(.suffixed) .amount.inline {
+  height: auto;
+  margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
+  padding: var(--inline-pad-y) var(--inline-pad-x);
+  width: calc(100% + 2 * var(--inline-pad-x));
+  font: inherit;
+  line-height: inherit;
 }
 .amount.large {
   font-size: var(--text-lg);

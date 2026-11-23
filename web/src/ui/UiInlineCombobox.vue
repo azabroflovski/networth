@@ -62,6 +62,7 @@ function onOpen(open: boolean) {
   />
   <span v-else-if="editing" ref="box" class="inline-box" @keydown.esc="editing = false">
     <UiCombobox
+      inline
       :model-value="value"
       :options="options"
       @update:model-value="choose"
@@ -85,17 +86,7 @@ function onOpen(open: boolean) {
 .empty {
   color: var(--muted);
 }
-/* Same box as the text, so the row keeps its height when it opens. */
 .inline-box {
   display: block;
-  margin: -2px calc(-1 * var(--space-2));
-}
-.inline-box :deep(.anchor) {
-  height: auto;
-}
-.inline-box :deep(.input) {
-  padding: 2px var(--space-2);
-  font: inherit;
-  line-height: inherit;
 }
 </style>

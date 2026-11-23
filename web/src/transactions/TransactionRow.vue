@@ -90,6 +90,13 @@ const menu = computed<MenuItem[]>(() => {
   ];
 });
 
+// The amount says its currency only where it is not the obvious one: not on
+// an account's page, not the main one. Its field says it the same, so the
+// number stays where it was as it opens.
+const showsCode = computed(
+  () => !props.accountId && props.row.money.currency !== mainCurrency.value,
+);
+
 const sameSet = (a: string[], b: string[]) =>
   a.length === b.length && a.every((id) => b.includes(id));
 
@@ -132,6 +139,7 @@ async function changeDate(date: string) {
       @click="cells.edit(tx, 'description')"
     >
       <UiTextField
+        inline
         v-if="cells.isEditing(tx.id, 'description') && cells.cellDraft.value"
         v-model="cells.cellDraft.value.description"
         @keydown="cells.onCellKey"
@@ -150,6 +158,7 @@ async function changeDate(date: string) {
       @click="cells.edit(tx, 'other')"
     >
       <UiCombobox
+        inline
         v-if="cells.isEditing(tx.id, 'other')"
         :model-value="cellValue(tx, 'other')"
         :options="cellOptions(tx, 'other')"
@@ -182,6 +191,7 @@ async function changeDate(date: string) {
       @click="cells.edit(tx, 'account')"
     >
       <UiCombobox
+        inline
         v-if="cells.isEditing(tx.id, 'account')"
         :model-value="cellValue(tx, 'account')"
         :options="cellOptions(tx, 'account')"
@@ -202,10 +212,12 @@ async function changeDate(date: string) {
       @click="cells.edit(tx, 'amount')"
     >
       <UiAmountField
+        inline
         v-if="cells.isEditing(tx.id, 'amount') && cells.cellDraft.value"
         v-model="cells.cellDraft.value.amount"
         :exponent="exponentOf(row.money.currency)"
         :currency="row.money.currency"
+        :code="showsCode"
         @keydown="cells.onCellKey"
         @blur="cells.onCellBlur(tx.id, 'amount')"
       />
@@ -215,7 +227,7 @@ async function changeDate(date: string) {
           :value="row.money.amount"
           :currency="row.money.currency"
           :sign="row.signed ? 'always' : 'auto'"
-          :code="!accountId && row.money.currency !== mainCurrency"
+          :code="showsCode"
         />
         <UiMoney
           format="full"
@@ -291,13 +303,14 @@ async function changeDate(date: string) {
    of a draft in the home page's field. */
 .text {
   display: inline-block;
-  max-width: calc(100% + 2 * var(--space-2));
+  max-width: calc(100% + 2 * var(--inline-pad-x));
   vertical-align: top;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 0 var(--space-2);
-  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--inline-pad-y) var(--inline-pad-x);
+  margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
+  border: 1px solid transparent;
   border-radius: var(--radius);
   cursor: text;
 }
@@ -380,8 +393,9 @@ async function changeDate(date: string) {
   flex-direction: column;
   align-self: flex-end;
   align-items: flex-end;
-  padding: 0 var(--space-2);
-  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--inline-pad-y) var(--inline-pad-x);
+  margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
+  border: 1px solid transparent;
   border-radius: var(--radius);
   font-weight: 500;
   cursor: text;

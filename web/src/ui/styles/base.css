@@ -58,8 +58,8 @@ kbd {
   align-items: center;
   gap: var(--space-2);
   max-width: 100%;
-  margin: -2px calc(-1 * var(--space-2));
-  padding: 2px var(--space-2);
+  margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
+  padding: var(--inline-pad-y) var(--inline-pad-x);
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: none;

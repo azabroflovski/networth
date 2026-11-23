@@ -1,10 +1,12 @@
 <script setup lang="ts">
-defineProps<{ invalid?: boolean }>();
+// inline: the field a value edited in place opens into, in the value's own
+// box (--inline-pad-*), so the row keeps still.
+defineProps<{ invalid?: boolean; inline?: boolean }>();
 const model = defineModel<string>({ default: "" });
 </script>
 
 <template>
-  <input v-model="model" class="field" :aria-invalid="invalid || undefined" />
+  <input v-model="model" class="field" :class="{ inline }" :aria-invalid="invalid || undefined" />
 </template>
 
 <style scoped>
@@ -27,6 +29,14 @@ const model = defineModel<string>({ default: "" });
 }
 .field[aria-invalid] {
   border-color: var(--danger);
+}
+.field.inline {
+  height: auto;
+  margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
+  padding: var(--inline-pad-y) var(--inline-pad-x);
+  width: calc(100% + 2 * var(--inline-pad-x));
+  font: inherit;
+  line-height: inherit;
 }
 .field::placeholder {
   color: var(--muted);
