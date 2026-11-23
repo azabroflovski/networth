@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { type AccountValues, isOwed, KIND_GROUPS as groups, type Kind } from "./kinds";
-import { exponentOf } from "@/lib/money";
+import { exponentOf, localCurrency } from "@/lib/money";
 import { store } from "@/workspace/store";
-import { localCurrency } from "@/lib/money";
 import { example, t } from "@/lib/i18n";
 import { failedToSave } from "@/ui/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";

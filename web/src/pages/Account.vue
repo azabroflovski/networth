@@ -13,7 +13,7 @@ import {
   updateAccount,
 } from "@/workspace/accounts";
 import { loadMoreTransactions, loadTransactions } from "@/workspace/transactionList";
-import { store, transactions } from "@/workspace/store";
+import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import { isZero, negate } from "@/lib/money";
 import { usePeriod } from "@/period/period";
@@ -91,7 +91,7 @@ const summary = computed(() => {
 });
 
 const list = computed(() =>
-  transactions.value.filter(
+  store.transactions.filter(
     (tx) =>
       (!period.value ||
         (period.value.from <= tx.occurred_on && tx.occurred_on <= period.value.to)) &&

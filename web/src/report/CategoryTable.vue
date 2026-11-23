@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { RouteLocationRaw } from "vue-router";
-import { RouterLink, useRouter } from "vue-router";
+import { type RouteLocationRaw, RouterLink, useRouter } from "vue-router";
 import { t } from "@/lib/i18n";
 import { exponentOf } from "@/lib/money";
 import { money } from "@/lib/money/show";

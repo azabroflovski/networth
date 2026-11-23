@@ -2,8 +2,7 @@ import { nextTick, type Ref, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { router } from "@/router";
 import type EntryFormView from "./EntryForm.vue";
-import type { EntryForm, EntryKind } from "./form";
-import { KINDS } from "./form";
+import { type EntryForm, type EntryKind, KINDS } from "./form";
 
 // What the entry form opens filled with, when something else (the ⌘K
 // palette) starts an operation: taken by the page as it opens it.

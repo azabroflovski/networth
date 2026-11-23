@@ -4,9 +4,8 @@ import { payableNow } from "@/recurring/due";
 import { PhCheck, PhLightning, PhPause, PhPlay, PhTrash } from "@phosphor-icons/vue";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import type { Recurring } from "@/lib/api/types";
+import { type Recurring, type RecurringCosts } from "@/lib/api/types";
 import { ask } from "@/ui/confirm";
-import type { RecurringCosts } from "@/lib/api/types";
 import { mostAccountsFirst } from "@/rates/choice";
 import {
   deleteRecurring,

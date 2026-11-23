@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { createRecurring } from "@/workspace/recurring";
-import type { NewRecurring } from "@/workspace/recurring";
+import { createRecurring, type NewRecurring } from "@/workspace/recurring";
 import { t } from "@/lib/i18n";
 import RecurringForm from "@/recurring/RecurringForm.vue";
 import UiDialog from "@/ui/UiDialog.vue";

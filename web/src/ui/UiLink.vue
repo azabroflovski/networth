@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { PhArrowRight } from "@phosphor-icons/vue";
-import type { RouteLocationRaw } from "vue-router";
-import { RouterLink } from "vue-router";
+import { type RouteLocationRaw, RouterLink } from "vue-router";
 
 // A way on from what is said, in the accent: to another page (`to`), with an
 // arrow when it leaves this one ("Отчёт →"), or an action in place (a click).

@@ -1,4 +1,4 @@
-import { computed, reactive } from "vue";
+import { reactive } from "vue";
 import type { Range } from "./transactionList";
 import { session } from "@/app/session";
 import type {
@@ -48,10 +48,6 @@ export function markFresh(ids: string[], ms = 2000) {
   store.fresh = ids;
   freshTimer = setTimeout(() => (store.fresh = []), ms);
 }
-
-export const transactions = computed(() => store.transactions);
-
-export const netWorth = computed(() => store.netWorth);
 
 export const accountsOf = (personId: string) =>
   store.accounts.filter((a) => a.person_id === personId && !a.archived_at);

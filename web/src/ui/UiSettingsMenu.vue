@@ -10,14 +10,17 @@ defineProps<{ items: MenuItem[]; label: string }>();
 </script>
 
 <template>
-  <UiMenu :items="items" align="end" class="ui-settings-menu" :aria-label="label">
-    <PhGearSix :size="18" />
+  <UiMenu :items="items" align="end">
+    <template #trigger>
+      <button type="button" class="gear" :aria-label="label">
+        <PhGearSix :size="18" />
+      </button>
+    </template>
   </UiMenu>
 </template>
 
-<style>
-/* Unscoped: the trigger is rendered by UiMenu. */
-.ui-settings-menu {
+<style scoped>
+.gear {
   display: inline-grid;
   place-items: center;
   width: var(--control-h);
@@ -25,8 +28,8 @@ defineProps<{ items: MenuItem[]; label: string }>();
   border-radius: var(--radius);
   color: var(--muted);
 }
-.ui-settings-menu:hover,
-.ui-settings-menu[data-state="open"] {
+.gear:hover,
+.gear[data-state="open"] {
   background: var(--hover);
   color: var(--fg);
 }

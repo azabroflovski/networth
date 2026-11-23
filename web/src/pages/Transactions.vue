@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getTransaction } from "@/workspace/transactions";
 import { loadMoreTransactions, loadTransactions } from "@/workspace/transactionList";
-import { markFresh, store, transactions } from "@/workspace/store";
+import { markFresh, store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import { usePeriod } from "@/period/period";
 import { failedToLoad, showInfo } from "@/ui/notice";
@@ -78,7 +78,7 @@ const inPeriod = (date: string) =>
   !period.value || (period.value.from <= date && date <= period.value.to);
 
 const list = computed(() =>
-  allTime.value ? transactions.value : transactions.value.filter((tx) => inPeriod(tx.occurred_on)),
+  allTime.value ? store.transactions : store.transactions.filter((tx) => inPeriod(tx.occurred_on)),
 );
 </script>
 

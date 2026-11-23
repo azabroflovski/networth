@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import type { Account } from "@/lib/api/types";
-import { exponentOf } from "@/lib/money";
+import { exponentOf, negate, toDecimal, toMinor } from "@/lib/money";
 import { setBalance } from "@/workspace/accounts";
 import { example, t } from "@/lib/i18n";
-import { negate, toDecimal, toMinor } from "@/lib/money";
 import { moneyExact } from "@/lib/money/show";
 import { failedToSave } from "@/ui/notice";
 import { categoryOptions } from "@/transactions/options";
