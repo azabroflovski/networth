@@ -1,0 +1,456 @@
+<script setup lang="ts">
+import {
+  PhArrowDownLeft,
+  PhArrowRight,
+  PhArrowUpRight,
+  PhCalendarBlank,
+  PhClockCounterClockwise,
+  PhLink,
+  PhPencilSimple,
+  PhRepeat,
+  PhTrash,
+} from "@phosphor-icons/vue";
+import { computed, ref } from "vue";
+import type { Transaction } from "@/lib/api/types";
+import { formatDay } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
+import { exponentOf } from "@/lib/money";
+import { mainCurrency } from "@/rates/choice";
+import { repeat, repeatable } from "@/recurring/repeat";
+import { failedToSave } from "@/ui/notice";
+import UiAmountField from "@/ui/UiAmountField.vue";
+import UiCombobox from "@/ui/UiCombobox.vue";
+import UiDatePicker from "@/ui/UiDatePicker.vue";
+import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
+import UiMoney from "@/ui/UiMoney.vue";
+import UiTableRow from "@/ui/UiTableRow.vue";
+import UiTagPicker from "@/ui/UiTagPicker.vue";
+import UiTextField from "@/ui/UiTextField.vue";
+import { authorOf, store } from "@/workspace/store";
+import { update } from "@/workspace/transactions";
+import { otherText, title } from "./describe";
+import { copyLink } from "./link";
+import { otherArrow } from "./list";
+import { categoryName } from "./options";
+import type { Row } from "./rows";
+import { newTag } from "./targets";
+import {
+  type CellEditing,
+  cellOptions,
+  cellValue,
+  editable,
+  formEditable,
+  takesNoCategory,
+} from "./useCellEditing";
+
+// One operation in the list, its cells edited in place (`cells`, shared by
+// the list: one cell at a time). `accountId`: shown on an account's page,
+// with the balance after it; `byAmount`: the list is sorted by amount, so
+// the row says its own date.
+const props = defineProps<{
+  tx: Transaction;
+  row: Row;
+  cells: CellEditing;
+  balanceAfter: string | null;
+  accountId?: string;
+  byAmount?: boolean;
+}>();
+const emit = defineEmits<{ remove: []; history: [] }>();
+
+// What the form does not edit (an opening balance) changes its date from the
+// menu: the calendar opens by the row. A reconciliation keeps its date: the
+// difference was found on that day.
+const pickingDate = ref(false);
+
+const menu = computed<MenuItem[]>(() => {
+  const tx = props.tx;
+  return [
+    ...(formEditable(tx)
+      ? [{ label: t("edit.open"), icon: PhPencilSimple, select: () => props.cells.openForm(tx) }]
+      : tx.type === "adjustment"
+        ? []
+        : [
+            {
+              label: t("edit.date"),
+              icon: PhCalendarBlank,
+              select: () => (pickingDate.value = true),
+            },
+          ]),
+    ...(repeatable(tx)
+      ? [{ label: t("recurring.repeat"), icon: PhRepeat, select: () => repeat(tx) }]
+      : []),
+    {
+      label: t("transaction.history"),
+      icon: PhClockCounterClockwise,
+      select: () => emit("history"),
+    },
+    { label: t("transaction.copy_link"), icon: PhLink, select: () => copyLink(tx) },
+    "separator",
+    { label: t("edit.delete"), icon: PhTrash, danger: true, select: () => emit("remove") },
+  ];
+});
+
+const sameSet = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id));
+
+async function saveTags(ids: string[]) {
+  if (sameSet(ids, props.tx.tag_ids ?? [])) return;
+  await update(props.tx, { tag_ids: ids }).catch(failedToSave);
+}
+
+async function changeDate(date: string) {
+  if (date !== props.tx.occurred_on)
+    await update(props.tx, { occurred_on: date }).catch(failedToSave);
+}
+</script>
+
+<template>
+  <UiTableRow
+    class="row"
+    :class="{
+      opening: row.type === 'opening_balance',
+      fresh: store.fresh.includes(tx.id),
+    }"
+    :data-id="tx.id"
+  >
+    <!-- The date of what the form edits is in the form; of the rest, the
+         calendar is opened from the menu, here by the row. -->
+    <UiDatePicker
+      v-if="!formEditable(tx) && tx.type !== 'adjustment'"
+      class="row-date"
+      icon
+      tabindex="-1"
+      :model-value="row.date"
+      :open="pickingDate"
+      @update:open="(o: boolean) => (pickingDate = o)"
+      @update:model-value="changeDate"
+    />
+
+    <span
+      class="cell with-day"
+      :class="{ editing: cells.isEditing(tx.id, 'description') }"
+      @click="cells.edit(tx, 'description')"
+    >
+      <UiTextField
+        v-if="cells.isEditing(tx.id, 'description') && cells.cellDraft.value"
+        v-model="cells.cellDraft.value.description"
+        @keydown="cells.onCellKey"
+        @blur="cells.onCellBlur(tx.id, 'description')"
+      />
+      <template v-else>
+        <span class="text" :class="{ muted: !row.description }">{{ title(row) }}</span>
+        <span v-if="authorOf(tx.created_by)" class="row-day">{{ authorOf(tx.created_by) }}</span>
+        <span v-if="byAmount" class="row-day">{{ formatDay(row.date, locale) }}</span>
+      </template>
+    </span>
+
+    <span
+      class="cell with-tags"
+      :class="{ editing: cells.isEditing(tx.id, 'other'), locked: !formEditable(tx) }"
+      @click="cells.edit(tx, 'other')"
+    >
+      <UiCombobox
+        v-if="cells.isEditing(tx.id, 'other')"
+        :model-value="cellValue(tx, 'other')"
+        :options="cellOptions(tx, 'other')"
+        :none="takesNoCategory(tx) ? t('transaction.no_category') : undefined"
+        default-open
+        @update:model-value="(v: string | null) => cells.pickCell(tx, 'other', v)"
+        @update:open="(o: boolean) => !o && cells.cancel()"
+        @keydown="cells.onCellKey"
+      />
+      <span v-else class="text muted target">
+        <PhArrowUpRight v-if="otherArrow(row) === 'out'" :size="14" />
+        <PhArrowDownLeft v-else-if="otherArrow(row) === 'in'" :size="14" />
+        <PhArrowRight v-else-if="otherArrow(row) === 'move'" :size="14" />
+        {{ otherText(row) }}
+      </span>
+      <UiTagPicker
+        :model-value="tx.tag_ids ?? []"
+        :tags="store.tags"
+        :create="newTag"
+        class="row-tags"
+        @click.stop
+        @close="saveTags"
+      />
+    </span>
+
+    <span
+      v-if="!accountId"
+      class="cell account-cell"
+      :class="{ editing: cells.isEditing(tx.id, 'account'), locked: !formEditable(tx) }"
+      @click="cells.edit(tx, 'account')"
+    >
+      <UiCombobox
+        v-if="cells.isEditing(tx.id, 'account')"
+        :model-value="cellValue(tx, 'account')"
+        :options="cellOptions(tx, 'account')"
+        default-open
+        @update:model-value="(v: string | null) => cells.pickCell(tx, 'account', v)"
+        @update:open="(o: boolean) => !o && cells.cancel()"
+        @keydown="cells.onCellKey"
+      />
+      <span v-else class="text muted">{{ row.account }}</span>
+    </span>
+
+    <span
+      class="cell amount-cell"
+      :class="{
+        editing: cells.isEditing(tx.id, 'amount'),
+        locked: !editable(tx, 'amount') && !formEditable(tx),
+      }"
+      @click="cells.edit(tx, 'amount')"
+    >
+      <UiAmountField
+        v-if="cells.isEditing(tx.id, 'amount') && cells.cellDraft.value"
+        v-model="cells.cellDraft.value.amount"
+        :exponent="exponentOf(row.money.currency)"
+        :currency="row.money.currency"
+        @keydown="cells.onCellKey"
+        @blur="cells.onCellBlur(tx.id, 'amount')"
+      />
+      <span v-else class="money-cell" :class="row.tone">
+        <UiMoney
+          format="full"
+          :value="row.money.amount"
+          :currency="row.money.currency"
+          :sign="row.signed ? 'always' : 'auto'"
+          :code="!accountId && row.money.currency !== mainCurrency"
+        />
+        <UiMoney
+          format="full"
+          v-if="row.secondary"
+          class="secondary"
+          :value="row.secondary.amount"
+          :currency="row.secondary.currency"
+        />
+        <span v-if="row.fee" class="fee">
+          {{ t("list.fee") }}
+          <UiMoney format="full" :value="row.fee.amount" :currency="row.fee.currency" />
+        </span>
+      </span>
+    </span>
+
+    <span v-if="accountId" class="cell right muted balance-cell">
+      <UiMoney
+        format="full"
+        v-if="balanceAfter !== null"
+        :value="balanceAfter"
+        :currency="row.money.currency"
+        :code="false"
+      />
+    </span>
+
+    <span class="cell actions ui-row-actions">
+      <UiMenu :items="menu" align="end" trigger="dots" :aria-label="t('row.actions')" />
+    </span>
+
+    <div v-for="(line, i) in row.lines" :key="i" class="line">
+      <span>{{ categoryName(line.categoryId) ?? t("transaction.no_category") }}</span>
+      <UiMoney
+        format="full"
+        :value="line.money.amount"
+        :currency="line.money.currency"
+        :code="false"
+      />
+    </div>
+  </UiTableRow>
+</template>
+
+<style scoped>
+/* Sorted by amount, each row says its own date. */
+.row-day {
+  flex: none;
+  margin-left: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+/* Only the anchor of the calendar: unseen, not clicked. */
+.row-date {
+  position: absolute;
+  top: 0;
+  left: var(--space-2);
+  width: 1px;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+/* How an account or a debt began is not an event of the month: quieter. */
+.row.opening .with-day .text {
+  color: var(--muted);
+}
+/* Just written or changed: marked until the next one, or a moment. */
+.row.fresh {
+  background: var(--fresh);
+}
+.cell {
+  min-width: 0;
+  padding: var(--space-1) 0;
+}
+/* The hover frame hugs the value, not the whole column, like the parts
+   of a draft in the home page's field. */
+.text {
+  display: inline-block;
+  max-width: calc(100% + 2 * var(--space-2));
+  vertical-align: top;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 var(--space-2);
+  margin: 0 calc(-1 * var(--space-2));
+  border-radius: var(--radius);
+  cursor: text;
+}
+.cell:not(.locked) .text:hover {
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+}
+.target {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.with-tags {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.with-tags > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.with-tags > .text {
+  flex: 0 1 auto;
+}
+.row-tags {
+  flex: none;
+  max-width: 50%;
+}
+/* No tags yet: the way to add one waits at the far edge, clear of the name. */
+.row-tags.empty {
+  margin-left: auto;
+}
+/* With tags, they go under the category as a second, smaller line, not
+   beside it: "Кафе и рестораны" over "#Друзья". */
+.with-tags:has(.row-tags:not(.empty)) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding-block: var(--space-2);
+}
+.with-tags:has(.row-tags:not(.empty)) .row-tags {
+  max-width: 100%;
+  margin-left: calc(-1 * var(--space-1));
+  font-size: var(--text-sm);
+}
+.with-day {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.with-day > .text {
+  min-width: 0;
+}
+.row .row-tags.empty {
+  opacity: 0;
+}
+.row:hover .row-tags.empty,
+.row-tags:has([data-state="open"]) {
+  opacity: 1;
+}
+.locked .text {
+  cursor: default;
+}
+.muted {
+  color: var(--secondary);
+}
+.date {
+  font-size: var(--text-sm);
+}
+.right,
+.amount-cell {
+  text-align: right;
+}
+.amount-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.money-cell {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-end;
+  align-items: flex-end;
+  padding: 0 var(--space-2);
+  margin: 0 calc(-1 * var(--space-2));
+  border-radius: var(--radius);
+  font-weight: 500;
+  cursor: text;
+}
+.locked .money-cell {
+  cursor: default;
+}
+.cell:not(.locked) .money-cell:hover {
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
+}
+.money-cell.income {
+  color: var(--income);
+}
+.money-cell.neutral {
+  color: var(--muted);
+  font-weight: 400;
+}
+.secondary,
+.fee {
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+.fee {
+  color: var(--muted);
+}
+.line {
+  grid-column: 1 / -2;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0 var(--space-1) var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+/* Narrow: a row in two lines, what and how much above, where from below,
+   smaller. */
+@container (max-width: 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto 28px;
+    grid-template-areas:
+      "what amount actions"
+      "other side actions";
+    padding-block: var(--space-1);
+    align-items: center;
+  }
+  .row > .with-day {
+    grid-area: what;
+  }
+  .row > .amount-cell {
+    grid-area: amount;
+  }
+  .row > .actions {
+    grid-area: actions;
+  }
+  .row > .with-tags {
+    grid-area: other;
+  }
+  .row > .account-cell,
+  .row > .balance-cell {
+    grid-area: side;
+    text-align: right;
+  }
+  .row > .with-tags,
+  .row > .account-cell,
+  .row > .balance-cell {
+    padding-top: 0;
+    font-size: var(--text-sm);
+  }
+  .line {
+    grid-column: 1 / -1;
+  }
+}
+</style>
