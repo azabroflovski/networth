@@ -142,6 +142,9 @@ const rows = computed(() => {
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--rule);
 }
+.list li:last-child {
+  border-bottom: 0;
+}
 .rate {
   font-variant-numeric: tabular-nums;
 }
@@ -150,8 +153,5 @@ const rows = computed(() => {
 }
 .list small {
   text-align: right;
-}
-.empty {
-  border-bottom: 0 !important;
 }
 </style>

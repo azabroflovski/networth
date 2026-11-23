@@ -67,16 +67,17 @@ function label() {
   position: relative;
   display: flex;
   justify-content: space-between;
-  padding: var(--space-5) var(--space-2) var(--space-2);
+  margin-inline: calc(-1 * var(--row-pad-x));
+  padding: var(--space-5) var(--row-pad-x) var(--space-2);
   color: var(--muted);
   font-size: var(--text-sm);
 }
 .day-head::after {
   content: "";
   position: absolute;
-  right: var(--space-2);
+  right: var(--row-pad-x);
   bottom: 0;
-  left: var(--space-2);
+  left: var(--row-pad-x);
   height: 1px;
   background: var(--rule);
 }

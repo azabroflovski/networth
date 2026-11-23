@@ -51,13 +51,14 @@ kbd {
 }
 
 /* A choice that reads as text (UiSelect inline, UiInlineCombobox): the value
-   with a chevron right after it, as wide as the word; its list opens wider
-   (UiSelect). Under the pointer, a soft fill, the field it opens into. */
+   with a chevron right after it, as wide as the word, in a grid's cell too;
+   its list opens wider (UiSelect). Under the pointer, a soft fill, the field it opens into. */
 .ui-inline-choice {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  max-width: 100%;
+  justify-self: start;
+  max-width: calc(100% + 2 * var(--inline-pad-x));
   margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
   padding: var(--inline-pad-y) var(--inline-pad-x);
   border: 1px solid transparent;
@@ -96,6 +97,7 @@ kbd {
 .ui-inline-choice.bare {
   gap: var(--space-1);
   min-width: 0;
+  max-width: 100%;
   margin: 0;
   padding: 0;
   border: 0;

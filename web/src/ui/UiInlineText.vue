@@ -60,7 +60,7 @@ function finish(save: boolean) {
 .inline-text,
 .inline-input {
   display: inline-block;
-  max-width: 100%;
+  max-width: calc(100% + 2 * var(--inline-pad-x));
   padding: var(--inline-pad-y) var(--inline-pad-x);
   margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
   border: 1px solid transparent;
@@ -89,8 +89,8 @@ function finish(save: boolean) {
 }
 /* Open, it is a field like the others: filled, with the focus ring. */
 .inline-input {
-  width: 100%;
-  min-width: 160px;
+  field-sizing: content;
+  min-width: var(--inline-min-w);
   border-color: transparent;
   background: var(--field);
   color: inherit;

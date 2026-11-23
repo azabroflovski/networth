@@ -228,6 +228,7 @@ defmodule Networth.Workspaces do
   defdelegate pending_invitations(user), to: Invitations
 
   defdelegate accept_invitation(user, invitation_id), to: Invitations
+  defdelegate decline_invitation(user, invitation_id), to: Invitations
 
   @doc """
   Schedules the workspace for deletion after the configured delay (7 days).

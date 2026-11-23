@@ -169,6 +169,9 @@ const status = computed(() => {
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--rule);
 }
+.list li:last-child {
+  border-bottom: 0;
+}
 .rate {
   display: flex;
   align-items: baseline;

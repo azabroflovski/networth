@@ -1,7 +1,7 @@
 defmodule Networth.Workspaces.Invitations do
   @moduledoc """
   Invitations by email. Only the user registered with the invited email can
-  accept; accepting makes them a member.
+  accept, which makes them a member, or decline, which drops the invitation.
   """
 
   alias Networth.{Activity, DB, Params, Scope, Users, Workspaces}
@@ -98,8 +98,11 @@ defmodule Networth.Workspaces.Invitations do
   def pending_invitations(user) do
     DB.all(
       """
-      SELECT i.id, i.workspace_id, w.name AS workspace_name, i.inserted_at
-      FROM workspace_invitations i JOIN workspaces w ON w.id = i.workspace_id
+      SELECT i.id, i.workspace_id, w.name AS workspace_name, u.name AS invited_by_name,
+             i.inserted_at
+      FROM workspace_invitations i
+      JOIN workspaces w ON w.id = i.workspace_id
+      JOIN users u ON u.id = i.invited_by
       WHERE i.email = $1 AND i.accepted_at IS NULL
       ORDER BY i.id
       """,
@@ -144,6 +147,41 @@ defmodule Networth.Workspaces.Invitations do
         Workspaces.get(scope)
       end)
     else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  # The one declining is not a member: the event is theirs in the workspace's
+  # log, under a scope with no role.
+  def decline_invitation(user, invitation_id) do
+    with id when is_binary(id) <- Params.cast_id(invitation_id),
+         {:ok, :ok} <-
+           DB.transaction(fn ->
+             %{rows: rows} =
+               DB.query!(
+                 """
+                 DELETE FROM workspace_invitations
+                 WHERE id = $1 AND email = $2 AND accepted_at IS NULL
+                 RETURNING workspace_id
+                 """,
+                 [id, user.email]
+               )
+
+             case rows do
+               [[workspace_id]] ->
+                 scope = %Scope{user_id: user.id, workspace_id: workspace_id, role: nil}
+
+                 Activity.record(scope, "invitation.declined", "invitation", id,
+                   data: %{"name" => user.name, "email" => user.email}
+                 )
+
+               [] ->
+                 DB.rollback(:not_found)
+             end
+           end) do
+      :ok
+    else
+      {:error, _} = error -> error
       _ -> {:error, :not_found}
     end
   end

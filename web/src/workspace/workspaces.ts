@@ -58,6 +58,8 @@ export const revokeInvitation = (id: string) => api("DELETE", `${path()}/invitat
 export const myInvitations = async () =>
   (await api<{ invitations: Invitation[] }>("GET", "/invitations")).invitations;
 
+export const declineInvitation = (id: string) => api("POST", `/invitations/${id}/decline`);
+
 export async function acceptInvitation(id: string) {
   const { workspace } = await api<{ workspace: Workspace }>("POST", `/invitations/${id}/accept`);
   await loadSession();

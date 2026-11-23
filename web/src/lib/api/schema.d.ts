@@ -694,6 +694,44 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/invitations/{id}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decline an invitation */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/workspaces/{wid}": {
     parameters: {
       query?: never;
@@ -3817,6 +3855,8 @@ export interface components {
       id: components["schemas"]["Id"];
       workspace_id: components["schemas"]["Id"];
       workspace_name?: string | null;
+      /** @description Who invited; in the invited user's list */
+      invited_by_name?: string | null;
       email?: string | null;
       inserted_at: components["schemas"]["DateTime"];
     };

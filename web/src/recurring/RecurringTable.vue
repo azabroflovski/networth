@@ -198,7 +198,7 @@ function plainAmount(item: Recurring) {
   text-decoration: underline;
 }
 .table {
-  --cols: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr) 130px 120px 190px 28px;
+  --cols: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 0.8fr) 130px 120px 150px 28px;
 }
 .cell {
   min-width: 0;

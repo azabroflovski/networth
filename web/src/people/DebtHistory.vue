@@ -69,7 +69,6 @@ const shortSteps: Record<string, Parameters<typeof t>[0]> = {
    soft rounded band. */
 .timeline-title {
   margin: var(--space-2) 0 var(--space-1);
-  padding-left: var(--space-2);
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: normal;
@@ -85,7 +84,8 @@ const shortSteps: Record<string, Parameters<typeof t>[0]> = {
   grid-template-columns: 110px minmax(0, 1fr) auto;
   gap: var(--space-3);
   align-items: baseline;
-  padding: var(--space-3) var(--space-2);
+  margin-inline: calc(-1 * var(--row-pad-x));
+  padding: var(--space-3) var(--row-pad-x);
   border-radius: var(--radius-lg);
 }
 .step:hover {

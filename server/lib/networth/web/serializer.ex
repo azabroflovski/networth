@@ -27,7 +27,8 @@ defmodule Networth.Web.Serializer do
 
   def member(m), do: Map.take(m, [:user_id, :email, :name, :role, :inserted_at])
 
-  def invitation(i), do: Map.take(i, [:id, :workspace_id, :workspace_name, :email, :inserted_at])
+  def invitation(i),
+    do: Map.take(i, [:id, :workspace_id, :workspace_name, :invited_by_name, :email, :inserted_at])
 
   def currency(c), do: Map.take(c, [:code, :exponent, :cash_exponent, :name])
 

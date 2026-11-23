@@ -34,7 +34,10 @@ const model = defineModel<string>({ default: "" });
   height: auto;
   margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
   padding: var(--inline-pad-y) var(--inline-pad-x);
-  width: calc(100% + 2 * var(--inline-pad-x));
+  width: auto;
+  field-sizing: content;
+  min-width: var(--inline-min-w);
+  max-width: calc(100% + 2 * var(--inline-pad-x));
   font: inherit;
   line-height: inherit;
 }

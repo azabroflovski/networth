@@ -386,6 +386,7 @@ async function changeDate(date: string) {
 .amount-cell {
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: var(--space-1);
 }
 .money-cell {

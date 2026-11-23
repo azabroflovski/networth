@@ -63,8 +63,10 @@ defmodule Networth.Web.WorkspacesTest do
     {201, %{"invitation" => %{"id" => inv}}} =
       request(:post, "/api/workspaces/#{family}/invitations", %{email: "bob@example.com"}, alice)
 
-    assert {200, %{"invitations" => [%{"id" => ^inv, "workspace_name" => "Family"}]}} =
+    assert {200, %{"invitations" => [%{"id" => ^inv, "workspace_name" => "Family"} = listed]}} =
              request(:get, "/api/invitations", nil, bob)
+
+    assert is_binary(listed["invited_by_name"])
 
     assert {200, %{"workspace" => %{"id" => ^family, "role" => "member"}}} =
              request(:post, "/api/invitations/#{inv}/accept", nil, bob)
@@ -79,6 +81,26 @@ defmodule Networth.Web.WorkspacesTest do
 
     assert {200, %{"members" => [_, _]}} =
              request(:get, "/api/workspaces/#{family}/members", nil, bob)
+  end
+
+  test "declining an invitation drops it; only its addressee can" do
+    {alice, _} = register("alice@example.com")
+    {bob, _} = register("bob@example.com")
+
+    {201, %{"workspace" => %{"id" => family}}} =
+      request(:post, "/api/workspaces", %{name: "Family"}, alice)
+
+    {201, %{"invitation" => %{"id" => inv}}} =
+      request(:post, "/api/workspaces/#{family}/invitations", %{email: "bob@example.com"}, alice)
+
+    assert {404, _} = request(:post, "/api/invitations/#{inv}/decline", nil, alice)
+    assert {204, _} = request(:post, "/api/invitations/#{inv}/decline", nil, bob)
+    assert {200, %{"invitations" => []}} = request(:get, "/api/invitations", nil, bob)
+    assert {404, _} = request(:post, "/api/invitations/#{inv}/accept", nil, bob)
+    assert {404, _} = request(:post, "/api/invitations/#{inv}/decline", nil, bob)
+
+    assert {200, %{"invitations" => []}} =
+             request(:get, "/api/workspaces/#{family}/invitations", nil, alice)
   end
 
   test "member management over HTTP" do

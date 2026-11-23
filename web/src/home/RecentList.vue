@@ -61,7 +61,7 @@ const latest = computed(() =>
 
 <style scoped>
 /* The latest operations: rows with no lines between them, rounded like the
-   field, lit on hover. */
+   field, lit on hover; their text on the page's edge, as in the tables. */
 .latest {
   display: flex;
   flex-direction: column;
@@ -72,7 +72,6 @@ const latest = computed(() =>
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--space-1);
-  padding-left: var(--space-3);
 }
 .latest-title {
   margin: 0;
@@ -85,7 +84,8 @@ const latest = computed(() =>
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  margin-inline: calc(-1 * var(--row-pad-x));
+  padding: var(--space-2) var(--row-pad-x);
   border-radius: var(--radius-lg);
   color: inherit;
   text-decoration: none;
@@ -110,7 +110,8 @@ const latest = computed(() =>
   font-size: var(--text-meta);
 }
 .latest-all {
-  padding: var(--space-1) var(--space-3);
+  margin-right: calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius);
   color: var(--muted);
   font-size: var(--text-sm);

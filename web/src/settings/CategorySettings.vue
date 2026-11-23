@@ -197,6 +197,9 @@ li {
   min-height: 34px;
   border-bottom: 1px solid var(--rule);
 }
+li:last-child {
+  border-bottom: 0;
+}
 li.child {
   padding-left: var(--space-5);
 }

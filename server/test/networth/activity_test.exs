@@ -28,6 +28,9 @@ defmodule Networth.ActivityTest do
     {:ok, invitation} = Workspaces.invite(s, %{"email" => "member@example.com"})
     {:ok, other_invitation} = Workspaces.invite(s, %{"email" => "nobody@example.com"})
     :ok = Workspaces.revoke_invitation(s, other_invitation.id)
+    guest = register!("guest@example.com")
+    {:ok, declined} = Workspaces.invite(s, %{"email" => "guest@example.com"})
+    :ok = Workspaces.decline_invitation(guest.user, declined.id)
     {:ok, _} = Workspaces.accept_invitation(ctx.member.user, invitation.id)
     {:ok, _} = Workspaces.update_member(s, ctx.member.user.id, %{"role" => "owner"})
 
@@ -90,7 +93,7 @@ defmodule Networth.ActivityTest do
 
     assert actions(s) == ~w(
              workspace.created workspace.updated invitation.created invitation.created
-             invitation.revoked member.joined member.role_changed transaction.created
+             invitation.revoked invitation.created invitation.declined member.joined member.role_changed transaction.created
              account.created account.updated
              category.created category.updated tag.created tag.updated transaction.created
              transaction.updated transaction.updated transaction.deleted transaction.created

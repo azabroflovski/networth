@@ -172,10 +172,13 @@ function onBlur() {
 }
 /* In place: the value's box. With the currency, the group is that box. */
 .group.suffixed.inline {
+  max-width: calc(100% + 2 * var(--inline-pad-x));
   height: auto;
   margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
 }
 .suffixed.inline .amount {
+  field-sizing: content;
+  min-width: var(--inline-min-w);
   height: auto;
   padding: var(--inline-pad-y) 0 var(--inline-pad-y) var(--inline-pad-x);
   font: inherit;
@@ -188,7 +191,10 @@ function onBlur() {
   height: auto;
   margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
   padding: var(--inline-pad-y) var(--inline-pad-x);
-  width: calc(100% + 2 * var(--inline-pad-x));
+  width: auto;
+  field-sizing: content;
+  min-width: var(--inline-min-w);
+  max-width: calc(100% + 2 * var(--inline-pad-x));
   font: inherit;
   line-height: inherit;
 }

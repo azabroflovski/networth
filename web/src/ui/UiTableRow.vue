@@ -22,7 +22,8 @@ defineProps<{ still?: boolean }>();
   align-items: baseline;
   align-content: center;
   min-height: var(--row-h);
-  padding: 0 var(--space-2);
+  margin-inline: calc(-1 * var(--row-pad-x));
+  padding: 0 var(--row-pad-x);
   border-radius: var(--radius-lg);
 }
 .ui-table-row:not(.still):hover {

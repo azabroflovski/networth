@@ -11,6 +11,7 @@ import { PAGES } from "./pages";
 import { session } from "./session";
 import AccountsGroup from "./sidebar/AccountsGroup.vue";
 import DebtsGroup from "./sidebar/DebtsGroup.vue";
+import Invitations from "./sidebar/Invitations.vue";
 import { useSidebarRoute } from "./sidebar/rows";
 import UserMenu from "./sidebar/UserMenu.vue";
 import WorkspaceMenu from "./sidebar/WorkspaceMenu.vue";
@@ -27,6 +28,7 @@ const dueCount = computed(() => dueNow().length);
 <template>
   <aside class="sidebar">
     <WorkspaceMenu />
+    <Invitations />
 
     <nav class="nav">
       <button type="button" class="find" @click="palette.open = true">

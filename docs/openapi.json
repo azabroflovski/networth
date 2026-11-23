@@ -768,6 +768,35 @@
         ]
       }
     },
+    "/api/invitations/{id}/decline": {
+      "post": {
+        "summary": "Decline an invitation",
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "tags": [
+          "workspaces"
+        ]
+      }
+    },
     "/api/workspaces/{wid}": {
       "get": {
         "summary": "The workspace",
@@ -5517,6 +5546,17 @@
                 "type": "null"
               }
             ]
+          },
+          "invited_by_name": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who invited; in the invited user's list"
           },
           "email": {
             "oneOf": [

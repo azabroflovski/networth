@@ -100,7 +100,6 @@ async function revoke(id: string) {
       </span>
       <UiInlineCombobox
         v-if="owner"
-        class="role"
         :value="m.role"
         :options="roles"
         @save="(r) => changeRole(m, r as Member['role'])"
@@ -151,6 +150,9 @@ async function revoke(id: string) {
   min-height: 44px;
   border-bottom: 1px solid var(--rule);
 }
+.list li:last-child {
+  border-bottom: 0;
+}
 .who {
   display: flex;
   flex-direction: column;
@@ -162,9 +164,6 @@ async function revoke(id: string) {
 }
 .who small {
   font-size: var(--text-sm);
-}
-.role {
-  justify-self: start;
 }
 .remove {
   justify-self: end;

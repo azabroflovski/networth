@@ -87,6 +87,9 @@ async function endOthers() {
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--rule);
 }
+.list li:last-child {
+  border-bottom: 0;
+}
 .device {
   display: flex;
   flex-direction: column;

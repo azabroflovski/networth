@@ -187,6 +187,10 @@ defmodule Networth.Web.Router do
     send_result(conn, result, :workspace, &Serializer.workspace/1)
   end
 
+  post "/api/invitations/:id/decline" do
+    send_empty(conn, Workspaces.decline_invitation(conn.assigns.current_user, id))
+  end
+
   # The sources' exchange rates, the same for everyone, to look at.
   get "/api/rates/sources" do
     send_list(conn, Rates.sources(), :sources, &Serializer.rate_source/1)

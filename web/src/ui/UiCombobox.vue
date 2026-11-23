@@ -150,10 +150,14 @@ function label(value: unknown) {
   outline: none;
 }
 .anchor.inline {
+  display: inline-flex;
+  max-width: calc(100% + 2 * var(--inline-pad-x));
   height: auto;
   margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
 }
 .inline .input {
+  field-sizing: content;
+  min-width: var(--inline-min-w);
   padding: var(--inline-pad-y) var(--inline-pad-x);
   font: inherit;
   line-height: inherit;
@@ -168,7 +172,7 @@ function label(value: unknown) {
 /* Above dialogs (20–21), like the other popups. */
 .ui-combobox-content {
   z-index: 30;
-  min-width: var(--reka-combobox-trigger-width);
+  min-width: max(var(--reka-combobox-trigger-width), 12rem);
   max-height: min(320px, var(--reka-combobox-content-available-height));
   overflow: auto;
   border: var(--surface-border);
