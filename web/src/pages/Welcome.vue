@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppLogo from "@/app/AppLogo.vue";
 import { PhArrowLeft, PhArrowRight } from "@phosphor-icons/vue";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -87,6 +88,7 @@ const primary = () => (draft.step === "prepare" ? (draft.step = "accounts") : cr
 
 <template>
   <div class="welcome">
+    <AppLogo />
     <header class="head">
       <span>{{ t("welcome.step", { n: index + 1, total: steps.length }) }}</span>
       <button v-if="another" type="button" class="link" @click="cancel">

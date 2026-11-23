@@ -10,6 +10,7 @@ import { login, providerSignInUrl, providers, sendCode, signInWithCode } from "@
 import UiButton from "@/ui/UiButton.vue";
 import UiField from "@/ui/UiField.vue";
 import UiTextField from "@/ui/UiTextField.vue";
+import AppLogo from "@/app/AppLogo.vue";
 
 // Signing in, and up, on one page: the email, then the code sent to it; a
 // new email gives its name and becomes an account. A password, if one was
@@ -168,19 +169,17 @@ function signInWith(provider: Provider) {
     </button>
 
     <div class="column">
+      <AppLogo class="logo" />
       <form ref="form" class="form" novalidate @submit.prevent="submit">
         <h1>{{ heading }}</h1>
 
         <template v-if="step === 'email'">
-          <UiField
-            :label="t('auth.email')"
-            :error="fieldErrors.email"
-            :hint="withPassword ? undefined : t('auth.invited_hint')"
-          >
+          <UiField :label="t('auth.email')" :error="fieldErrors.email">
             <UiTextField
               v-model="email"
               type="email"
               autocomplete="email"
+              :placeholder="t('auth.email_placeholder')"
               :invalid="!!fieldErrors.email"
             />
           </UiField>
@@ -192,6 +191,7 @@ function signInWith(provider: Provider) {
                 v-model="password"
                 :type="visible ? 'text' : 'password'"
                 autocomplete="current-password"
+                :placeholder="t('auth.password_placeholder')"
               />
               <button
                 type="button"
@@ -216,6 +216,7 @@ function signInWith(provider: Provider) {
               inputmode="numeric"
               autocomplete="one-time-code"
               maxlength="6"
+              placeholder="000000"
               :invalid="!!fieldErrors.code"
             />
           </UiField>
@@ -224,7 +225,12 @@ function signInWith(provider: Provider) {
         <template v-else>
           <p class="text">{{ t("auth.name_text", { email: email.trim() }) }}</p>
           <UiField :label="t('auth.name')" :error="fieldErrors.name">
-            <UiTextField v-model="name" autocomplete="name" :invalid="!!fieldErrors.name" />
+            <UiTextField
+              v-model="name"
+              autocomplete="name"
+              :placeholder="t('auth.name_placeholder')"
+              :invalid="!!fieldErrors.name"
+            />
           </UiField>
         </template>
 
@@ -296,6 +302,11 @@ function signInWith(provider: Provider) {
   flex-direction: column;
   gap: var(--space-5);
   width: min(360px, 100%);
+}
+/* Over the heading, quiet: where one signs in, not a banner. */
+.logo {
+  align-self: flex-start;
+  margin-bottom: var(--space-3);
 }
 .form {
   display: flex;
