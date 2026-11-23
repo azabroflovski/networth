@@ -13,6 +13,8 @@ const props = defineProps<{
   disabled?: boolean;
   placeholder?: string;
   searchable?: boolean;
+  // The text of what holds it (a chip): no frame, width or padding of its own.
+  bare?: boolean;
 }>();
 const emit = defineEmits<{ save: [value: string] }>();
 
@@ -51,6 +53,7 @@ function onOpen(open: boolean) {
   <UiSelect
     v-if="short"
     inline
+    :class="{ bare }"
     :model-value="value ?? undefined"
     :options="options"
     :placeholder="placeholder"
@@ -68,7 +71,7 @@ function onOpen(open: boolean) {
   <span
     v-else
     class="ui-inline-choice"
-    :class="{ disabled, empty: !value }"
+    :class="{ disabled, bare, empty: !value }"
     tabindex="0"
     @click="start"
     @keydown.enter="start"

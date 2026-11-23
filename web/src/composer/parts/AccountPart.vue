@@ -16,6 +16,7 @@ const emit = defineEmits<{ change: [accountId: string] }>();
 <template>
   <span class="part" :class="{ missing, fixed: disabled }">
     <UiInlineCombobox
+      bare
       :disabled="disabled"
       :value="accountId"
       :options="accountOptions"

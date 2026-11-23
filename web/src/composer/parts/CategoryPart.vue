@@ -21,6 +21,7 @@ const options = computed(() =>
 <template>
   <span class="part" :class="{ fixed: disabled }">
     <UiInlineCombobox
+      bare
       :disabled="disabled"
       :value="categoryId"
       :options="options"

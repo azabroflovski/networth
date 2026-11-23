@@ -111,9 +111,10 @@ async function submit() {
     </UiFieldGroup>
 
     <UiFieldRow columns="minmax(0, 1fr) 110px" :hint="existing ? undefined : t('debt.new_hint')">
-      <UiField class="amount" :label="t('entry.amount')">
+      <UiField :label="t('entry.amount')">
         <UiAmountField
           v-model="amount"
+          large
           :exponent="exponentOf(currency)"
           :currency="currency"
           :invalid="tried && !amount"
@@ -153,10 +154,6 @@ async function submit() {
 <style scoped>
 .ways {
   justify-self: start;
-}
-.amount :deep(.amount) {
-  font-size: var(--text-lg);
-  font-weight: 600;
 }
 /* Such a debt is already kept: said in the text's colour, with a way to it. */
 .exists {

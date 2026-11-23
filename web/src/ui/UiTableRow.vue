@@ -1,0 +1,48 @@
+<script setup lang="ts">
+// A row of a table, in the --cols the page sets on the table: no lines, the
+// one under the pointer lit as a soft rounded band (`still`: none, the rows
+// are read, not picked). Its cells sit on one line, the first; a second line
+// in one of them goes under it and moves nothing else. The cell marked
+// `ui-row-actions` (an element holding the ⋯, not the menu itself) is always
+// there, faintly, so its column reads as one; clear on the row under the
+// pointer, and on a touch screen.
+defineProps<{ still?: boolean }>();
+</script>
+
+<template>
+  <div class="ui-table-row" :class="{ still }"><slot /></div>
+</template>
+
+<style scoped>
+.ui-table-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--cols);
+  gap: 0 var(--space-3);
+  align-items: baseline;
+  align-content: center;
+  min-height: var(--row-h);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-lg);
+}
+.ui-table-row:not(.still):hover {
+  background: var(--hover-soft);
+}
+:slotted(.ui-row-actions) {
+  align-self: center;
+  justify-self: end;
+  opacity: 0.3;
+}
+.ui-table-row:hover :slotted(.ui-row-actions),
+:slotted(.ui-row-actions:focus-within),
+:slotted(.ui-row-actions:focus-visible),
+:slotted(.ui-row-actions[data-state="open"]),
+:slotted(.ui-row-actions:has([data-state="open"])) {
+  opacity: 1;
+}
+@media (hover: none) {
+  :slotted(.ui-row-actions) {
+    opacity: 1;
+  }
+}
+</style>

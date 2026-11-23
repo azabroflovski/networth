@@ -40,7 +40,9 @@ defineOptions({ inheritAttrs: false });
 // when the slot is empty); "control", quiet text that reads as a control,
 // like "Фильтры" or "Счета в UZS"; "text", quieter still, a label inside
 // what a page says, like "Каждый месяц". `caret`: a menu that picks a value
-// says so with a small arrow after it.
+// says so with a small arrow after it. A trigger of its own look goes in the
+// `trigger` slot: the caller's element, styled by the caller, made the menu's
+// button (the workspace switcher, a word inside a sentence).
 defineProps<{
   items: MenuItem[];
   align?: "start" | "end";
@@ -53,7 +55,10 @@ defineProps<{
 
 <template>
   <DropdownMenuRoot :modal="false">
-    <DropdownMenuTrigger class="ui-menu-trigger" :class="trigger" v-bind="$attrs">
+    <DropdownMenuTrigger v-if="$slots.trigger" as-child class="ui-menu-trigger" v-bind="$attrs">
+      <slot name="trigger" />
+    </DropdownMenuTrigger>
+    <DropdownMenuTrigger v-else class="ui-menu-trigger" :class="trigger" v-bind="$attrs">
       <slot><PhDotsThree v-if="trigger === 'dots'" :size="18" weight="bold" /></slot>
       <PhCaretDown v-if="caret" class="ui-menu-caret" />
     </DropdownMenuTrigger>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { debtText } from "@/composer/describe";
+import { PhCaretDown } from "@phosphor-icons/vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 
 // Which way money went with the person, said as what it is by their
@@ -23,7 +24,11 @@ const items = computed<MenuItem[]>(() =>
 </script>
 
 <template>
-  <UiMenu :items="items" trigger="text" caret class="part">
-    {{ debtText(personId, direction, accountId) }}
+  <UiMenu :items="items">
+    <template #trigger>
+      <button type="button" class="part">
+        {{ debtText(personId, direction, accountId) }}<PhCaretDown class="caret" />
+      </button>
+    </template>
   </UiMenu>
 </template>

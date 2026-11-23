@@ -25,6 +25,8 @@ bun run dev          # http://localhost:5173, /api проксируется на
 - Фичи — папкой: `transactions/`, `composer/` (поле на главной), `accounts/`, `people/`, `recurring/`, `report/`, `category/`, `rates/`, `command/` (⌘K), `period/`, `settings/`, `welcome/`, `activity/`. Внутри — компоненты и чистая логика с тестами рядом.
 - `pages/` — страницы маршрутов: собирают фичи.
 
+Кит снаружи не правят. Вид меняется пропсами и вариантами (`UiAmountField large`, `UiDatePicker chip`, `UiInlineCombobox bare`/`quiet`, `UiTableRow still`), кнопка своего вида — слотом `#trigger` (`UiMenu`, `UiDayMenu`); `class` и `style` у пикеров ложатся на их корень, чтобы страница могла их расставить. Таблицы — `UiTableHead` и `UiTableRow`, колонки — `--cols` на таблице, меню строки — в ячейке `ui-row-actions`. `:deep` — только внутри кита или своей фичи (поле на главной и его чипы).
+
 `vue-tsc` проверяет и шаблоны: компонент без импорта — ошибка сборки (`checkUnknownComponents`).
 
 Тесты (`*.test.ts`) исключены из `tsconfig.json`, чтобы типы bun не смешивались с браузерными.

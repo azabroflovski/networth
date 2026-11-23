@@ -152,17 +152,21 @@ const isCurrent = (name: string, id?: string) =>
 <template>
   <aside class="sidebar">
     <!-- The workspace: a quiet word above its name says what this is. -->
-    <UiMenu :items="workspaceMenu" class="workspace">
-      <span class="workspace-what">
-        <span class="workspace-label">{{ t("workspace.label") }}</span>
-        <span class="workspace-name">{{ workspace?.name }}</span>
-      </span>
-      <PhCaretUpDown class="workspace-caret" />
+    <UiMenu :items="workspaceMenu">
+      <template #trigger>
+        <button type="button" class="switcher">
+          <span class="workspace-what">
+            <span class="workspace-label">{{ t("workspace.label") }}</span>
+            <span class="workspace-name">{{ workspace?.name }}</span>
+          </span>
+          <PhCaretUpDown class="workspace-caret" />
+        </button>
+      </template>
     </UiMenu>
 
     <div v-for="inv in invitations" :key="inv.id" class="invitation">
       <span>{{ t("workspace.invited", { name: inv.workspace_name ?? "" }) }}</span>
-      <UiButton @click="accept(inv.id)">{{ t("workspace.accept") }}</UiButton>
+      <UiButton class="accept" @click="accept(inv.id)">{{ t("workspace.accept") }}</UiButton>
     </div>
 
     <nav class="nav">
@@ -312,10 +316,14 @@ const isCurrent = (name: string, id?: string) =>
 
     <footer class="footer">
       <StartGuide v-if="store.loaded === session.workspaceId" />
-      <UiMenu :items="userMenu" side="top" class="user">
-        <PhUserCircle class="user-icon" />
-        <span class="user-name">{{ session.user?.name }}</span>
-        <PhCaretUpDown class="workspace-caret" />
+      <UiMenu :items="userMenu" side="top">
+        <template #trigger>
+          <button type="button" class="switcher user">
+            <PhUserCircle class="user-icon" />
+            <span class="user-name">{{ session.user?.name }}</span>
+            <PhCaretUpDown class="workspace-caret" />
+          </button>
+        </template>
       </UiMenu>
     </footer>
   </aside>
@@ -333,9 +341,8 @@ const isCurrent = (name: string, id?: string) =>
   padding: var(--space-3);
   border-right: 1px solid var(--rule);
 }
-/* The menu triggers are rendered by UiMenu, out of this component's scope. */
-.sidebar :deep(.workspace),
-.sidebar :deep(.user) {
+/* The workspace's and the user's menus open from a full-width row. */
+.switcher {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -344,10 +351,8 @@ const isCurrent = (name: string, id?: string) =>
   border-radius: var(--radius);
   text-align: left;
 }
-.sidebar :deep(.workspace:hover),
-.sidebar :deep(.user:hover),
-.sidebar :deep(.workspace[data-state="open"]),
-.sidebar :deep(.user[data-state="open"]) {
+.switcher:hover,
+.switcher[data-state="open"] {
   background: var(--hover);
 }
 .workspace-what {
@@ -381,7 +386,7 @@ const isCurrent = (name: string, id?: string) =>
   border-radius: var(--radius);
   font-size: var(--text-sm);
 }
-.invitation :deep(.btn) {
+.accept {
   align-self: flex-start;
 }
 .nav {
@@ -493,10 +498,10 @@ const isCurrent = (name: string, id?: string) =>
 .footer {
   margin-top: auto;
 }
-.sidebar :deep(.user) {
+.user {
   color: var(--muted);
 }
-.sidebar :deep(.user:hover) {
+.user:hover {
   color: var(--fg);
 }
 .user-icon {

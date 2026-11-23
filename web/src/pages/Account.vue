@@ -165,9 +165,11 @@ const settingBalance = ref(false);
         {{ t(`account_type.${account.type}`) }} · {{ account.currency }}
         <template v-if="account.person_id">
           ·
-          <RouterLink :to="{ name: 'person', params: { id: account.person_id } }">{{
-            t("person.all_debts")
-          }}</RouterLink>
+          <RouterLink
+            class="person-link"
+            :to="{ name: 'person', params: { id: account.person_id } }"
+            >{{ t("person.all_debts") }}</RouterLink
+          >
         </template>
         <template v-if="account.archived_at"> · {{ t("account.archived") }}</template>
       </template>
@@ -307,7 +309,7 @@ const settingBalance = ref(false);
 .muted {
   color: var(--muted);
 }
-:deep(.subtitle) a {
+.person-link {
   color: var(--accent);
   text-decoration: none;
 }

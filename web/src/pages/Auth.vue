@@ -188,6 +188,7 @@ function signInWith(provider: Provider) {
           <UiField v-if="withPassword" :label="t('auth.password')">
             <span class="secret">
               <UiTextField
+                class="secret-input"
                 v-model="password"
                 :type="visible ? 'text' : 'password'"
                 autocomplete="current-password"
@@ -317,7 +318,6 @@ h1 {
 .attempt {
   margin: 0;
 }
-.code :deep(input),
 .code {
   letter-spacing: 0.3em;
   font-variant-numeric: tabular-nums;
@@ -326,7 +326,7 @@ h1 {
   position: relative;
   display: block;
 }
-.secret :deep(input) {
+.secret-input {
   padding-right: 36px;
 }
 .eye {

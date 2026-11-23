@@ -391,14 +391,12 @@ defineExpose({ focus });
   background: color-mix(in oklch, var(--danger) 10%, transparent);
   color: var(--danger);
 }
-/* A choice inside a chip is the chip's text: no frame or width of its own;
-   its chevron as small as the kind's and the day's. */
-.composer-bar :deep(.part .ui-inline-choice) {
-  gap: var(--space-1);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+/* A menu's chip says it opens with a small arrow, as the choices' do. */
+.composer-bar :deep(.part .caret) {
+  width: 0.8em;
+  height: 0.8em;
+  margin-left: 2px;
+  vertical-align: -0.05em;
 }
 .composer-arrow {
   color: var(--muted);
@@ -433,7 +431,7 @@ defineExpose({ focus });
   box-shadow: var(--surface-shadow);
 }
 .composer:not(:focus-within) .composer-results,
-.composer:has(.ui-day-anchor[data-state="open"]) .composer-results {
+.composer:has(.ui-day-anchor [data-state="open"]) .composer-results {
   display: none;
 }
 </style>

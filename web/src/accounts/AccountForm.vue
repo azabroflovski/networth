@@ -136,9 +136,10 @@ async function submit() {
       columns="minmax(0, 1fr) 110px"
       :hint="owed ? t('account.debt_hint') : t('account.money_hint')"
     >
-      <UiField class="amount" :label="balanceCaption">
+      <UiField :label="balanceCaption">
         <UiAmountField
           v-model="opening"
+          large
           :exponent="exponentOf(currency)"
           :currency="currency"
           placeholder="0"
@@ -199,9 +200,5 @@ async function submit() {
 }
 .type.on svg {
   color: var(--accent);
-}
-.amount :deep(.amount) {
-  font-size: var(--text-lg);
-  font-weight: 600;
 }
 </style>

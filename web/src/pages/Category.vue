@@ -161,7 +161,13 @@ const { editing, amount, save: saveLimit, onKey } = limit;
       <!-- The limit set in place of the words, said as they say it. -->
       <UiLead v-if="editing" class="limit-field">
         {{ t("category.limit") }}
-        <UiAmountField v-model="amount" :currency="shownIn" :exponent="exponent" @keydown="onKey" />
+        <UiAmountField
+          v-model="amount"
+          style="width: 160px"
+          :currency="shownIn"
+          :exponent="exponent"
+          @keydown="onKey"
+        />
         {{ t("category.limit_from", { month: formatMonthSince(month, locale) }) }}
         <UiButton variant="primary" @click="saveLimit">{{ t("edit.save") }}</UiButton>
         <UiButton variant="quiet" @click="editing = null">{{ t("edit.cancel") }}</UiButton>
@@ -266,9 +272,6 @@ const { editing, amount, save: saveLimit, onKey } = limit;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-.limit-field :deep(input) {
-  width: 160px;
 }
 .chart {
   margin-top: var(--space-2);

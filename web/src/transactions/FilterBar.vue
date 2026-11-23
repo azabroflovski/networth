@@ -173,9 +173,11 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
       </UiMenu>
       <template v-for="menu in menus" :key="menu.key">
         <span v-if="menu.selected" class="chip">
-          <UiMenu :items="menu.items" :empty="menu.empty" class="chip-label">{{
-            menu.selected
-          }}</UiMenu>
+          <UiMenu :items="menu.items" :empty="menu.empty">
+            <template #trigger>
+              <button type="button" class="chip-label">{{ menu.selected }}</button>
+            </template>
+          </UiMenu>
           <button
             type="button"
             class="chip-clear"
@@ -187,9 +189,11 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
         </span>
       </template>
     </div>
-    <UiMenu :items="sorts" align="end" trigger="control" caret class="sort">
-      {{ t(`sort.${sort}`) }}
-    </UiMenu>
+    <span class="sort">
+      <UiMenu :items="sorts" align="end" trigger="control" caret>
+        {{ t(`sort.${sort}`) }}
+      </UiMenu>
+    </span>
   </div>
 </template>
 
@@ -258,7 +262,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 .search input::-webkit-search-cancel-button {
   display: none;
 }
-.filters :deep(.sort) {
+.sort {
   flex: none;
 }
 .count {
@@ -273,7 +277,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
   border: 1px solid var(--rule);
   border-radius: var(--radius);
 }
-.chip :deep(.chip-label) {
+.chip-label {
   height: 100%;
   padding: 0 var(--space-1) 0 var(--space-2);
 }

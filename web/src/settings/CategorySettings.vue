@@ -64,7 +64,9 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
 <template>
   <div class="head">
     <UiTabs v-model="showing" :options="kinds" />
-    <UiButton @click="startAdding(showing, null)"><PhPlus /> {{ t("settings.category") }}</UiButton>
+    <UiButton class="add" @click="startAdding(showing, null)"
+      ><PhPlus /> {{ t("settings.category") }}</UiButton
+    >
   </div>
   <div class="list">
     <div v-for="group in shown" :key="group.kind">
@@ -176,7 +178,7 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
   margin-bottom: var(--space-3);
   border-bottom: 1px solid var(--rule);
 }
-.head :deep(.btn) {
+.add {
   margin-bottom: var(--space-1);
 }
 .list {

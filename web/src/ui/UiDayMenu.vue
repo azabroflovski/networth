@@ -9,7 +9,8 @@ import UiMenu, { type MenuItem } from "./UiMenu.vue";
 // A day picked from a short text menu: today and the week before it, `also`
 // days (a payment's own day), and at the end "Другая дата…" opening the
 // calendar by it. Days after `max` are not offered, nor taken from the
-// calendar.
+// calendar. A trigger of the caller's own look goes in the `trigger` slot
+// (it gets the day's text), as in UiMenu.
 defineOptions({ inheritAttrs: false });
 const props = defineProps<{ also?: string[]; max?: string }>();
 const model = defineModel<string>({ required: true });
@@ -40,7 +41,12 @@ const items = computed<MenuItem[]>(() => [
 
 <template>
   <span class="ui-day-menu">
-    <UiMenu :items="items" trigger="text" caret v-bind="$attrs">{{ dayText(model) }}</UiMenu>
+    <UiMenu :items="items" trigger="text" caret v-bind="$attrs">
+      <template v-if="$slots.trigger" #trigger
+        ><slot name="trigger" :text="dayText(model)"
+      /></template>
+      {{ dayText(model) }}
+    </UiMenu>
     <UiDatePicker
       v-model="model"
       v-model:open="calendar"
@@ -57,9 +63,8 @@ const items = computed<MenuItem[]>(() => [
   display: inline-flex;
   flex: none;
 }
-/* Only where the calendar opens from: unseen, not clicked. The class
-   lands on the date picker's own trigger, out of this scope. */
-.ui-day-menu :deep(.ui-day-anchor) {
+/* Only where the calendar opens from: unseen, not clicked. */
+.ui-day-anchor {
   position: absolute;
   bottom: 0;
   left: 0;

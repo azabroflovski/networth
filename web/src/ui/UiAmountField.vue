@@ -4,10 +4,12 @@ import { locale, t } from "@/lib/i18n";
 import { caretAfter, formatInput, groupTyped, keptBefore, parseAmount } from "@/lib/money";
 
 // With a currency its code stays in the field, after the number.
+// large: the amount a form is about, set bigger than the fields around it.
 const props = defineProps<{
   exponent: number;
   currency?: string;
   invalid?: boolean;
+  large?: boolean;
 }>();
 const model = defineModel<string | null>({ default: null });
 defineOptions({ inheritAttrs: false });
@@ -72,6 +74,7 @@ function onBlur() {
       v-bind="$attrs"
       :value="text"
       class="amount num"
+      :class="{ large }"
       inputmode="decimal"
       autocomplete="off"
       :aria-invalid="error || invalid ? true : undefined"
@@ -156,5 +159,9 @@ function onBlur() {
 }
 .amount::placeholder {
   color: var(--muted);
+}
+.amount.large {
+  font-size: var(--text-lg);
+  font-weight: 600;
 }
 </style>

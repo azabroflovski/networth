@@ -14,6 +14,7 @@ const options = computed(() => store.people.map((p) => ({ value: p.id, label: p.
 <template>
   <span class="part" :class="{ missing }">
     <UiInlineCombobox
+      bare
       :value="personId"
       :options="options"
       :placeholder="t('transaction.fact.person')"

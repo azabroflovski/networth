@@ -220,7 +220,10 @@ const save = (changes: { name?: string; description?: string | null }) =>
           @update:open="(now: boolean) => (moving = now ? m.key : null)"
         >
           <PopoverTrigger as-child>
-            <UiButton :variant="m.primary ? 'primary' : undefined">
+            <UiButton
+              :variant="m.primary ? 'primary' : undefined"
+              :class="{ outlined: !m.primary }"
+            >
               <PhArrowUpRight v-if="m.direction === 'to'" />
               <PhArrowDownLeft v-else />
               {{ m.label }}
@@ -314,7 +317,8 @@ const save = (changes: { name?: string; description?: string | null }) =>
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
-.moves :deep(.btn:not(.primary):not(.quiet)) {
+/* Beside the main move, the others are framed: still buttons, a step back. */
+.outlined {
   border: 1px solid var(--rule-strong);
 }
 /* As the tables: steps without lines, the one under the pointer lit as a

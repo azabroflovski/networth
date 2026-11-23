@@ -11,7 +11,7 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from "reka-ui";
-import { computed, ref, watch } from "vue";
+import { computed, ref, useAttrs, watch } from "vue";
 import { t } from "@/lib/i18n";
 
 const props = defineProps<{
@@ -22,7 +22,13 @@ const props = defineProps<{
   placeholder?: string;
 }>();
 const model = defineModel<string[]>({ required: true });
+// class and style place it (they go on its root); the rest reach the button.
 defineOptions({ inheritAttrs: false });
+const attrs = useAttrs();
+const own = computed(() => {
+  const { class: _c, style: _s, ...rest } = attrs;
+  return rest;
+});
 const emit = defineEmits<{ close: [ids: string[]] }>();
 
 const open = ref(false);
@@ -65,47 +71,58 @@ async function createTag() {
 </script>
 
 <template>
-  <PopoverRoot v-model:open="open">
-    <PopoverTrigger
-      v-bind="$attrs"
-      class="tag-trigger"
-      :class="{ empty: !names.length }"
-      :disabled="disabled"
-      v-tip="names.length ? undefined : t('tags.title')"
-      @click.stop
-    >
-      <template v-if="names.length">
-        <span v-for="name in names" :key="name" class="tag">#{{ name }}</span>
-      </template>
-      <template v-else><PhTag />{{ placeholder }}</template>
-    </PopoverTrigger>
-    <PopoverPortal>
-      <PopoverContent class="ui-tags-content" side="bottom" align="start" :side-offset="4">
-        <ListboxRoot v-model="selected" multiple>
-          <ListboxFilter
-            v-model="search"
-            auto-focus
-            class="ui-tags-search"
-            :placeholder="t('tags.search')"
-            @keydown.enter="onEnter"
-          />
-          <ListboxContent class="ui-tags-list">
-            <ListboxItem v-for="tag in visible" :key="tag.id" :value="tag.id" class="ui-tags-item">
-              <span>{{ tag.name }}</span>
-              <ListboxItemIndicator><PhCheck /></ListboxItemIndicator>
-            </ListboxItem>
-          </ListboxContent>
-        </ListboxRoot>
-        <button v-if="canCreate" type="button" class="ui-tags-create" @click="createTag">
-          <PhPlus /> {{ t("tags.create", { name: search.trim() }) }}
-        </button>
-        <p v-if="!tags.length && !canCreate" class="ui-tags-empty">{{ t("tags.empty") }}</p>
-      </PopoverContent>
-    </PopoverPortal>
-  </PopoverRoot>
+  <span class="ui-tag-picker" :class="[attrs.class, { empty: !names.length }]" :style="attrs.style">
+    <PopoverRoot v-model:open="open">
+      <PopoverTrigger
+        v-bind="own"
+        class="tag-trigger"
+        :disabled="disabled"
+        v-tip="names.length ? undefined : t('tags.title')"
+        @click.stop
+      >
+        <template v-if="names.length">
+          <span v-for="name in names" :key="name" class="tag">#{{ name }}</span>
+        </template>
+        <template v-else><PhTag />{{ placeholder }}</template>
+      </PopoverTrigger>
+      <PopoverPortal>
+        <PopoverContent class="ui-tags-content" side="bottom" align="start" :side-offset="4">
+          <ListboxRoot v-model="selected" multiple>
+            <ListboxFilter
+              v-model="search"
+              auto-focus
+              class="ui-tags-search"
+              :placeholder="t('tags.search')"
+              @keydown.enter="onEnter"
+            />
+            <ListboxContent class="ui-tags-list">
+              <ListboxItem
+                v-for="tag in visible"
+                :key="tag.id"
+                :value="tag.id"
+                class="ui-tags-item"
+              >
+                <span>{{ tag.name }}</span>
+                <ListboxItemIndicator><PhCheck /></ListboxItemIndicator>
+              </ListboxItem>
+            </ListboxContent>
+          </ListboxRoot>
+          <button v-if="canCreate" type="button" class="ui-tags-create" @click="createTag">
+            <PhPlus /> {{ t("tags.create", { name: search.trim() }) }}
+          </button>
+          <p v-if="!tags.length && !canCreate" class="ui-tags-empty">{{ t("tags.empty") }}</p>
+        </PopoverContent>
+      </PopoverPortal>
+    </PopoverRoot>
+  </span>
 </template>
 
 <style scoped>
+.ui-tag-picker {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
 .tag-trigger {
   display: inline-flex;
   flex-wrap: nowrap;

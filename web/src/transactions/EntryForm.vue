@@ -481,6 +481,7 @@ defineExpose({ open: show, isOpen: open });
     <UiFieldRow columns="var(--amount-w) minmax(0, 1fr) minmax(0, 1fr)">
       <UiField class="amount-main" :label="form.split ? t('entry.total') : t('entry.amount')">
         <UiAmountField
+          large
           v-model="form.amount"
           :exponent="exponent"
           :currency="currency"
@@ -507,7 +508,7 @@ defineExpose({ open: show, isOpen: open });
         />
       </UiField>
 
-      <UiField v-else-if="form.kind === 'debt'" as="div" class="debt">
+      <UiField v-else-if="form.kind === 'debt'" as="div">
         <template #label>
           <UiMenu :items="debtWays" trigger="text" caret class="way">
             {{ debtCaption(form.direction) }}
@@ -593,7 +594,7 @@ defineExpose({ open: show, isOpen: open });
     />
 
     <div class="extras">
-      <UiDatePicker v-model="date" with-icon class="chip" />
+      <UiDatePicker v-model="date" with-icon chip />
       <span class="sep" />
       <UiTagPicker
         v-model="tags"
@@ -708,10 +709,6 @@ defineExpose({ open: show, isOpen: open });
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.amount-main :deep(.amount) {
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
 .split-note,
 .rate {
   align-self: center;
@@ -719,13 +716,6 @@ defineExpose({ open: show, isOpen: open });
 }
 .rate {
   grid-column: span 2;
-}
-/* The way money went is the caption itself, a menu of both ways. The
-   trigger renders inside UiMenu, out of this component's scope. */
-.debt :deep(.way) {
-  align-self: flex-start;
-  font-size: var(--text-sm);
-  line-height: 1.4;
 }
 .split {
   display: flex;
@@ -757,29 +747,11 @@ defineExpose({ open: show, isOpen: open });
   gap: var(--space-1);
   font-size: var(--text-sm);
 }
-/* Soft tinted chips, no frame: the form already has its border. */
-.extras :deep(.chip) {
-  margin: 0;
-  padding: 2px var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: var(--hover);
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-.extras :deep(.chip:hover) {
-  background: var(--hover-strong);
-  color: var(--fg);
-}
 .sep {
   width: 1px;
   height: 16px;
   margin: 0 var(--space-2);
   background: var(--rule);
-}
-.extras :deep(.tag-trigger.empty) {
-  opacity: 1;
 }
 .link {
   display: inline-flex;

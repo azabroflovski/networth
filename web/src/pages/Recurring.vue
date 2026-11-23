@@ -34,6 +34,8 @@ import UiCallout from "@/ui/UiCallout.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
+import UiTableHead from "@/ui/UiTableHead.vue";
+import UiTableRow from "@/ui/UiTableRow.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiNote from "@/ui/UiNote.vue";
 import UiMoney from "@/ui/UiMoney.vue";
@@ -226,8 +228,10 @@ function plainAmount(item: Recurring) {
   <!-- What it adds up to, in a sentence whose first words are the period's
        menu; the amounts stand out in it. Then what they mean. -->
   <UiLead v-if="sides.length" class="story">
-    <UiMenu :items="perMenu" trigger="text" class="per" :aria-label="t('recurring.per_label')">
-      {{ t(`recurring.per.${per}`) }}
+    <UiMenu :items="perMenu" :aria-label="t('recurring.per_label')">
+      <template #trigger>
+        <button type="button" class="per">{{ t(`recurring.per.${per}`) }}</button>
+      </template>
     </UiMenu>
     <template v-for="(side, i) in sides" :key="side.key">
       {{ ` ${t(i ? "recurring.and_get" : `recurring.${side.key}`)} ` }}
@@ -253,7 +257,7 @@ function plainAmount(item: Recurring) {
   </UiEmpty>
 
   <div v-else class="table">
-    <div class="head">
+    <UiTableHead class="head">
       <span>{{ t("recurring.column.name") }}</span>
       <span>{{ t("column.target") }}</span>
       <span>{{ t("column.account") }}</span>
@@ -261,9 +265,14 @@ function plainAmount(item: Recurring) {
       <span>{{ t("recurring.column.schedule") }}</span>
       <span>{{ t("recurring.column.next") }}</span>
       <span />
-    </div>
+    </UiTableHead>
 
-    <div v-for="item in items" :key="item.id" class="row" :class="{ paused: item.paused_at }">
+    <UiTableRow
+      v-for="item in items"
+      :key="item.id"
+      class="row"
+      :class="{ paused: item.paused_at }"
+    >
       <span class="cell name">
         <UiInlineText
           :value="item.description ?? ''"
@@ -329,19 +338,15 @@ function plainAmount(item: Recurring) {
         <template v-if="item.auto && !item.paused_at"> · {{ t("recurring.auto") }}</template>
         <span v-if="item.last_skipped && item.last_due_on" class="skipped">
           {{ t("recurring.skipped", { date: formatDay(item.last_due_on, locale) }) }} ·
-          <UiButton variant="link" @click="unskip(item)">{{ t("recurring.unskip") }}</UiButton>
+          <UiButton variant="link" class="unskip" @click="unskip(item)">{{
+            t("recurring.unskip")
+          }}</UiButton>
         </span>
       </span>
-      <span class="cell actions">
-        <UiMenu
-          :items="menu(item)"
-          align="end"
-          trigger="dots"
-          class="row-menu"
-          :aria-label="t('row.actions')"
-        />
+      <span class="cell actions ui-row-actions">
+        <UiMenu :items="menu(item)" align="end" trigger="dots" :aria-label="t('row.actions')" />
       </span>
-    </div>
+    </UiTableRow>
   </div>
   <!-- A check that failed is a problem with a way out; the rest, a quiet
        line. -->
@@ -379,13 +384,12 @@ function plainAmount(item: Recurring) {
 }
 /* The period, as the first words: "Каждый месяц", the sentence's own text,
    no caret; a dotted underline says it can be clicked, as on an estimate. */
-.story :deep(.per) {
-  color: inherit;
-  font: inherit;
+.per {
+  padding: 0;
   text-decoration: underline dotted var(--rule-strong);
   text-underline-offset: 4px;
 }
-.story :deep(.per:hover) {
+.per:hover {
   text-decoration-color: currentColor;
 }
 .amounts {
@@ -411,46 +415,6 @@ function plainAmount(item: Recurring) {
 .table {
   --cols: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr) 130px 120px 190px 28px;
 }
-.head,
-.row {
-  display: grid;
-  grid-template-columns: var(--cols);
-  gap: 0 var(--space-3);
-  align-items: center;
-  padding: 0 var(--space-2);
-}
-/* As the operations table: quiet column titles over a soft line, rows
-   parted by a fainter one kept off the edges, the row under the pointer lit
-   as a soft rounded band. */
-.head,
-.row {
-  position: relative;
-}
-.head {
-  padding-bottom: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.row {
-  min-height: var(--row-h);
-  border-radius: var(--radius-lg);
-}
-/* Only the column titles are underlined; rows go without lines, as the
-   transactions do, lit as a soft band under the pointer. */
-.head::after {
-  content: "";
-  position: absolute;
-  right: var(--space-2);
-  bottom: 0;
-  left: var(--space-2);
-  height: 1px;
-  background: var(--rule);
-  pointer-events: none;
-}
-.row:hover {
-  background: var(--hover-soft);
-}
-
 .cell {
   min-width: 0;
 }
@@ -466,25 +430,11 @@ function plainAmount(item: Recurring) {
 .paused > .cell:not(.actions) {
   opacity: 0.5;
 }
-.actions {
-  display: flex;
-  justify-content: flex-end;
-}
-/* The menu trigger is rendered by UiMenu, out of this component's scope.
-   Always there, faintly; clear on the row under the pointer. */
-.row :deep(.row-menu) {
-  opacity: 0.3;
-}
-.row:hover :deep(.row-menu),
-.row :deep(.row-menu:focus-visible),
-.row :deep(.row-menu[data-state="open"]) {
-  opacity: 1;
-}
 .skipped {
   display: block;
   font-size: var(--text-sm);
 }
-.skipped :deep(.link) {
+.unskip {
   color: var(--fg);
 }
 /* Narrow: a payment in three short lines, what and how much first. */
@@ -530,11 +480,6 @@ function plainAmount(item: Recurring) {
   .next {
     color: var(--muted);
     font-size: var(--text-sm);
-  }
-}
-@media (hover: none) {
-  .row :deep(.row-menu) {
-    opacity: 1;
   }
 }
 </style>

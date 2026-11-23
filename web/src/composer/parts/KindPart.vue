@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { type Kind, KINDS } from "@/composer/draft";
 import { t } from "@/lib/i18n";
+import { PhCaretDown } from "@phosphor-icons/vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 
 // The kind of the draft, changed from a menu; fixed while `disabled`.
@@ -19,5 +20,11 @@ const items = computed<MenuItem[]>(() =>
 
 <template>
   <span v-if="disabled" class="part fixed">{{ t(`type.${kind}`) }}</span>
-  <UiMenu v-else :items="items" trigger="text" caret class="part">{{ t(`type.${kind}`) }}</UiMenu>
+  <UiMenu v-else :items="items">
+    <template #trigger>
+      <button type="button" class="part">
+        {{ t(`type.${kind}`) }}<PhCaretDown class="caret" />
+      </button>
+    </template>
+  </UiMenu>
 </template>

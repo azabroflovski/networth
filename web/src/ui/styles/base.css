@@ -91,6 +91,15 @@ kbd {
 .ui-inline-choice[data-disabled] > svg {
   display: none;
 }
+/* Bare: the text of what holds it (a chip in the home field), no frame,
+   width or padding of its own. */
+.ui-inline-choice.bare {
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 /* In a table's rows (quiet) every cell would carry one: the chevron shows
    only under the pointer. */
 .ui-inline-choice.quiet > svg {

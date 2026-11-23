@@ -7,6 +7,8 @@ import { exponentOf } from "@/lib/money";
 import { money } from "@/lib/money/show";
 import type { useLimitEditor } from "@/category/limit";
 import UiAmountField from "@/ui/UiAmountField.vue";
+import UiTableHead from "@/ui/UiTableHead.vue";
+import UiTableRow from "@/ui/UiTableRow.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import type { Change, Row } from "./summary";
@@ -77,7 +79,7 @@ function tone(c: Change) {
 
 <template>
   <div class="table" :class="{ changes, limits }">
-    <div class="head">
+    <UiTableHead class="head">
       <span>{{ title }}</span>
       <span class="right">{{ t("report.col_amount") }}</span>
       <span class="right">{{ t("report.col_share") }}</span>
@@ -86,8 +88,8 @@ function tone(c: Change) {
         rows.some((r) => r.limit) || editor ? t("report.col_limit") : ""
       }}</span>
       <span />
-    </div>
-    <div v-for="row in rows" :key="row.id ?? 'none'" class="row">
+    </UiTableHead>
+    <UiTableRow v-for="row in rows" :key="row.id ?? 'none'" still class="row">
       <span class="name">
         <RouterLink :to="link(row)">{{ row.name }}</RouterLink>
         <span v-if="row.subs.length" class="subs">
@@ -116,6 +118,7 @@ function tone(c: Change) {
           <span v-if="editor && editing?.id === row.id" class="limit-field">
             <UiAmountField
               v-model="editor.amount.value"
+              style="width: 130px"
               :currency="currency"
               :exponent="exponentOf(currency)"
               @keydown="editor.onKey"
@@ -145,14 +148,10 @@ function tone(c: Change) {
           </template>
         </span>
       </span>
-      <UiMenu
-        class="row-menu"
-        :items="menu(row)"
-        align="end"
-        trigger="dots"
-        :aria-label="t('report.actions')"
-      />
-    </div>
+      <span class="menu ui-row-actions">
+        <UiMenu :items="menu(row)" align="end" trigger="dots" :aria-label="t('report.actions')" />
+      </span>
+    </UiTableRow>
   </div>
 </template>
 
@@ -170,33 +169,8 @@ function tone(c: Change) {
 .table.changes.limits {
   --cols: minmax(0, 1fr) 140px 70px 110px 280px 28px;
 }
-.head,
-.row {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--cols);
-  gap: 0 var(--space-4);
-  align-items: baseline;
-}
-.head {
-  padding-bottom: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
 .row {
   padding-block: var(--space-2);
-}
-/* Only the column titles are underlined; rows go without lines, as the
-   transactions do, and without a band under the pointer: they are read,
-   not picked. */
-.head::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 1px;
-  background: var(--rule);
 }
 .right {
   text-align: right;
@@ -265,18 +239,6 @@ function tone(c: Change) {
   gap: var(--space-2);
   color: var(--muted);
 }
-.limit-field :deep(input) {
-  width: 130px;
-}
-/* The ⋯ is always there, faintly; clear on the row under the pointer. */
-.row :deep(.row-menu) {
-  opacity: 0.3;
-}
-.row:hover :deep(.row-menu),
-.row :deep(.row-menu:focus-visible),
-.row :deep(.row-menu[data-state="open"]) {
-  opacity: 1;
-}
 .change.good {
   color: var(--income);
 }
@@ -297,9 +259,8 @@ function tone(c: Change) {
   .amount {
     grid-area: amount;
   }
-  .row :deep(.row-menu) {
+  .menu {
     grid-area: menu;
-    opacity: 1;
   }
   .meta {
     grid-area: meta;

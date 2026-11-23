@@ -158,13 +158,12 @@ onMounted(() => (nameField.value?.$el as HTMLInputElement | undefined)?.focus())
 </template>
 
 <style scoped>
+/* The date sits in line with the text inside the fields: the picker hangs
+   left of its box by its own padding, so the box makes room for it. */
 .inline {
   display: flex;
   align-items: center;
   min-height: var(--control-h);
-}
-/* In a form the date lines up with the text inside the fields, not past them. */
-.inline :deep(.date-trigger) {
-  margin-left: 0;
+  padding-left: var(--space-2);
 }
 </style>

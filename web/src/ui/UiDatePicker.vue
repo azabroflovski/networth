@@ -19,17 +19,28 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from "reka-ui";
-import { computed } from "vue";
+import { computed, useAttrs } from "vue";
 import { formatMonth, localDate, shiftDays } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 
-// `icon` shows a calendar icon instead of the date (the date is its title).
-// icon: the trigger is the calendar alone; withIcon: the calendar before the date.
-const props = defineProps<{ disabled?: boolean; icon?: boolean; withIcon?: boolean }>();
+// icon: the trigger is the calendar alone (the date is its title); withIcon:
+// the calendar before the date; chip: a soft chip, under a form's fields.
+const props = defineProps<{
+  disabled?: boolean;
+  icon?: boolean;
+  withIcon?: boolean;
+  chip?: boolean;
+}>();
 const model = defineModel<string>({ required: true });
 // Opened by its trigger, or from outside (a menu's "Change date").
 const open = defineModel<boolean>("open", { default: false });
+// class and style place it (they go on its root); the rest reach the button.
 defineOptions({ inheritAttrs: false });
+const attrs = useAttrs();
+const own = computed(() => {
+  const { class: _c, style: _s, ...rest } = attrs;
+  return rest;
+});
 
 const today = () => localDate();
 const label = computed(() => {
@@ -56,78 +67,85 @@ function pick(date: string) {
 </script>
 
 <template>
-  <PopoverRoot v-model:open="open">
-    <PopoverTrigger
-      v-bind="$attrs"
-      class="date-trigger"
-      :class="{ icon: props.icon }"
-      :disabled="props.disabled"
-      v-tip="props.icon ? label : undefined"
-    >
-      <PhCalendarBlank v-if="props.icon || props.withIcon" />
-      <template v-if="!props.icon">{{ label }}</template>
-    </PopoverTrigger>
-    <PopoverPortal>
-      <!-- Shut by a click outside, Esc or a pick, not by focus moving: opened
-           from a menu, the focus goes back to it as the calendar opens. -->
-      <PopoverContent
-        class="ui-date-content"
-        side="bottom"
-        align="start"
-        :side-offset="4"
-        @focus-outside.prevent
+  <span class="ui-date-picker" :class="attrs.class" :style="attrs.style">
+    <PopoverRoot v-model:open="open">
+      <PopoverTrigger
+        v-bind="own"
+        class="date-trigger"
+        :class="{ icon: props.icon, chip: props.chip }"
+        :disabled="props.disabled"
+        v-tip="props.icon ? label : undefined"
       >
-        <div class="ui-date-quick">
-          <button type="button" @click="pick(today())">{{ t("date.today_short") }}</button>
-          <button type="button" @click="pick(shiftDays(today(), -1))">
-            {{ t("date.yesterday_short") }}
-          </button>
-          <button type="button" @click="pick(shiftDays(today(), -2))">
-            {{ t("date.before_yesterday") }}
-          </button>
-        </div>
-        <CalendarRoot
-          v-slot="{ weekDays, grid }"
-          v-model="calendarValue"
-          :locale="locale"
-          :week-starts-on="1"
-          fixed-weeks
-          class="ui-calendar"
+        <PhCalendarBlank v-if="props.icon || props.withIcon" />
+        <template v-if="!props.icon">{{ label }}</template>
+      </PopoverTrigger>
+      <PopoverPortal>
+        <!-- Shut by a click outside, Esc or a pick, not by focus moving: opened
+           from a menu, the focus goes back to it as the calendar opens. -->
+        <PopoverContent
+          class="ui-date-content"
+          side="bottom"
+          align="start"
+          :side-offset="4"
+          @focus-outside.prevent
         >
-          <CalendarHeader class="ui-calendar-header">
-            <CalendarPrev class="ui-calendar-nav"><PhCaretLeft /></CalendarPrev>
-            <CalendarHeading class="ui-calendar-heading">
-              {{ formatMonth(grid[0]?.value.toString().slice(0, 7) ?? model.slice(0, 7), locale) }}
-            </CalendarHeading>
-            <CalendarNext class="ui-calendar-nav"><PhCaretRight /></CalendarNext>
-          </CalendarHeader>
-          <CalendarGrid
-            v-for="month in grid"
-            :key="month.value.toString()"
-            class="ui-calendar-grid"
+          <div class="ui-date-quick">
+            <button type="button" @click="pick(today())">{{ t("date.today_short") }}</button>
+            <button type="button" @click="pick(shiftDays(today(), -1))">
+              {{ t("date.yesterday_short") }}
+            </button>
+            <button type="button" @click="pick(shiftDays(today(), -2))">
+              {{ t("date.before_yesterday") }}
+            </button>
+          </div>
+          <CalendarRoot
+            v-slot="{ weekDays, grid }"
+            v-model="calendarValue"
+            :locale="locale"
+            :week-starts-on="1"
+            fixed-weeks
+            class="ui-calendar"
           >
-            <CalendarGridHead>
-              <CalendarGridRow>
-                <CalendarHeadCell v-for="day in weekDays" :key="day" class="ui-calendar-head">
-                  {{ day }}
-                </CalendarHeadCell>
-              </CalendarGridRow>
-            </CalendarGridHead>
-            <CalendarGridBody>
-              <CalendarGridRow v-for="(week, i) in month.rows" :key="i">
-                <CalendarCell v-for="day in week" :key="day.toString()" :date="day">
-                  <CalendarCellTrigger :day="day" :month="month.value" class="ui-calendar-day" />
-                </CalendarCell>
-              </CalendarGridRow>
-            </CalendarGridBody>
-          </CalendarGrid>
-        </CalendarRoot>
-      </PopoverContent>
-    </PopoverPortal>
-  </PopoverRoot>
+            <CalendarHeader class="ui-calendar-header">
+              <CalendarPrev class="ui-calendar-nav"><PhCaretLeft /></CalendarPrev>
+              <CalendarHeading class="ui-calendar-heading">
+                {{
+                  formatMonth(grid[0]?.value.toString().slice(0, 7) ?? model.slice(0, 7), locale)
+                }}
+              </CalendarHeading>
+              <CalendarNext class="ui-calendar-nav"><PhCaretRight /></CalendarNext>
+            </CalendarHeader>
+            <CalendarGrid
+              v-for="month in grid"
+              :key="month.value.toString()"
+              class="ui-calendar-grid"
+            >
+              <CalendarGridHead>
+                <CalendarGridRow>
+                  <CalendarHeadCell v-for="day in weekDays" :key="day" class="ui-calendar-head">
+                    {{ day }}
+                  </CalendarHeadCell>
+                </CalendarGridRow>
+              </CalendarGridHead>
+              <CalendarGridBody>
+                <CalendarGridRow v-for="(week, i) in month.rows" :key="i">
+                  <CalendarCell v-for="day in week" :key="day.toString()" :date="day">
+                    <CalendarCellTrigger :day="day" :month="month.value" class="ui-calendar-day" />
+                  </CalendarCell>
+                </CalendarGridRow>
+              </CalendarGridBody>
+            </CalendarGrid>
+          </CalendarRoot>
+        </PopoverContent>
+      </PopoverPortal>
+    </PopoverRoot>
+  </span>
 </template>
 
 <style scoped>
+.ui-date-picker {
+  display: inline-flex;
+}
 .date-trigger {
   display: inline-flex;
   align-items: center;
@@ -145,6 +163,19 @@ function pick(date: string) {
 .date-trigger:hover:not(:disabled),
 .date-trigger[data-state="open"] {
   border-color: var(--rule-strong);
+}
+/* A soft chip without a frame: the day under a form's fields. */
+.date-trigger.chip {
+  margin: 0;
+  padding: 2px var(--space-2);
+  background: var(--hover);
+  color: var(--muted);
+}
+.date-trigger.chip:hover:not(:disabled),
+.date-trigger.chip[data-state="open"] {
+  border-color: transparent;
+  background: var(--hover-strong);
+  color: var(--fg);
 }
 .date-trigger.icon {
   display: inline-grid;

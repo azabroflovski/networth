@@ -25,6 +25,7 @@ import { remove, update } from "@/workspace/transactions";
 import { failedToSave } from "@/ui/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
+import UiTableRow from "@/ui/UiTableRow.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiLoading from "@/ui/UiLoading.vue";
 import UiMoney from "@/ui/UiMoney.vue";
@@ -468,7 +469,7 @@ watch(
         class="row-form"
         @close="formEditing = null"
       />
-      <div
+      <UiTableRow
         v-else
         class="row"
         :class="{
@@ -537,7 +538,6 @@ watch(
             :tags="store.tags"
             :create="newTag"
             class="row-tags"
-            :class="{ empty: !(tx.tag_ids ?? []).length }"
             @click.stop
             @close="(ids: string[]) => saveTags(tx, ids)"
           />
@@ -609,14 +609,8 @@ watch(
           />
         </span>
 
-        <span class="cell actions">
-          <UiMenu
-            :items="rowMenu(tx)"
-            align="end"
-            trigger="dots"
-            class="row-menu"
-            :aria-label="t('row.actions')"
-          />
+        <span class="cell actions ui-row-actions">
+          <UiMenu :items="rowMenu(tx)" align="end" trigger="dots" :aria-label="t('row.actions')" />
         </span>
 
         <div v-for="(line, i) in row.lines" :key="i" class="line">
@@ -628,7 +622,7 @@ watch(
             :code="false"
           />
         </div>
-      </div>
+      </UiTableRow>
     </template>
   </div>
 
@@ -646,25 +640,6 @@ watch(
 }
 .table.with-balance {
   --cols: minmax(0, 1.7fr) minmax(0, 1fr) 150px 150px 28px;
-}
-/* The cells of a row stand on one line, the first: a second line in one of
-   them (a category's tags) goes under it and moves nothing else. A row of
-   one line sits in the middle of its height. */
-.row {
-  display: grid;
-  grid-template-columns: var(--cols);
-  gap: 0 var(--space-2);
-  align-items: baseline;
-  align-content: center;
-}
-/* Rows of a day go without lines, as the home page's lists: the one under
-   the pointer is lit as a soft rounded band. Days are parted by their
-   headings' lines and air. */
-.row {
-  position: relative;
-  min-height: var(--row-h);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-lg);
 }
 /* Days are the only headings, as in the journal: no row of column titles
    competes with them. */
@@ -714,7 +689,7 @@ watch(
 .with-balance .day-head {
   display: grid;
   grid-template-columns: var(--cols);
-  gap: 0 var(--space-2);
+  gap: 0 var(--space-3);
 }
 .with-balance .day-head > :first-child {
   grid-column: 1 / 3;
@@ -734,7 +709,7 @@ watch(
   font-size: var(--text-sm);
 }
 /* Only the anchor of the calendar: unseen, not clicked. */
-.row :deep(.row-date) {
+.row-date {
   position: absolute;
   top: 0;
   left: var(--space-2);
@@ -746,9 +721,6 @@ watch(
 /* How an account or a debt began is not an event of the month: quieter. */
 .row.opening .with-day .text {
   color: var(--muted);
-}
-.row:hover {
-  background: var(--hover-soft);
 }
 /* Just written or changed: marked until the next one, or a moment. */
 .row.fresh {
@@ -792,12 +764,12 @@ watch(
 .with-tags > .text {
   flex: 0 1 auto;
 }
-.with-tags :deep(.tag-trigger) {
+.row-tags {
   flex: none;
   max-width: 50%;
 }
 /* No tags yet: the way to add one waits at the far edge, clear of the name. */
-.with-tags :deep(.tag-trigger.empty) {
+.row-tags.empty {
   margin-left: auto;
 }
 /* With tags, they go under the category as a second, smaller line, not
@@ -808,7 +780,7 @@ watch(
   gap: 0;
   padding-block: var(--space-2);
 }
-.with-tags:has(.row-tags:not(.empty)) :deep(.tag-trigger) {
+.with-tags:has(.row-tags:not(.empty)) .row-tags {
   max-width: 100%;
   margin-left: calc(-1 * var(--space-1));
   font-size: var(--text-sm);
@@ -821,11 +793,11 @@ watch(
 .with-day > .text {
   min-width: 0;
 }
-.row :deep(.tag-trigger.empty) {
+.row .row-tags.empty {
   opacity: 0;
 }
-.row:hover :deep(.tag-trigger.empty),
-.row :deep(.tag-trigger[data-state="open"]) {
+.row:hover .row-tags.empty,
+.row-tags:has([data-state="open"]) {
   opacity: 1;
 }
 .locked .text {
@@ -878,21 +850,6 @@ watch(
 .fee {
   color: var(--muted);
 }
-.actions {
-  align-self: center;
-  text-align: right;
-}
-/* The menu trigger is rendered by UiMenu, out of this component's scope.
-   Always there, faintly, so its column reads as one and not a gap; clear on
-   the row under the pointer. */
-.row :deep(.row-menu) {
-  opacity: 0.3;
-}
-.row:hover :deep(.row-menu),
-.row :deep(.row-menu:focus-visible),
-.row :deep(.row-menu[data-state="open"]) {
-  opacity: 1;
-}
 .line {
   grid-column: 1 / -2;
   display: flex;
@@ -944,12 +901,6 @@ watch(
   .day-head {
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);
-  }
-}
-/* No hover on a touch screen: the row's ⋯ is always there. */
-@media (hover: none) {
-  .row :deep(.row-menu) {
-    opacity: 1;
   }
 }
 /* Lined up with the page title: there is no table to indent it into. */
