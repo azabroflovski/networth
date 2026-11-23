@@ -1,29 +1,25 @@
 <script setup lang="ts">
-import { PhPlus, PhX } from "@phosphor-icons/vue";
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { onBeforeRouteLeave } from "vue-router";
+import { PhX } from "@phosphor-icons/vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import type { Transaction } from "@/lib/api/types";
-import { ApiError } from "@/lib/api/client";
-import { ask } from "@/ui/confirm";
 import { createCategory } from "@/workspace/categories";
 import { createPerson } from "@/workspace/people";
 import { exponentOf } from "@/lib/money";
 import type { PostInput } from "@/workspace/transactions";
-import { post, postMany, update } from "@/workspace/transactions";
+import { post, update } from "@/workspace/transactions";
 import { store } from "@/workspace/store";
-import { formatDay, localDate } from "@/lib/dates";
-import { errorText, example, locale, t } from "@/lib/i18n";
-import { isZero, sumDecimals, toDecimal, toMinor } from "@/lib/money";
+import { localDate } from "@/lib/dates";
+import { example, locale, t } from "@/lib/i18n";
+import { toDecimal, toMinor } from "@/lib/money";
 import { formatRate } from "@/rates/format";
 import { failedToSave, showInfo } from "@/ui/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
-import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
+import UiCombobox from "@/ui/UiCombobox.vue";
 import UiDatePicker from "@/ui/UiDatePicker.vue";
 import UiField from "@/ui/UiField.vue";
 import UiFieldRow from "@/ui/UiFieldRow.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
-import UiMoney from "@/ui/UiMoney.vue";
 import UiTagPicker from "@/ui/UiTagPicker.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 import { inputOf } from "./draft";
@@ -37,7 +33,11 @@ import {
   rateOf,
   remainder,
 } from "./form";
-import { accountOptions, categoryName, categoryOptions } from "./options";
+import { categoryChoices, personChoices, toAccountChoices } from "./choices";
+import EntryQueue from "./EntryQueue.vue";
+import { accountOptions } from "./options";
+import SplitLines from "./SplitLines.vue";
+import { useEntryQueue } from "./useEntryQueue";
 import { accountById, currencyOf, debtAction, materialize, newTag } from "./targets";
 
 // The form above the list: hidden until asked for, it stays open for a
@@ -66,6 +66,7 @@ const tags = ref<string[]>([...(editing?.tag_ids ?? [])]);
 const tried = ref(false);
 const saving = ref(false);
 const root = ref<HTMLElement>();
+const splitLines = ref<{ focusLast: () => void }>();
 const categorySearch = ref("");
 const personSearch = ref("");
 
@@ -115,29 +116,6 @@ function setKind(kind: EntryKind) {
   tried.value = false;
 }
 
-// The category field also takes an account or a person: typing a name
-// there switches the kind, so a transfer needs no trip to the tabs. A new
-// category comes last: "Саша" means the person, not a category to create.
-function categoryChoices(): Option[] {
-  const kind = form.value.kind === "income" ? "income" : "expense";
-  const options: Option[] = categoryOptions(kind);
-  const name = categorySearch.value.trim();
-  if (!name) return options;
-  const same = (label: string) => label.toLowerCase() === name.toLowerCase();
-  for (const a of accountOptions.value)
-    if (a.value !== form.value.accountId)
-      options.push({ value: `acc:${a.value}`, label: a.label, group: t("target.group.transfer") });
-  for (const p of store.people)
-    options.push({ value: `person:${p.id}`, label: p.name, group: t("target.group.debt") });
-  if (!options.some((o) => same(o.label)))
-    options.push({
-      value: `new:${name}`,
-      label: t(`target.new_${kind}`, { name }),
-      group: t("target.create"),
-    });
-  return options;
-}
-
 const category = computed({
   get: () => form.value.categoryId,
   set: (value: string | null) => {
@@ -161,25 +139,6 @@ async function pickCategory(value: string | null) {
   } else {
     form.value.categoryId = value;
   }
-}
-
-const toAccountChoices = computed<Option[]>(() =>
-  accountOptions.value
-    .filter((a) => a.value !== form.value.accountId)
-    .map((a) => {
-      const other = currencyOf(a.value);
-      return other && other !== currency.value
-        ? { ...a, hint: `${t("target.exchange")} · ${other}` }
-        : a;
-    }),
-);
-
-function personChoices(): Option[] {
-  const options: Option[] = store.people.map((p) => ({ value: p.id, label: p.name }));
-  const name = personSearch.value.trim();
-  if (name && !options.some((o) => o.label.toLowerCase() === name.toLowerCase()))
-    options.push({ value: `new:${name}`, label: t("entry.new_person", { name }) });
-  return options;
 }
 
 const person = computed({
@@ -237,20 +196,7 @@ function toggleSplit() {
     { categoryId: null, amount: null },
   ];
   f.split = true;
-  focusLine();
-}
-
-// A new line gets what is left to share out.
-function addLine() {
-  const rest = left.value && !isZero(left.value) && !left.value.startsWith("-") ? left.value : null;
-  form.value.lines.push({ categoryId: null, amount: rest });
-  focusLine();
-}
-
-async function focusLine() {
-  await nextTick();
-  const inputs = root.value?.querySelectorAll<HTMLInputElement>(".split-line input");
-  inputs?.[inputs.length - 2]?.focus();
+  splitLines.value?.focusLast();
 }
 
 // Once the kind switched the category field is gone: the description is
@@ -286,66 +232,19 @@ function reset() {
   focus();
 }
 
-// Operations typed in a row and sent together (Shift+Enter puts the entry
-// here, Enter sends all). Nothing is written until the queue is sent.
-type Queued = {
-  input: PostInput & { idempotency_key: string };
-  title: string;
-  target: string;
-  amount: string;
-  currency: string;
-  error: string | null;
-};
-const queue = ref<Queued[]>([]);
-
-const accountName = (id: string) => accountById(id)?.name ?? "";
-
-function queuedView(input: PostInput): Omit<Queued, "input" | "error"> {
-  const view = (source: string, target: string, amount: string) => ({
-    title: input.description ?? t(`type.${input.type}`),
-    target,
-    amount: input.type === "income" ? amount : `-${amount}`,
-    currency: currencyOf(source) ?? "",
-  });
-  switch (input.type) {
-    case "expense":
-    case "income": {
-      const names = input.lines.map((l) => categoryName(l.category_id)).filter(Boolean);
-      const total = sumDecimals(input.lines.map((l) => l.amount));
-      return view(input.account_id, names.join(", "), total);
-    }
-    case "transfer":
-      return view(input.from_account_id, accountName(input.to_account_id), input.amount);
-    case "exchange":
-      return view(input.from_account_id, accountName(input.to_account_id), input.from_amount);
-  }
-}
+const { queue, add: addToQueue, send: sendQueue } = useEntryQueue();
 
 // Moves the entry into the queue; false if it is incomplete.
 async function enqueue(): Promise<boolean> {
   const input = await prepare();
   if (!input) return false;
-  queue.value.push({
-    input: { ...input, idempotency_key: crypto.randomUUID() },
-    ...queuedView(input),
-    error: null,
-  });
+  addToQueue(input);
   reset();
   return true;
 }
 
 async function hold() {
   if (!saving.value) await enqueue().catch(failedToSave);
-}
-
-// Validation errors of the batch come keyed transactions.<index>.<field>.
-function markQueueErrors(error: unknown) {
-  if (!(error instanceof ApiError)) return;
-  for (const [field, detail] of Object.entries(error.fields)) {
-    const index = Number(/^transactions\.(\d+)\./.exec(field)?.[1]);
-    const item = queue.value[index];
-    if (item && !item.error) item.error = errorText(detail.code);
-  }
 }
 
 // The list below shows a month or a filter: what is saved outside it is said,
@@ -375,12 +274,9 @@ async function submit() {
     }
     // With a queue, Enter sends it, the filled entry included.
     if (form.value.amount && !(await enqueue())) return;
-    for (const item of queue.value) item.error = null;
-    noteHidden(await postMany(queue.value.map((item) => item.input)));
-    queue.value = [];
+    noteHidden(await sendQueue());
     focus();
   } catch (error) {
-    markQueueErrors(error);
     failedToSave(error);
   } finally {
     saving.value = false;
@@ -429,27 +325,9 @@ function onKey(event: KeyboardEvent) {
   }
 }
 
-// Leaving the page drops the queue: ask first.
-onBeforeRouteLeave(
-  () =>
-    queue.value.length === 0 ||
-    ask({
-      title: t("entry.queue_leave_title"),
-      text: t("entry.queue_leave", { count: queue.value.length }),
-      confirm: t("entry.queue_leave_confirm"),
-      cancel: t("entry.queue_stay"),
-      danger: true,
-    }),
-);
-
-function onBeforeUnload(event: BeforeUnloadEvent) {
-  if (queue.value.length) event.preventDefault();
-}
 onMounted(() => {
-  window.addEventListener("beforeunload", onBeforeUnload);
   if (editing) focus();
 });
-onUnmounted(() => window.removeEventListener("beforeunload", onBeforeUnload));
 
 // `isOpen`: the page hides its own "add" button while the form is there.
 defineExpose({ open: show, isOpen: open });
@@ -459,9 +337,9 @@ defineExpose({ open: show, isOpen: open });
   <section v-if="open" ref="root" class="entry" @keydown="onKey">
     <header class="head">
       <h2 class="title">{{ heading }}</h2>
-      <button type="button" class="icon" v-tip="t('entry.close')" @click="close">
+      <UiButton icon v-tip="t('entry.close')" :aria-label="t('entry.close')" @click="close">
         <PhX />
-      </button>
+      </UiButton>
     </header>
     <div class="kinds" role="tablist">
       <button
@@ -502,7 +380,7 @@ defineExpose({ open: show, isOpen: open });
       <UiField v-if="form.kind === 'transfer'" as="div" :label="t('entry.to_account')">
         <UiCombobox
           v-model="form.toAccountId"
-          :options="toAccountChoices"
+          :options="toAccountChoices(form.accountId, currency)"
           :invalid="missing(form.toAccountId)"
           :placeholder="t('entry.account')"
         />
@@ -517,7 +395,7 @@ defineExpose({ open: show, isOpen: open });
         <UiCombobox
           v-model="person"
           v-model:search="personSearch"
-          :options="personChoices()"
+          :options="personChoices(personSearch)"
           :invalid="missing(form.personId)"
           :placeholder="t('entry.person_placeholder')"
         />
@@ -527,7 +405,13 @@ defineExpose({ open: show, isOpen: open });
         <UiCombobox
           v-model="category"
           v-model:search="categorySearch"
-          :options="categoryChoices()"
+          :options="
+            categoryChoices(
+              form.kind === 'income' ? 'income' : 'expense',
+              categorySearch,
+              form.accountId,
+            )
+          "
           :placeholder="t('entry.category_placeholder')"
           :none="t('transaction.no_category')"
         />
@@ -548,44 +432,16 @@ defineExpose({ open: show, isOpen: open });
       <span class="note rate">{{ rate }}</span>
     </UiFieldRow>
 
-    <div v-if="form.split" class="split">
-      <div v-for="(line, i) in form.lines" :key="i" class="split-line">
-        <UiCombobox
-          v-model="line.categoryId"
-          :options="categoryOptions(form.kind === 'income' ? 'income' : 'expense')"
-          :placeholder="t('entry.category')"
-          :none="t('transaction.no_category')"
-        />
-        <UiAmountField
-          v-model="line.amount"
-          :exponent="exponent"
-          :currency="currency"
-          :invalid="missing(line.amount)"
-          placeholder="0"
-        />
-        <button
-          type="button"
-          class="icon"
-          v-tip="t('entry.remove_line')"
-          :disabled="form.lines.length <= 1"
-          @click="form.lines.splice(i, 1)"
-        >
-          <PhX />
-        </button>
-      </div>
-      <div class="split-foot">
-        <button type="button" class="link" @click="addLine">
-          <PhPlus /> {{ t("entry.add_line") }}
-        </button>
-        <span v-if="left !== null" :class="{ warn: !isZero(left) }">
-          <template v-if="isZero(left)">{{ t("entry.shared") }}</template>
-          <template v-else>
-            {{ left.startsWith("-") ? t("entry.over") : t("entry.left") }}
-            <UiMoney format="full" :value="left.replace('-', '')" :currency="currency ?? ''" />
-          </template>
-        </span>
-      </div>
-    </div>
+    <SplitLines
+      v-if="form.split"
+      ref="splitLines"
+      v-model="form.lines"
+      :kind="form.kind === 'income' ? 'income' : 'expense'"
+      :exponent="exponent"
+      :currency="currency"
+      :left="left"
+      :tried="tried"
+    />
 
     <UiTextField
       v-model="form.description"
@@ -612,30 +468,7 @@ defineExpose({ open: show, isOpen: open });
       </button>
     </div>
 
-    <div v-if="queue.length" class="queue">
-      <div
-        v-for="(item, i) in queue"
-        :key="item.input.idempotency_key"
-        class="queued"
-        :class="{ failed: item.error }"
-      >
-        <span class="text">{{ item.title }}</span>
-        <span class="text muted">{{ item.target }}</span>
-        <span class="text muted">{{ formatDay(item.input.occurred_on ?? "", locale) }}</span>
-        <span class="money" :class="{ income: item.input.type === 'income' }">
-          <UiMoney
-            format="full"
-            :value="item.amount"
-            :currency="item.currency"
-            :sign="item.input.type === 'income' ? 'always' : 'auto'"
-          />
-        </span>
-        <button type="button" class="icon" v-tip="t('entry.unqueue')" @click="queue.splice(i, 1)">
-          <PhX />
-        </button>
-        <span v-if="item.error" class="queued-error">{{ item.error }}</span>
-      </div>
-    </div>
+    <EntryQueue v-if="queue.length" v-model="queue" />
 
     <footer class="foot">
       <span v-if="editing" class="muted">{{ t("entry.hint_edit") }}</span>
@@ -717,29 +550,6 @@ defineExpose({ open: show, isOpen: open });
 .rate {
   grid-column: span 2;
 }
-.split {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-left: calc(var(--amount-w) + var(--space-3));
-}
-.split-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px 26px;
-  gap: var(--space-2);
-  align-items: center;
-}
-.split-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-right: calc(26px + var(--space-2));
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.warn {
-  color: var(--danger);
-}
 .extras {
   display: flex;
   flex-wrap: wrap;
@@ -772,44 +582,8 @@ defineExpose({ open: show, isOpen: open });
 .split-toggle {
   margin-left: auto;
 }
-.split-foot .link {
-  margin-left: calc(-1 * var(--space-2));
-}
-.queue {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--rule);
-}
-.queued {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 110px 150px 26px;
-  gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius);
-  background: var(--hover);
-}
-.text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .muted {
   color: var(--muted);
-}
-.money {
-  text-align: right;
-  font-weight: 500;
-}
-.money.income {
-  color: var(--income);
-}
-.queued-error {
-  grid-column: 1 / -1;
-  color: var(--danger);
-  font-size: var(--text-sm);
 }
 .foot-actions {
   display: flex;
@@ -822,30 +596,8 @@ defineExpose({ open: show, isOpen: open });
   gap: var(--space-3);
   font-size: var(--text-sm);
 }
-.icon {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-.icon:hover:not(:disabled) {
-  color: var(--fg);
-  background: var(--hover);
-}
-.icon:disabled {
-  visibility: hidden;
-}
 /* Narrow screens: one field under another. */
 @media (max-width: 640px) {
-  .split {
-    padding-left: 0;
-  }
   .foot .muted {
     display: none;
   }

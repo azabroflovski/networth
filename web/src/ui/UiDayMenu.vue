@@ -48,8 +48,9 @@ const items = computed<MenuItem[]>(() => [
       {{ dayText(model) }}
     </UiMenu>
     <UiDatePicker
-      v-model="model"
+      :model-value="model"
       v-model:open="calendar"
+      @update:model-value="pick"
       icon
       class="ui-day-anchor"
       tabindex="-1"

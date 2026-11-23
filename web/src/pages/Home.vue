@@ -11,7 +11,7 @@ import { recentTransactions } from "@/workspace/transactions";
 import { store } from "@/workspace/store";
 import { formatMonthOf, localDate, monthRange, shiftMonth } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
-import { isZero, negate, sumDecimals, typedAmount } from "@/lib/money";
+import { isZero, negate, sumDecimals } from "@/lib/money";
 import { money } from "@/lib/money/show";
 import { newAccountDialog } from "@/accounts/NewAccountDialog.vue";
 import { failedToLoad } from "@/ui/notice";

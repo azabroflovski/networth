@@ -159,9 +159,9 @@ function close() {
         <header class="ui-start-head">
           <span class="ui-start-title">{{ t("start.title") }}</span>
           <span class="ui-start-count">{{ t("start.count", { done, total: steps.length }) }}</span>
-          <button type="button" class="ui-start-close" v-tip="t('start.close')" @click="close">
+          <UiButton icon v-tip="t('start.close')" :aria-label="t('start.close')" @click="close">
             <PhX />
-          </button>
+          </UiButton>
         </header>
         <div
           v-for="step in steps"
@@ -265,21 +265,6 @@ function close() {
   flex: 1;
   color: var(--muted);
   font-size: var(--text-sm);
-}
-.ui-start-close {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-.ui-start-close:hover {
-  background: var(--hover);
-  color: var(--fg);
 }
 .ui-start-step {
   display: grid;

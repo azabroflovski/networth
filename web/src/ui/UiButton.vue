@@ -1,15 +1,18 @@
 <script setup lang="ts">
+// icon: a small square button holding an icon alone (×, a line's removal);
+// its words go in v-tip and aria-label.
 withDefaults(
   defineProps<{
     variant?: "default" | "primary" | "danger" | "quiet" | "link";
     type?: "button" | "submit";
+    icon?: boolean;
   }>(),
   { variant: "default", type: "button" },
 );
 </script>
 
 <template>
-  <button :type="type" :class="['btn', variant]">
+  <button :type="type" :class="['btn', variant, { icon }]">
     <slot />
   </button>
 </template>
@@ -62,6 +65,16 @@ withDefaults(
   color: var(--muted);
 }
 .quiet:hover {
+  color: var(--fg);
+}
+.icon {
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--muted);
+}
+.icon:hover {
   color: var(--fg);
 }
 /* An action inside text: no frame, underlined on hover. */

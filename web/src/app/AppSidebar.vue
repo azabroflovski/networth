@@ -16,7 +16,6 @@ import { store } from "@/workspace/store";
 import { PAGES } from "./pages";
 import { dueNow } from "@/recurring/due";
 import { palette, paletteKeys } from "@/command/palette";
-import { localDate } from "@/lib/dates";
 import { LANGUAGES, locale, t } from "@/lib/i18n";
 import { THEMES, theme } from "./theme";
 import { isZero, negate } from "@/lib/money";
@@ -119,7 +118,6 @@ const active = computed(() => store.accounts.filter((a) => !a.archived_at));
 const archived = computed(() => store.accounts.filter((a) => a.archived_at));
 const ownAccounts = computed(() => active.value.filter((a) => !debtTypes.has(a.type)));
 const loans = computed(() => active.value.filter((a) => a.type === "loan"));
-const debtAccounts = computed(() => active.value.filter((a) => debtTypes.has(a.type)));
 
 // One row per person, with a balance per currency: plus when they owe me.
 // Those with nothing owed wait under "settled", as archived accounts do.
