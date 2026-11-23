@@ -39,16 +39,35 @@ defmodule Networth.Web.ReportsTest do
                "total" => "250.50",
                "categories" => [%{"category_id" => nil, "total" => "250.50"}]
              },
-             "income" => %{"total" => "0.00", "categories" => []}
+             "income" => %{"total" => "0.00", "recurring" => "0.00", "categories" => []}
            } = uzs
 
-    assert {200, %{"report" => %{"currencies" => [net_worth]}}} =
+    only = "#{period}&account_ids[]=#{cash["id"]}"
+
+    assert {200, %{"report" => %{"currencies" => [%{"expense" => %{"total" => "250.50"}}]}}} =
+             request(:get, "/api/workspaces/#{ws}/reports/income-expense?#{only}", nil, token)
+
+    assert {200, %{"report" => %{"currencies" => [net_worth], "total" => total}}} =
              request(:get, "/api/workspaces/#{ws}/reports/net-worth?on=2026-10-04", nil, token)
+
+    # The workspace was made without accounts: its base currency is the
+    # dollar, and without rates the sum is left out of the total.
+    assert %{"currency" => "USD", "amount" => "0.00", "missing" => ["UZS"], "rates" => []} = total
+    assert [%{"currency" => "UZS", "converted" => nil}] = total["parts"]
+
+    assert {200, %{"report" => %{"total" => %{"currency" => "UZS", "amount" => "1000.00"}}}} =
+             request(
+               :get,
+               "/api/workspaces/#{ws}/reports/net-worth?on=2026-10-04&in=uzs",
+               nil,
+               token
+             )
 
     assert net_worth == %{
              "currency" => "UZS",
              "assets" => "1000.00",
              "liabilities" => "0.00",
+             "owed" => "0.00",
              "net" => "1000.00"
            }
 
@@ -77,7 +96,7 @@ defmodule Networth.Web.ReportsTest do
              request(:get, history, nil, token)
 
     assert september["on"] == "2026-09-30"
-    assert october == %{"on" => "2026-10-04", "currencies" => [net_worth]}
+    assert %{"on" => "2026-10-04", "currencies" => [^net_worth], "total" => ^total} = october
 
     assert {200,
             %{"report" => %{"on" => "2026-10-04", "accounts" => [%{"balance" => "1000.00"}]}}} =

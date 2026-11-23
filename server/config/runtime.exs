@@ -20,6 +20,7 @@ config :networth,
   pool_size: String.to_integer(System.get_env("POOL_SIZE", "10")),
   port: String.to_integer(System.get_env("PORT", "4000")),
   server: config_env() != :test,
+  jobs_runner: config_env() != :test,
   secure_cookies: config_env() == :prod,
   # The app's own address, where providers send people back.
   public_url:

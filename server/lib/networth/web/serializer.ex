@@ -7,16 +7,29 @@ defmodule Networth.Web.Serializer do
   alias Networth.Money
   alias Networth.Web.ErrorMessages
 
-  def user(u), do: Map.take(u, [:id, :email, :name, :language, :inserted_at, :has_password])
+  def user(u),
+    do:
+      u
+      |> Map.take([:id, :email, :name, :language, :inserted_at, :has_password])
+      |> Map.put(:settings, Networth.Users.settings(u))
 
   def workspace(w),
-    do: Map.take(w, [:id, :name, :timezone, :role, :deletion_scheduled_at, :inserted_at])
+    do:
+      Map.take(w, [
+        :id,
+        :name,
+        :timezone,
+        :base_currency,
+        :role,
+        :deletion_scheduled_at,
+        :inserted_at
+      ])
 
   def member(m), do: Map.take(m, [:user_id, :email, :name, :role, :inserted_at])
 
   def invitation(i), do: Map.take(i, [:id, :workspace_id, :workspace_name, :email, :inserted_at])
 
-  def currency(c), do: Map.take(c, [:code, :exponent, :name])
+  def currency(c), do: Map.take(c, [:code, :exponent, :cash_exponent, :name])
 
   def account(a) do
     a
@@ -33,6 +46,9 @@ defmodule Networth.Web.Serializer do
     ])
     |> Map.put(:balance, Money.format(a.balance, a.currency))
   end
+
+  def balance_change(%{account: account, transaction: transaction}),
+    do: %{account: account(account), transaction: transaction && transaction(transaction)}
 
   def session(s),
     do: Map.take(s, [:id, :method, :user_agent, :ip, :last_seen_at, :inserted_at, :current])
@@ -144,9 +160,12 @@ defmodule Networth.Web.Serializer do
             spent: Money.format(c.spent, c.currency),
             received: Money.format(c.received, c.currency)
           }
-        end
+        end,
+      total: %{spent: total(totals.total.spent), received: total(totals.total.received)}
     }
   end
+
+  def suggestion(s), do: Map.take(s, [:description, :type, :category_id, :accounts])
 
   def income_expense(report) do
     %{
@@ -158,15 +177,24 @@ defmodule Networth.Web.Serializer do
             currency: c.currency,
             income: breakdown(c.income, c.currency),
             expense: breakdown(c.expense, c.currency),
-            net: Money.format(c.net, c.currency)
+            net: Money.format(c.net, c.currency),
+            adjustments: Money.format(c.adjustments, c.currency)
           }
-        end)
+        end),
+      conversion: conversion(report.conversion)
     }
   end
+
+  # Nil when nothing was converted.
+  defp conversion(nil), do: nil
+
+  defp conversion(c),
+    do: %{currency: c.currency, missing: c.missing, rates: Enum.map(c.rates, &rate/1)}
 
   defp breakdown(b, currency) do
     %{
       total: Money.format(b.total, currency),
+      recurring: Money.format(b.recurring, currency),
       categories:
         Enum.map(b.categories, fn c ->
           %{
@@ -205,7 +233,8 @@ defmodule Networth.Web.Serializer do
                 }
               end)
           }
-        end)
+        end),
+      conversion: conversion(report.conversion)
     }
   end
 
@@ -236,13 +265,91 @@ defmodule Networth.Web.Serializer do
             currency: c.currency,
             assets: Money.format(c.assets, c.currency),
             liabilities: Money.format(c.liabilities, c.currency),
+            owed: Money.format(c.owed, c.currency),
             net: Money.format(c.net, c.currency)
           }
+        end),
+      total: total(report.total),
+      conversion: conversion(report.conversion)
+    }
+  end
+
+  def net_worth_history(report),
+    do: %{points: Enum.map(report.points, &net_worth/1), started_on: report.started_on}
+
+  # A rate said the way people say it: one unit of the dearer currency in
+  # the cheaper, by its source on its day.
+  def rate(%Networth.Rates.Rate{} = r) do
+    said = Networth.Rates.Rate.said(r)
+
+    %{
+      unit: said.from,
+      quote: said.to,
+      rate: Networth.Rates.Rate.plain(said.rate),
+      source: r.source,
+      on: r.on
+    }
+  end
+
+  def rates(overview) do
+    %{
+      base_currency: overview.base_currency,
+      currencies:
+        Enum.map(overview.currencies, fn %{currency: currency, rate: r} ->
+          %{currency: currency, rate: r && rate(r)}
         end)
     }
   end
 
-  def net_worth_history(report), do: %{points: Enum.map(report.points, &net_worth/1)}
+  def rate_source(s), do: %{name: s.name, home: s.home, on: s.on, updated_at: s.updated_at}
+
+  # As the source gives them, not turned the way people say them.
+  def source_rates(s) do
+    rates =
+      for r <- s.rates do
+        %{unit: r.from, quote: r.to, rate: Networth.Rates.Rate.plain(r.rate), on: r.on}
+      end
+
+    s |> rate_source() |> Map.put(:rates, rates)
+  end
+
+  def recurring_costs(costs), do: Map.new(costs, fn {type, side} -> {type, costs_side(side)} end)
+
+  defp costs_side(%{currencies: currencies, total: total}) do
+    %{
+      currencies:
+        for c <- currencies do
+          %{
+            currency: c.currency,
+            month: Money.format(c.month, c.currency),
+            half: Money.format(c.half, c.currency),
+            year: Money.format(c.year, c.currency)
+          }
+        end,
+      total: Map.new(total, fn {part, t} -> {part, total(t)} end)
+    }
+  end
+
+  def total(t) do
+    %{
+      currency: t.currency,
+      amount: Money.format(t.amount, t.currency),
+      missing: t.missing,
+      rates: Enum.map(t.rates, &rate/1),
+      parts:
+        for p <- t.parts do
+          %{
+            currency: p.currency,
+            amount: Money.format(p.amount, p.currency),
+            converted: p.converted && Money.format(p.converted, t.currency),
+            rate: p.rate && rate(p.rate)
+          }
+        end
+    }
+  end
+
+  # What the kind says about itself ("posted", "rates_on") sits beside the rest.
+  def job_status(status), do: status |> Map.delete(:about) |> Map.merge(status.about)
 
   def balances(report), do: %{on: report.on, accounts: Enum.map(report.accounts, &account/1)}
 
@@ -256,6 +363,7 @@ defmodule Networth.Web.Serializer do
       opening_balance: Money.format(r.opening_balance, currency),
       inflow: Money.format(r.inflow, currency),
       outflow: Money.format(r.outflow, currency),
+      adjusted: Money.format(r.adjusted, currency),
       closing_balance: Money.format(r.closing_balance, currency)
     }
   end

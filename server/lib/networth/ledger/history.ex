@@ -1,7 +1,7 @@
 defmodule Networth.Ledger.History do
   @moduledoc "Reading transactions: one by id, a filtered page and its totals, and the snapshot for the activity log."
 
-  alias Networth.{DB, Money, Params, Scope}
+  alias Networth.{DB, Money, Params, Rates, Scope, Workspaces}
   alias Networth.Ledger.{Debts, Entry, Exchange, Posting, Transaction}
 
   @select """
@@ -79,8 +79,10 @@ defmodule Networth.Ledger.History do
   @doc """
   What the operations `list` would find, all of them, summed as the report
   sums: how many, and per currency what was spent and what came in (income
-  and expense lines; transfers and corrections move nothing). With a category
-  filter only that category's lines count, not the rest of a split receipt.
+  and expense lines; transfers and corrections move nothing), and `total`,
+  all of it estimated in the base currency, each day by its rate. With a
+  category filter only that category's lines count, not the rest of a split
+  receipt.
   """
   def totals(%Scope{} = scope, params \\ %{}) do
     with {:ok, f} <- Params.all(filter_params(params)) do
@@ -104,23 +106,51 @@ defmodule Networth.Ledger.History do
              args ++ [id]}
         end
 
-      currencies =
+      days =
         DB.all(
           """
-          SELECT e.currency,
+          SELECT e.currency, t.occurred_on AS on,
             coalesce(sum(e.amount) FILTER (WHERE e.account_kind = 'expense'), 0)::bigint AS spent,
             coalesce(-sum(e.amount) FILTER (WHERE e.account_kind = 'income'), 0)::bigint AS received
-          FROM ledger_entries e
+          FROM ledger_entries e JOIN transactions t ON t.id = e.transaction_id
           WHERE e.transaction_id IN (#{matched})
             AND e.account_kind IN ('income', 'expense')#{lines}
-          GROUP BY e.currency ORDER BY e.currency
+          GROUP BY e.currency, t.occurred_on
           """,
           line_args
         )
+
+      currencies =
+        days
+        |> sum_by_currency()
         |> Enum.reject(&(&1.spent == 0 and &1.received == 0))
 
-      {:ok, %{count: count, currencies: currencies}}
+      # All of it in the base currency, each day by its own rate.
+      base = Workspaces.get(scope).base_currency
+
+      total =
+        Map.new([:spent, :received], fn key ->
+          amounts =
+            for d <- days, do: %{currency: d.currency, on: d.on, amount: Map.fetch!(d, key)}
+
+          {key, Rates.convert_days(scope, amounts, base)}
+        end)
+
+      {:ok, %{count: count, currencies: currencies, total: total}}
     end
+  end
+
+  defp sum_by_currency(rows) do
+    rows
+    |> Enum.group_by(& &1.currency)
+    |> Enum.map(fn {currency, rows} ->
+      %{
+        currency: currency,
+        spent: rows |> Enum.map(& &1.spent) |> Enum.sum(),
+        received: rows |> Enum.map(& &1.received) |> Enum.sum()
+      }
+    end)
+    |> Enum.sort_by(& &1.currency)
   end
 
   defp filter_params(params) do

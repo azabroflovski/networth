@@ -9,13 +9,13 @@ defmodule Networth.Recurring do
 
   Dates follow the schedule from `anchor_on`; the ones after the latest paid
   or skipped date are due, oldest first. A template with `auto` is paid by
-  `post_auto/0` on its dates.
+  `post_auto/1` on its dates.
   """
 
   require Logger
 
   alias Networth.{Accounts, Activity, Categories, DB, Ledger, Money, Params, Scope, Workspaces}
-  alias Networth.Recurring.Template
+  alias Networth.Recurring.{Costs, Template}
 
   @types ~w(expense income transfer)
   @units ~w(week month year)
@@ -30,6 +30,8 @@ defmodule Networth.Recurring do
      ORDER BY p.due_on DESC LIMIT 1) AS last_skipped
   FROM recurring r
   """
+
+  defdelegate costs(scope), to: Costs, as: :summary
 
   def list(%Scope{} = scope) do
     DB.all(
@@ -281,28 +283,40 @@ defmodule Networth.Recurring do
   end
 
   @doc """
-  Pays the due dates of every automatic template, up to today in its
-  workspace, acting as the template's author. A date that cannot be posted
-  (an archived account, an author who left) stays due and is logged.
+  The `recurring.post` job: pays the due dates of every automatic template
+  (of one workspace with `"workspace_id"`), up to today in its workspace,
+  acting as the template's author. A date that cannot be posted (an archived
+  account, an author who left) stays due and is logged. Returns how many
+  were paid, by workspace.
   """
-  def post_auto do
+  def post_auto(args \\ %{}) do
     templates =
       DB.all(
-        "SELECT id, workspace_id, created_by FROM recurring WHERE auto AND paused_at IS NULL",
-        []
+        """
+        SELECT id, workspace_id, created_by FROM recurring
+        WHERE auto AND paused_at IS NULL AND ($1::uuid IS NULL OR workspace_id = $1)
+        """,
+        [args["workspace_id"]]
       )
 
-    for %{id: id, workspace_id: workspace_id, created_by: user_id} <- templates,
-        {:ok, scope} <- [Workspaces.authorize(user_id, workspace_id)],
-        {:ok, template} <- [get(scope, id)],
-        due_on <- due_dates(template, Workspaces.today(scope)) do
-      case pay(scope, id, %{"due_on" => Date.to_iso8601(due_on)}) do
-        {:ok, _} -> :ok
-        error -> Logger.warning("recurring #{id} #{due_on} not posted: #{inspect(error)}")
-      end
-    end
+    posted =
+      for %{id: id, workspace_id: workspace_id, created_by: user_id} <- templates,
+          {:ok, scope} <- [Workspaces.authorize(user_id, workspace_id)],
+          {:ok, template} <- [get(scope, id)],
+          due_on <- due_dates(template, Workspaces.today(scope)),
+          reduce: %{} do
+        posted ->
+          case pay(scope, id, %{"due_on" => Date.to_iso8601(due_on)}) do
+            {:ok, _} ->
+              Map.update(posted, workspace_id, 1, &(&1 + 1))
 
-    :ok
+            error ->
+              Logger.warning("recurring #{id} #{due_on} not posted: #{inspect(error)}")
+              posted
+          end
+      end
+
+    {:ok, %{"posted" => posted}}
   end
 
   defp lock(scope, id) do

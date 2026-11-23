@@ -182,7 +182,8 @@ defmodule Networth.Ledger.EditingTest do
     end
 
     test "a reconciliation keeps its money", %{scope: scope, cash: cash} do
-      {:ok, adjustment} = Ledger.adjust_balance(scope, cash.id, %{"balance" => "999000"})
+      {:ok, %{transaction: adjustment}} =
+        Ledger.set_balance(scope, cash.id, %{"balance" => "999000"})
 
       for type <- ["opening_balance", "expense"] do
         assert {:error, {:invalid, %{"type" => %{code: :immutable}}}} =
@@ -194,10 +195,17 @@ defmodule Networth.Ledger.EditingTest do
                  })
       end
 
+      assert {:error, {:invalid, %{"occurred_on" => %{code: :immutable}}}} =
+               Ledger.update(scope, adjustment.id, %{
+                 "version" => adjustment.version,
+                 "occurred_on" => "2020-01-01"
+               })
+
       assert {:ok, %{description: "Counted"}} =
                Ledger.update(scope, adjustment.id, %{
                  "version" => adjustment.version,
-                 "description" => "Counted"
+                 "description" => "Counted",
+                 "occurred_on" => Date.to_iso8601(adjustment.occurred_on)
                })
     end
 

@@ -130,6 +130,24 @@ defmodule Networth.Web.AuthTest do
     assert {422, %{"errors" => %{"name" => %{"code" => "blank"}, "language" => %{}}}} =
              request(:patch, "/api/me", %{name: " ", language: "ru-RU"}, token)
 
+    assert {200, %{"user" => %{"settings" => %{"money_format" => "compact"}}}} =
+             request(:get, "/api/me", nil, token)
+
+    assert {200, %{"user" => %{"settings" => %{"money_format" => "full"}, "language" => "ru"}}} =
+             request(:patch, "/api/me", %{settings: %{money_format: "full"}}, token)
+
+    assert {200, %{"user" => %{"settings" => %{"money_format" => "full"}}}} =
+             request(:patch, "/api/me", %{settings: %{}}, token)
+
+    assert {422,
+            %{"errors" => %{"settings.money_format" => %{"code" => "invalid_choice"}} = errors}} =
+             request(:patch, "/api/me", %{settings: %{money_format: "big", theme: "x"}}, token)
+
+    assert %{"settings.theme" => %{"code" => "unknown_setting"}} = errors
+
+    assert {422, %{"errors" => %{"settings" => %{"code" => "not_object"}}}} =
+             request(:patch, "/api/me", %{settings: "full"}, token)
+
     password = "/api/me/password"
 
     assert {422, %{"errors" => %{"current_password" => %{"code" => "wrong_password"}}}} =

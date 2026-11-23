@@ -10,3 +10,5 @@ erl_crash.dump
 
 # Local settings and secrets
 .env
+# One's own data for development (mix db.seed runs it)
+server/priv/local/

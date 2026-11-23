@@ -18,7 +18,7 @@ defmodule Networth.Ledger do
   with amounts as decimal strings in major units.
   """
 
-  alias Networth.Ledger.{Adjustment, Batch, Editing, History, Posting}
+  alias Networth.Ledger.{Balance, Batch, Editing, History, Posting, Suggestion}
 
   @doc """
   Posts a new operation. Params by type:
@@ -54,14 +54,14 @@ defmodule Networth.Ledger do
   defdelegate post_opening_balance(scope, account, amount, occurred_on), to: Posting
 
   @doc """
-  Reconciles an account with its real balance: posts an `adjustment` for the
-  difference between `balance` (natural sign, decimal string) and the
-  recorded balance at the end of `occurred_on` (default today in the
-  workspace timezone). The difference goes to an equity account, so it does
-  not appear as income or expense. Returns `{:ok, nil}` when the balances
-  already match, so repeating a request posts nothing.
+  Sets an account's balance (natural sign, decimal string `balance`), the
+  one it shows, operations dated later included. The difference is posted today as an `adjustment` to an equity
+  account, outside income and expense; with `category_id`, as an expense or
+  income in it instead. `note` becomes the operation's description. Returns
+  `%{account: ..., transaction: nil | ...}`; the same balance again posts
+  nothing.
   """
-  defdelegate adjust_balance(scope, account_id, params), to: Adjustment
+  defdelegate set_balance(scope, account_id, params), to: Balance
 
   @doc """
   Edits a transaction. `version` is required; a concurrent edit returns
@@ -70,7 +70,7 @@ defmodule Networth.Ledger do
   as for `create/2`. Archived accounts and categories already in the operation
   may stay. An opening balance changes only its amount (`type`
   "opening_balance", `amount` in the account's natural sign); a
-  reconciliation keeps its money.
+  balance correction keeps its money and date.
   """
   defdelegate update(scope, id, params), to: Editing
 
@@ -90,6 +90,9 @@ defmodule Networth.Ledger do
   the next page; it is nil on the last page.
   """
   defdelegate list(scope, params \\ %{}), to: History
+
+  @doc "What an expense or income with this description is likely to be, and from which accounts; see `Networth.Ledger.Suggestion.suggest/2`."
+  defdelegate suggest(scope, params), to: Suggestion
 
   @doc "How many operations `list` would find with the same filters, and what they spent and brought in per currency."
   defdelegate totals(scope, params \\ %{}), to: History

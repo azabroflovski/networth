@@ -1,11 +1,12 @@
 defmodule Networth.Workspaces.Deletion do
   @moduledoc """
   Deleting a workspace: scheduled by its owner with a delay, cancellable,
-  then purged with all its data by `Networth.Maintenance`. The only place
-  where financial data is physically deleted.
+  then purged with all its data by the `workspace.purge` job queued for that
+  moment with the scheduling. The only place where financial data is
+  physically deleted.
   """
 
-  alias Networth.{Activity, DB, Params, Scope, Workspaces}
+  alias Networth.{Activity, DB, Jobs, Params, Scope, Workspaces}
 
   require Logger
 
@@ -35,6 +36,12 @@ defmodule Networth.Workspaces.Deletion do
           Activity.record(scope, "workspace.deletion_scheduled", "workspace", scope.workspace_id,
             data: %{"deletion_scheduled_at" => workspace.deletion_scheduled_at}
           )
+
+          {:ok, _} =
+            Jobs.enqueue("workspace.purge", %{"workspace_id" => scope.workspace_id},
+              key: purge_key(scope.workspace_id),
+              at: workspace.deletion_scheduled_at
+            )
         end
 
         workspace
@@ -53,6 +60,7 @@ defmodule Networth.Workspaces.Deletion do
 
         if cancelled == 1 do
           Activity.record(scope, "workspace.deletion_cancelled", "workspace", scope.workspace_id)
+          :ok = Jobs.cancel(purge_key(scope.workspace_id))
         end
 
         Workspaces.get(scope)
@@ -60,25 +68,19 @@ defmodule Networth.Workspaces.Deletion do
     end
   end
 
-  def purge_due_deletions do
-    "SELECT id FROM workspaces WHERE deletion_scheduled_at <= now()"
-    |> DB.all()
-    |> Enum.count(&(purge(&1.id) == {:ok, true}))
-  end
+  defp purge_key(workspace_id), do: "workspace.purge:#{workspace_id}"
 
-  # One failing workspace must not stop the others; the next run retries it.
-  defp purge(id) do
-    purge!(id)
-  rescue
-    error ->
-      Logger.error("Failed to purge workspace #{id}: #{Exception.message(error)}")
-      {:error, error}
+  # Nothing to do when the deletion was cancelled or moved later meanwhile:
+  # the job is safe to run again.
+  def purge(%{"workspace_id" => id}) do
+    {:ok, purged} = purge!(id)
+    {:ok, %{"purged" => purged}}
   end
 
   # Children first; in each table one statement deletes all rows, so
   # references between rows of the same table are checked once at its end.
   @purge_order ~w(activity_log recurring_payments recurring transaction_tags exchanges ledger_entries transactions
-                  budgets accounts people categories tags workspace_invitations workspace_members)
+                  budgets custom_rates accounts people categories tags workspace_invitations workspace_members)
 
   defp purge!(id) do
     DB.transaction(fn ->

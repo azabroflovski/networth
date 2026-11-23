@@ -11,6 +11,8 @@ defmodule Networth.Web.ErrorMessages do
   def text(:not_string, _), do: "must be a string"
   def text(:not_list, _), do: "must be a list"
   def text(:not_boolean, _), do: "must be a boolean"
+  def text(:not_object, _), do: "must be an object"
+  def text(:unknown_setting, _), do: "is not a setting"
 
   def text(:invalid_choice, %{allowed: allowed}),
     do: "must be one of: #{Enum.join(allowed, ", ")}"
@@ -29,6 +31,8 @@ defmodule Networth.Web.ErrorMessages do
     do: "#{c} allows at most #{d} decimal places"
 
   def text(:not_positive, _), do: "must be greater than zero"
+  def text(:too_precise, %{decimals: d}), do: "allows at most #{d} decimal places"
+  def text(:same_as, %{field: field}), do: "must differ from #{field}"
   def text(:negative, _), do: "must not be negative"
   def text(:too_large, _), do: "is too large"
   def text(:unsupported_currency, _), do: "is not a supported currency"
@@ -72,6 +76,10 @@ defmodule Networth.Web.ErrorMessages do
   def text(:requires_type, _), do: "requires type: money fields are replaced as a whole"
 
   def text(:before_from, _), do: "must not be before from"
+
+  def text(:invalid_groups, %{max: max}),
+    do: "must be up to #{max} groups, each a date and amounts in supported currencies"
+
   def text(:confirmation_mismatch, _), do: "must match the workspace name"
   def text(:name_mismatch, _), do: "must match the account's name"
 

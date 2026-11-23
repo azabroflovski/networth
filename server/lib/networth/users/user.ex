@@ -9,15 +9,17 @@ defmodule Networth.Users.User do
           email: String.t(),
           name: String.t(),
           language: String.t(),
+          settings: map(),
           inserted_at: DateTime.t(),
           has_password: boolean()
         }
 
-  defstruct [:id, :email, :name, :language, :inserted_at, :has_password]
+  defstruct [:id, :email, :name, :language, :settings, :inserted_at, :has_password]
 
   @doc "The columns of a user, of the table aliased `table`."
   def columns(table \\ "users"),
     do:
-      "#{table}.id, #{table}.email, #{table}.name, #{table}.language, #{table}.inserted_at, " <>
+      "#{table}.id, #{table}.email, #{table}.name, #{table}.language, #{table}.settings, " <>
+        "#{table}.inserted_at, " <>
         "#{table}.password_hash IS NOT NULL AS has_password"
 end

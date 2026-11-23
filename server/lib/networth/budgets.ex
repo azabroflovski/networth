@@ -99,19 +99,22 @@ defmodule Networth.Budgets do
 
   @doc """
   Limits in effect for `month` with spending: limit, spent, remaining
-  (negative when over budget) and percent spent (rounded down).
+  (negative when over budget) and percent spent (rounded down). With `in`,
+  only the limits in that currency, against all spending in it by the rates
+  (`Reports.income_expense/2`).
   """
   def report(%Scope{} = scope, params) do
-    with {:ok, month} <- month(scope, params) do
-      last_day = Date.end_of_month(month)
-
-      limits = limits(scope, month)
-
-      {:ok, %{currencies: currencies}} =
-        Reports.income_expense(scope, %{
-          "from" => Date.to_iso8601(month),
-          "to" => Date.to_iso8601(last_day)
-        })
+    with {:ok, month} <- month(scope, params),
+         {:ok, %{currencies: currencies}} <-
+           Reports.income_expense(
+             scope,
+             Map.merge(Map.take(params, ["in"]), %{
+               "from" => Date.to_iso8601(month),
+               "to" => Date.to_iso8601(Date.end_of_month(month))
+             })
+           ) do
+      into = params["in"] && String.upcase(params["in"])
+      limits = for l <- limits(scope, month), into == nil or l.currency == into, do: l
 
       spent =
         for %{currency: currency, expense: %{categories: tops}} <- currencies,

@@ -261,8 +261,17 @@ defmodule Networth.RecurringTest do
     netflix!(scope, card, %{"auto" => true, "anchor_on" => Date.to_iso8601(anchor)})
     netflix!(scope, card, %{"anchor_on" => Date.to_iso8601(anchor)})
 
-    :ok = Recurring.post_auto()
-    :ok = Recurring.post_auto()
+    assert {:ok, %{"posted" => %{} = posted}} = Recurring.post_auto()
+    assert posted == %{scope.workspace_id => 2}
+    assert {:ok, %{"posted" => again}} = Recurring.post_auto()
+    assert again == %{}
+
+    other = register!()
+
+    assert {:ok, %{"posted" => none}} =
+             Recurring.post_auto(%{"workspace_id" => other.scope.workspace_id})
+
+    assert none == %{}
 
     assert balance(scope, card.id) == -24_000_000
     assert length(due_on(scope, Date.to_iso8601(today))) == 2

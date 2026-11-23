@@ -59,15 +59,22 @@ end
 
 defmodule Mix.Tasks.Db.Seed do
   @shortdoc "Fills the database with demo data"
-  @moduledoc "Runs priv/seeds.exs: demo users and workspaces for development. Safe to run again."
+  @moduledoc """
+  Runs priv/seeds.exs: demo users and workspaces for development; then any
+  priv/local/*.exs (one's own data, kept out of git). Safe to run again.
+  """
   use Mix.Task
 
   @impl true
   def run(_args) do
     Mix.Task.run("app.config")
-    # Seeding needs the database, not the HTTP server.
+    # Seeding needs the database, not the HTTP server or the jobs runner.
     Application.put_env(:networth, :server, false)
+    Application.put_env(:networth, :jobs_runner, false)
     Mix.Task.run("app.start")
     Code.eval_file(Application.app_dir(:networth, "priv/seeds.exs"))
+
+    for file <- Path.wildcard(Application.app_dir(:networth, "priv/local/*.exs")) |> Enum.sort(),
+        do: Code.eval_file(file)
   end
 end

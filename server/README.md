@@ -26,9 +26,10 @@ mix run --no-halt             # API на http://localhost:4000
 | Команда | Что делает |
 |---|---|
 | `mix db.setup` / `db.migrate` | создать БД, если нет, и применить новые миграции / только миграции |
-| `mix db.reset` | удалить и создать заново (в prod запрещено) |
-| `mix db.seed` | демо-данные через функции ядра; повтор ничего не меняет |
+| `mix db.reset` | удалить и создать заново, **данные dev-базы пропадут** (в prod запрещено) |
+| `mix db.seed` | демо-данные через функции ядра, затем свои скрипты из `priv/local/*.exs` (вне git); повтор ничего не меняет |
 | `mix test` | тесты на тестовой БД, последовательно, с очисткой таблиц |
+| `mix jobs.run <вид> [json]` | выполнить фоновую задачу сейчас, через очередь, и показать итог (`mix jobs.run recurring.post`) |
 
 **Миграции** — `priv/migrations/NNNN_name.sql`, каждая в одной транзакции, только вперёд. Пока нет развёрнутых баз, правятся на месте (`mix db.reset`).
 
@@ -38,6 +39,7 @@ mix run --no-halt             # API на http://localhost:4000
 MIX_ENV=prod mix release
 _build/prod/rel/networth/bin/networth eval "Networth.Release.migrate()"
 _build/prod/rel/networth/bin/networth start
+_build/prod/rel/networth/bin/networth eval 'Networth.Release.run_job("recurring.post")'  # задача вручную
 ```
 
 Или `docker build -t networth .` (Debian slim). `GET /health` — 200 или 503 без БД. Каждый запрос пишется в лог с `request_id`, он же — в заголовке `x-request-id`.
@@ -56,9 +58,9 @@ lib/networth/
   workspaces.ex, workspaces/   workspace, участники, приглашения, удаление
   accounts.ex           счета, системные счета, балансы
   people.ex             люди и их счета-долги
-  ledger.ex, ledger/    проведение, правка и удаление, сверка, история
+  ledger.ex, ledger/    проведение, правка и удаление, изменение баланса, история
   categories.ex, tags.ex, budgets.ex, reports.ex, activity.ex
-  maintenance.ex        ежечасно: просроченные сессии, удаление workspace
+  jobs.ex, jobs/        очередь фоновых задач в PostgreSQL: виды задач, постановка, повторы; runner.ex — исполнитель
   web/
     router.ex           публичные маршруты и маршруты пользователя
     workspace_router.ex всё внутри /api/workspaces/:wid

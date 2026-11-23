@@ -12,6 +12,27 @@ defmodule Networth.WorkspacesTest do
     assert Enum.any?(Categories.list(scope), &(&1.name == "Groceries"))
   end
 
+  test "the base currency: as asked, else the first account's, else the dollar; the owner's to change" do
+    %{user: user} = register!()
+    made = fn params -> Workspaces.create(user.id, Map.put(params, "name", "W")) end
+
+    assert {:ok, %{base_currency: "EUR"}} = made.(%{"base_currency" => "eur"})
+
+    assert {:ok, %{base_currency: "UZS"}} =
+             made.(%{"accounts" => [%{"type" => "cash", "name" => "Cash", "currency" => "uzs"}]})
+
+    assert {:ok, %{base_currency: "USD"} = w} = made.(%{})
+
+    assert {:error, {:invalid, %{"base_currency" => %{code: :unsupported_currency}}}} =
+             made.(%{"base_currency" => "XYZ"})
+
+    {:ok, scope} = Workspaces.authorize(user.id, w.id)
+    assert {:ok, %{base_currency: "KZT"}} = Workspaces.update(scope, %{"base_currency" => "kzt"})
+
+    assert {:error, {:invalid, %{"base_currency" => %{code: :required}}}} =
+             Workspaces.update(scope, %{"base_currency" => nil})
+  end
+
   describe "a retried creation (idempotency_key)" do
     test "returns the workspace made by the first, to its owner only" do
       %{user: user} = register!()

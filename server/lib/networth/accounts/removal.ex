@@ -4,14 +4,14 @@ defmodule Networth.Accounts.Removal do
 
   One with nothing but its opening balance and no recurring payment is an
   input mistake: it goes with its opening balance. One with history goes
-  only by an explicit choice of what becomes of its operations, `operations`:
+  only by an explicit choice of what becomes of its transactions, `transactions`:
 
   - `"move"` — to `to_account_id`: another active account of the same
-    currency and kind, neither a person's. Each operation moves as a logged
+    currency and kind, neither a person's. Each transaction moves as a logged
     edit (`Networth.Ledger.move_to_account/4`); one between the two accounts
     would move money within one and is deleted. Recurring payments follow,
     or go when they would turn into such a move. Nothing else changes.
-  - `"delete"` — the operations and recurring payments go, each logged; the
+  - `"delete"` — the transactions and recurring payments go, each logged; the
     other accounts in them change by what they held. `confirm` must be the
     account's name.
 
@@ -24,21 +24,21 @@ defmodule Networth.Accounts.Removal do
   alias Networth.{Accounts, Activity, DB, Ledger, Money, Params, Recurring, Scope}
 
   @doc """
-  The consequences: `operations` and `recurring` on the account, whether it
+  The consequences: `transactions` and `recurring` on the account, whether it
   is `empty` (removable without a choice), its `balance`; for deletion, the
   `affected` accounts with how their balances would change; with
-  `to_account_id`, how many operations are `between` the two (deleted on
+  `to_account_id`, how many transactions are `between` the two (deleted on
   moving) and whether that account `can_receive` them.
   """
   def preview(%Scope{} = scope, id, params) do
     with {:ok, account} <- Accounts.get(scope, id),
          {:ok, to_id} <- Params.id(params, "to_account_id") do
-      operations = operations(account.id)
+      transactions = transactions(account.id)
       recurring = Recurring.of_account(scope, account.id)
 
       preview = %{
-        empty: empty?(operations, recurring),
-        operations: length(operations),
+        empty: empty?(transactions, recurring),
+        transactions: length(transactions),
         recurring: length(recurring),
         balance: Money.format(account.balance, account.currency),
         currency: account.currency,
@@ -48,7 +48,7 @@ defmodule Networth.Accounts.Removal do
       if to_id do
         {:ok,
          Map.merge(preview, %{
-           between: Enum.count(operations, &(to_id in &1.accounts)),
+           between: Enum.count(transactions, &(to_id in &1.accounts)),
            can_receive: match?({:ok, _}, receiver(scope, account, to_id))
          })}
       else
@@ -61,26 +61,26 @@ defmodule Networth.Accounts.Removal do
     with {:ok, account} <- Accounts.get(scope, id),
          {:ok, choice} <-
            Params.all(
-             operations: Params.one_of(params, "operations", ~w(move delete)),
+             transactions: Params.one_of(params, "transactions", ~w(move delete)),
              to_account_id: Params.id(params, "to_account_id"),
              confirm: Params.string(params, "confirm")
            ) do
       DB.transact(fn ->
         # Posting holds accounts FOR SHARE: nothing lands on them meanwhile.
         lock(account.id)
-        operations = operations(account.id)
+        transactions = transactions(account.id)
         recurring = Recurring.of_account(scope, account.id)
 
         result =
           cond do
-            empty?(operations, recurring) ->
-              drop_operations(scope, operations, recurring)
+            empty?(transactions, recurring) ->
+              drop_transactions(scope, transactions, recurring)
 
-            choice.operations == "delete" ->
-              delete_history(scope, account, choice, operations, recurring)
+            choice.transactions == "delete" ->
+              delete_history(scope, account, choice, transactions, recurring)
 
-            choice.operations == "move" ->
-              move_history(scope, account, choice, operations, recurring)
+            choice.transactions == "move" ->
+              move_history(scope, account, choice, transactions, recurring)
 
             true ->
               {:error, :account_in_use}
@@ -103,8 +103,8 @@ defmodule Networth.Accounts.Removal do
     end
   end
 
-  # The account's operations, each with every account in it.
-  defp operations(account_id) do
+  # The account's transactions, each with every account in it.
+  defp transactions(account_id) do
     DB.all(
       """
       SELECT t.id, t.version, t.type, array_agg(DISTINCT e2.account_id) AS accounts
@@ -117,11 +117,11 @@ defmodule Networth.Accounts.Removal do
     )
   end
 
-  defp empty?(operations, recurring),
-    do: recurring == [] and Enum.all?(operations, &(&1.type == "opening_balance"))
+  defp empty?(transactions, recurring),
+    do: recurring == [] and Enum.all?(transactions, &(&1.type == "opening_balance"))
 
-  # How the other accounts' balances change when the account's operations go,
-  # in each account's natural sign: they lose what those operations gave them.
+  # How the other accounts' balances change when the account's transactions go,
+  # in each account's natural sign: they lose what those transactions gave them.
   defp affected(scope, account_id) do
     DB.all(
       """
@@ -151,27 +151,27 @@ defmodule Networth.Accounts.Removal do
   defp lock(account_id),
     do: DB.query!("SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE", [account_id])
 
-  defp drop_operations(scope, operations, recurring) do
-    for t <- operations, do: :ok = Ledger.delete(scope, t.id, %{"version" => t.version})
+  defp drop_transactions(scope, transactions, recurring) do
+    for t <- transactions, do: :ok = Ledger.delete(scope, t.id, %{"version" => t.version})
     for r <- recurring, do: {:ok, _} = Recurring.delete(scope, r.id)
     {:ok, %{}}
   end
 
-  defp delete_history(scope, account, choice, operations, recurring) do
+  defp delete_history(scope, account, choice, transactions, recurring) do
     if choice.confirm == account.name do
-      {:ok, _} = drop_operations(scope, operations, recurring)
-      {:ok, %{"operations" => "deleted", "count" => length(operations)}}
+      {:ok, _} = drop_transactions(scope, transactions, recurring)
+      {:ok, %{"transactions" => "deleted", "count" => length(transactions)}}
     else
       Params.invalid("confirm", :name_mismatch)
     end
   end
 
-  defp move_history(scope, account, choice, operations, recurring) do
+  defp move_history(scope, account, choice, transactions, recurring) do
     with {:ok, to} <- receiver(scope, account, choice.to_account_id) do
       lock(to.id)
 
       moved =
-        for t <- operations do
+        for t <- transactions do
           {:ok, how} = Ledger.move_to_account(scope, t.id, account.id, to.id)
           how
         end
@@ -188,14 +188,14 @@ defmodule Networth.Accounts.Removal do
 
       {:ok,
        %{
-         "operations" => "moved",
+         "transactions" => "moved",
          "to_account_id" => to.id,
          "count" => Enum.count(moved, &(&1 == :moved))
        }}
     end
   end
 
-  # The account that takes the operations: entries keep their currency and
+  # The account that takes the transactions: entries keep their currency and
   # kind, a person's debts stay with the person.
   defp receiver(scope, account, to_id) do
     with :ok <- if(to_id, do: :ok, else: Params.invalid("to_account_id", :required)),

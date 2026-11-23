@@ -174,10 +174,18 @@ defmodule Networth.Ledger.Editing do
              description: description(params, current),
              tag_ids: tag_ids(params, current)
            ),
-         :ok <- Tags.validate_ids(scope, attrs.tag_ids) do
+         :ok <- Tags.validate_ids(scope, attrs.tag_ids),
+         :ok <- same_date(current, attrs.occurred_on) do
       {:ok, attrs}
     end
   end
+
+  # A balance correction is the difference to the balance found on its date: on
+  # another date it would be wrong.
+  defp same_date(%{type: "adjustment", occurred_on: on}, new) when new != on,
+    do: Params.invalid("occurred_on", :immutable)
+
+  defp same_date(_current, _new), do: :ok
 
   # An explicit null or blank string clears the description.
   defp description(params, current) do

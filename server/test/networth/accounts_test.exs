@@ -259,7 +259,13 @@ defmodule Networth.AccountsTest do
       {:ok, %{currencies: [usd]}} = Networth.Reports.net_worth(scope, %{})
 
       # Lending moves money between assets; borrowing adds cash and an equal debt.
-      assert usd == %{currency: "USD", assets: 130_000, liabilities: 30_000, net: 100_000}
+      assert usd == %{
+               currency: "USD",
+               assets: 130_000,
+               liabilities: 30_000,
+               owed: 10_000,
+               net: 100_000
+             }
     end
   end
 end

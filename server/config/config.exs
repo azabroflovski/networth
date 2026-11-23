@@ -24,7 +24,9 @@ if config_env() == :test do
       google: [client_id: "test-client", client_secret: "test-secret"],
       github: [client_id: "test-client", client_secret: "test-secret"]
     ],
-    http_adapter: {Assent.HTTPAdapter.Req, plug: {Req.Test, Networth.Auth.OAuth}}
+    http_adapter: {Assent.HTTPAdapter.Req, plug: {Req.Test, Networth.Auth.OAuth}},
+    cbu_req: [plug: {Req.Test, Networth.Rates.CBU}],
+    ecb_req: [plug: {Req.Test, Networth.Rates.ECB}]
 
   config :logger, level: :warning
 end

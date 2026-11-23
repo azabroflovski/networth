@@ -1,6 +1,8 @@
 defmodule Networth.WorkspaceDeletionTest do
   use Networth.ConnCase
 
+  alias Networth.Jobs
+
   @tables ~w(accounts categories tags transactions ledger_entries exchanges transaction_tags
              activity_log budgets workspace_invitations workspace_members)
 
@@ -77,9 +79,12 @@ defmodule Networth.WorkspaceDeletionTest do
   defp make_due(workspace_id) do
     DB.query!(
       "UPDATE workspaces SET deletion_scheduled_at = now() - interval '1 second' WHERE id = $1",
-      [
-        workspace_id
-      ]
+      [workspace_id]
+    )
+
+    DB.query!(
+      "UPDATE jobs SET run_at = now() - interval '1 second' WHERE args->>'workspace_id' = $1",
+      [workspace_id]
     )
   end
 
@@ -112,10 +117,18 @@ defmodule Networth.WorkspaceDeletionTest do
     stranger_before = counts(ctx.stranger.workspace.id)
     assert Enum.all?(counts(ctx.family.id), fn {_table, n} -> n > 0 end)
 
+    DB.query!(
+      "INSERT INTO custom_rates (workspace_id, currency, quote, starts_on, rate, created_by) VALUES ($1, 'USD', 'UZS', current_date, 12500, $2)",
+      [ctx.family.id, ctx.owner.user.id]
+    )
+
     {:ok, _} = Workspaces.schedule_deletion(ctx.scope, %{"confirm" => "Family"})
     make_due(ctx.family.id)
 
-    assert Workspaces.purge_due_deletions() == 1
+    assert Jobs.drain() == 1
+
+    assert %{state: "done", result: %{"purged" => true}} =
+             DB.one("SELECT state, result FROM jobs")
 
     assert Enum.all?(counts(ctx.family.id), fn {_table, n} -> n == 0 end)
     assert DB.one("SELECT 1 AS one FROM workspaces WHERE id = $1", [ctx.family.id]) == nil
@@ -134,11 +147,12 @@ defmodule Networth.WorkspaceDeletionTest do
 
   test "a workspace is not purged before its time or after cancellation", ctx do
     {:ok, _} = Workspaces.schedule_deletion(ctx.scope, %{"confirm" => "Family"})
-    assert Workspaces.purge_due_deletions() == 0
+    assert Jobs.drain() == 0
 
     make_due(ctx.family.id)
     {:ok, _} = Workspaces.cancel_deletion(ctx.scope)
-    assert Workspaces.purge_due_deletions() == 0
+    assert Jobs.drain() == 0
+    assert %{state: "cancelled"} = DB.one("SELECT state FROM jobs")
 
     assert {:ok, _} = Workspaces.authorize(ctx.owner.user.id, ctx.family.id)
   end
@@ -147,7 +161,7 @@ defmodule Networth.WorkspaceDeletionTest do
     {:ok, _} = Workspaces.schedule_deletion(ctx.owner.scope, %{"confirm" => "Personal"})
     make_due(ctx.owner.workspace.id)
 
-    assert Workspaces.purge_due_deletions() == 1
+    assert Jobs.drain() == 1
     assert [%{name: "Family"}] = Workspaces.list_for_user(ctx.owner.user.id)
   end
 

@@ -11,7 +11,7 @@ defmodule Networth.Workspaces do
   alias Networth.Workspaces.{Deletion, Invitations, Members, Setup, Workspace}
 
   # A workspace's own columns (not its idempotency key), as `w`.
-  @columns "w.id, w.name, w.timezone, w.deletion_scheduled_at, w.inserted_at"
+  @columns "w.id, w.name, w.timezone, w.base_currency, w.deletion_scheduled_at, w.inserted_at"
 
   @doc """
   Creates a workspace owned by `user_id`, seeded with default categories in
@@ -23,23 +23,24 @@ defmodule Networth.Workspaces do
   `{:error, :idempotency_key_reused}`.
   """
   def create(user_id, params) do
-    with {:ok, %{name: name, timezone: timezone, language: language, key: key}} <-
+    with {:ok, %{name: name, timezone: timezone, language: language, key: key, base: base}} <-
            Params.all(
              name: Params.string(params, "name", required: true),
              timezone: timezone(params, "UTC"),
              language: Params.one_of(params, "language", Categories.languages(), default: "en"),
-             key: Params.string(params, "idempotency_key")
+             key: Params.string(params, "idempotency_key"),
+             base: first_currency(params)
            ) do
       hash = key && Params.request_hash(params)
 
       DB.transact(fn ->
         """
-        INSERT INTO workspaces AS w (name, timezone, idempotency_key, idempotency_hash)
-        VALUES ($1, $2, $3, $4)
+        INSERT INTO workspaces AS w (name, timezone, base_currency, idempotency_key, idempotency_hash)
+        VALUES ($1, $2, $3, $4, $5)
         ON CONFLICT (idempotency_key) DO NOTHING
         RETURNING #{@columns}
         """
-        |> DB.one([name, timezone, key, hash], Workspace)
+        |> DB.one([name, timezone, base, key, hash], Workspace)
         |> case do
           nil -> replay(user_id, key, hash)
           workspace -> seed(user_id, workspace, language, params)
@@ -120,20 +121,20 @@ defmodule Networth.Workspaces do
     current = get(scope)
 
     with :ok <- Scope.require_owner(scope),
-         {:ok, %{name: name, timezone: timezone}} <-
+         {:ok, %{name: name, timezone: timezone, base_currency: base_currency}} <-
            Params.all(
              name: Params.string(params, "name", default: current.name),
-             timezone: timezone(params, current.timezone)
+             timezone: timezone(params, current.timezone),
+             base_currency: base_currency(params, current.base_currency)
            ) do
       DB.transaction(fn ->
-        DB.query!("UPDATE workspaces SET name = $2, timezone = $3 WHERE id = $1", [
-          scope.workspace_id,
-          name,
-          timezone
-        ])
+        DB.query!(
+          "UPDATE workspaces SET name = $2, timezone = $3, base_currency = $4 WHERE id = $1",
+          [scope.workspace_id, name, timezone, base_currency]
+        )
 
         updated = get(scope)
-        changes = Activity.diff(current, updated, [:name, :timezone])
+        changes = Activity.diff(current, updated, [:name, :timezone, :base_currency])
 
         if changes != %{} do
           Activity.record(scope, "workspace.updated", "workspace", scope.workspace_id,
@@ -164,6 +165,27 @@ defmodule Networth.Workspaces do
       if MapSet.member?(timezones(), tz),
         do: {:ok, tz},
         else: Params.invalid("timezone", :invalid_timezone)
+    end
+  end
+
+  defp base_currency(params, current) do
+    if Map.has_key?(params, "base_currency"),
+      do: Params.currency(params, "base_currency"),
+      else: {:ok, current}
+  end
+
+  # A new workspace's base currency: as asked, else that of the first
+  # account it starts with, else the dollar.
+  defp first_currency(params) do
+    case params do
+      %{"base_currency" => _} ->
+        base_currency(params, nil)
+
+      %{"accounts" => [%{"currency" => code} | _]} when is_binary(code) ->
+        {:ok, String.upcase(code)}
+
+      _ ->
+        {:ok, "USD"}
     end
   end
 
@@ -217,8 +239,9 @@ defmodule Networth.Workspaces do
   defdelegate cancel_deletion(scope), to: Deletion
 
   @doc """
-  Physically deletes every workspace whose deletion time has passed, with all
+  The `workspace.purge` job: physically deletes the workspace in `args` if its
+  deletion time has passed and it was not cancelled, with all
   its data. Returns the number of purged workspaces.
   """
-  defdelegate purge_due_deletions(), to: Deletion
+  defdelegate purge(args), to: Deletion
 end

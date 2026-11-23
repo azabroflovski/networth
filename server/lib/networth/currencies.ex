@@ -19,7 +19,7 @@ defmodule Networth.Currencies do
     case :persistent_term.get(__MODULE__, nil) do
       nil ->
         currencies =
-          "SELECT code, exponent, name FROM currencies"
+          "SELECT code, exponent, cash_exponent, name FROM currencies"
           |> DB.all()
           |> Map.new(&{&1.code, &1})
 

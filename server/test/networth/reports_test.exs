@@ -141,8 +141,60 @@ defmodule Networth.ReportsTest do
 
       assert usd.currency == "USD"
       assert usd.expense.total == m(5)
-      assert usd.income == %{total: 0, categories: []}
+      assert usd.income == %{total: 0, recurring: 0, categories: []}
       assert usd.net == -m(5)
+    end
+
+    test "the part paid to recurring payments", ctx do
+      [rent, phone] =
+        for amount <- ["300", "25"] do
+          post!(ctx.scope, %{
+            "type" => "expense",
+            "account_id" => ctx.cash.id,
+            "amount" => amount,
+            "category_id" => ctx.transport,
+            "occurred_on" => "2026-10-25"
+          })
+        end
+
+      for tx <- [rent, phone] do
+        {:ok, _} =
+          Networth.Recurring.create(ctx.scope, %{
+            "type" => "expense",
+            "account_id" => ctx.cash.id,
+            "amount" => "1",
+            "anchor_on" => "2026-10-25",
+            "transaction_id" => tx.id
+          })
+      end
+
+      {:ok, report} =
+        Reports.income_expense(ctx.scope, %{"from" => "2026-10-01", "to" => "2026-10-31"})
+
+      uzs = Enum.find(report.currencies, &(&1.currency == "UZS"))
+      assert uzs.expense.total == m(525)
+      assert uzs.expense.recurring == m(325)
+      assert uzs.income.recurring == 0
+    end
+
+    test "with account_ids, only operations touching those accounts", ctx do
+      {:ok, report} =
+        Reports.income_expense(ctx.scope, %{
+          "from" => "2026-10-01",
+          "to" => "2026-10-31",
+          "account_ids" => [ctx.card.id]
+        })
+
+      assert [%{currency: "UZS", expense: expense, income: income}] = report.currencies
+      assert expense.total == m(30)
+      assert income.total == m(1000)
+
+      assert {:error, {:invalid, %{"account_ids" => _}}} =
+               Reports.income_expense(ctx.scope, %{
+                 "from" => "2026-10-01",
+                 "to" => "2026-10-31",
+                 "account_ids" => ["nope"]
+               })
     end
 
     test "only operations dated inside the period count", ctx do
@@ -240,16 +292,37 @@ defmodule Networth.ReportsTest do
       uzs_assets = m(1_000_000 - 150 - 20 - 100) + m(-30 + 1000 + 100 + 1_270_000)
 
       assert report.currencies == [
-               %{currency: "USD", assets: m(395), liabilities: 0, net: m(395)},
+               %{currency: "USD", assets: m(395), liabilities: 0, owed: 0, net: m(395)},
                %{
                  currency: "UZS",
                  assets: uzs_assets,
                  liabilities: m(300),
+                 owed: 0,
                  net: uzs_assets - m(300)
                }
              ]
 
       assert credit.kind == "liability"
+    end
+
+    test "with account_ids, only those accounts", ctx do
+      {:ok, report} =
+        Reports.net_worth(ctx.scope, %{"on" => "2026-10-31", "account_ids" => [ctx.cash.id]})
+
+      cash = m(1_000_000 - 150 - 20 - 100)
+
+      assert report.currencies == [
+               %{currency: "UZS", assets: cash, liabilities: 0, owed: 0, net: cash}
+             ]
+
+      {:ok, %{points: [point]}} =
+        Reports.net_worth_history(ctx.scope, %{
+          "months" => "1",
+          "to" => "2026-10-31",
+          "account_ids" => [ctx.cash.id]
+        })
+
+      assert point == report
     end
 
     test "defaults to today in the workspace timezone and agrees with current balances", ctx do
@@ -288,6 +361,13 @@ defmodule Networth.ReportsTest do
         assert {:ok, point} ==
                  Reports.net_worth(ctx.scope, %{"on" => Date.to_iso8601(point.on)})
       end
+    end
+
+    test "tells the day history begins: the first operation", ctx do
+      assert {:ok, %{started_on: ~D[2026-10-01]}} = Reports.net_worth_history(ctx.scope, %{})
+
+      empty = register!()
+      assert {:ok, %{started_on: nil}} = Reports.net_worth_history(empty.scope, %{})
     end
 
     test "the number of months is bounded", ctx do
@@ -402,6 +482,100 @@ defmodule Networth.ReportsTest do
       params = %{"from" => "2026-10-01", "to" => "2026-10-31"}
 
       assert Reports.account_activity(other, ctx.cash.id, params) == {:error, :not_found}
+    end
+  end
+
+  describe "in one currency" do
+    setup do
+      DB.query!("""
+      INSERT INTO exchange_rates (source, currency, quote, on_date, rate) VALUES
+        ('cbu', 'USD', 'UZS', '2026-10-01', 12000), ('cbu', 'USD', 'UZS', '2026-10-14', 13000)
+      """)
+
+      :ok
+    end
+
+    test "income and expenses, each operation by its own day's rate", ctx do
+      {:ok, report} =
+        Reports.income_expense(ctx.scope, %{
+          "from" => "2026-10-01",
+          "to" => "2026-10-31",
+          "in" => "UZS"
+        })
+
+      # The 5 USD on October 12, at 12 000.
+      assert [%{currency: "UZS", expense: expense, income: %{total: income}}] = report.currencies
+      assert expense.total == m(200 + 60_000)
+      assert [%{category_id: food, total: food_total} | _] = expense.categories
+      assert {food, food_total} == {ctx.food, m(150 + 60_000)}
+      assert income == m(1000)
+
+      assert %{currency: "UZS", missing: [], rates: [%{from: "USD", on: ~D[2026-10-01]}]} =
+               report.conversion
+
+      # Nothing quotes the euro: both currencies left out, and said.
+      {:ok, report} =
+        Reports.income_expense(ctx.scope, %{
+          "from" => "2026-10-01",
+          "to" => "2026-10-31",
+          "in" => "EUR"
+        })
+
+      assert report.currencies == []
+      assert report.conversion.missing == ["USD", "UZS"]
+
+      {:ok, report} =
+        Reports.income_expense(ctx.scope, %{"from" => "2026-10-01", "to" => "2026-10-31"})
+
+      assert report.conversion == nil
+    end
+
+    test "the net worth by the rates of its date", ctx do
+      {:ok, report} = Reports.net_worth(ctx.scope, %{"on" => "2026-10-31", "in" => "UZS"})
+      {:ok, apart} = Reports.net_worth(ctx.scope, %{"on" => "2026-10-31"})
+
+      uzs = Enum.find(apart.currencies, &(&1.currency == "UZS"))
+      assert [%{currency: "UZS", net: net}] = report.currencies
+      assert net == uzs.net + m(395 * 13_000)
+      assert report.total.amount == net
+
+      {:ok, %{points: [point]}} =
+        Reports.net_worth_history(ctx.scope, %{
+          "months" => "1",
+          "to" => "2026-10-31",
+          "in" => "UZS"
+        })
+
+      assert point == report
+    end
+
+    test "a category, with only the limits in that currency", ctx do
+      for {currency, amount} <- [{"UZS", "500000"}, {"USD", "50"}] do
+        {:ok, _} =
+          Budgets.set(ctx.scope, %{
+            "category_id" => ctx.food,
+            "currency" => currency,
+            "amount" => amount,
+            "month" => "2026-10"
+          })
+      end
+
+      {:ok, report} =
+        Reports.category_months(ctx.scope, ctx.food, %{
+          "months" => "1",
+          "to" => "2026-10-31",
+          "in" => "UZS"
+        })
+
+      assert [%{currencies: [october]}] = report.months
+      assert october == %{currency: "UZS", total: m(150 + 60_000), limit: m(500_000)}
+
+      # The month's limits, against all spending in that currency.
+      {:ok, %{budgets: [budget]}} =
+        Budgets.report(ctx.scope, %{"month" => "2026-10", "in" => "UZS"})
+
+      assert %{currency: "UZS", spent: spent, limit: limit} = budget
+      assert {spent, limit} == {m(150 + 60_000), m(500_000)}
     end
   end
 end

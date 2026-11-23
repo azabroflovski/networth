@@ -56,7 +56,7 @@ defmodule Networth.ActivityTest do
       })
 
     :ok = Ledger.delete(s, tx.id, %{"version" => tx.version})
-    {:ok, _} = Ledger.adjust_balance(s, cash.id, %{"balance" => "950"})
+    {:ok, _} = Ledger.set_balance(s, cash.id, %{"balance" => "950"})
     :ok = Tags.delete(s, tag.id)
 
     {:ok, _} =
@@ -94,7 +94,7 @@ defmodule Networth.ActivityTest do
              account.created account.updated
              category.created category.updated tag.created tag.updated transaction.created
              transaction.updated transaction.updated transaction.deleted transaction.created
-             account.balance_adjusted tag.deleted budget.updated
+             account.balance_changed tag.deleted budget.updated
              recurring.created recurring.updated transaction.created recurring.paid
              recurring.skipped recurring.unskipped recurring.deleted
              workspace.deletion_scheduled workspace.deletion_cancelled member.left
@@ -183,6 +183,26 @@ defmodule Networth.ActivityTest do
              last(s)
   end
 
+  test "a workspace's own rate and going back to the sources' are logged, once", ctx do
+    s = ctx.scope
+    rate = %{"currency" => "USD", "quote" => "UZS", "rate" => "12500"}
+
+    :ok = Networth.Rates.set_custom(s, rate)
+
+    assert %{
+             action: "rate.updated",
+             changes: %{"rate" => [nil, "12500"]},
+             data: %{"currency" => "USD", "quote" => "UZS"}
+           } = last(s)
+
+    :ok = Networth.Rates.set_custom(s, %{rate | "rate" => "12500.00"})
+    :ok = Networth.Rates.clear_custom(s, "USD", "UZS")
+    :ok = Networth.Rates.clear_custom(s, "USD", "UZS")
+
+    assert ["rate.updated", "rate.cleared"] = actions(s) |> Enum.take(-2)
+    assert Enum.count(actions(s), &(&1 == "rate.updated")) == 1
+  end
+
   test "failed or empty changes record nothing", ctx do
     s = ctx.scope
     cash = account!(s)
@@ -196,7 +216,7 @@ defmodule Networth.ActivityTest do
     {:ok, _} = Accounts.update(s, cash.id, %{"name" => cash.name})
     {:ok, _} = Workspaces.update(s, %{"name" => "Family"})
     {:ok, _} = Workspaces.cancel_deletion(s)
-    {:ok, _} = Ledger.adjust_balance(s, cash.id, %{"balance" => "0"})
+    {:ok, %{transaction: nil}} = Ledger.set_balance(s, cash.id, %{"balance" => "0"})
 
     assert actions(s) == before
   end

@@ -101,12 +101,13 @@ defmodule Networth.Web.TransactionsTest do
     assert {200, %{"transactions" => [%{"type" => "opening_balance"}]}} =
              request(:get, txs, nil, token)
 
-    adjust = "/api/workspaces/#{ws}/accounts/#{cash["id"]}/adjust"
+    set = "/api/workspaces/#{ws}/accounts/#{cash["id"]}/balance"
 
-    assert {201, %{"transaction" => %{"type" => "adjustment"}}} =
-             request(:post, adjust, %{balance: "95.50"}, token)
+    assert {200, %{"balance_change" => %{"transaction" => %{"type" => "adjustment"}}}} =
+             request(:post, set, %{balance: "95.50", note: "Counted"}, token)
 
-    assert {200, %{"transaction" => nil}} = request(:post, adjust, %{balance: "95.50"}, token)
+    assert {200, %{"balance_change" => %{"transaction" => nil}}} =
+             request(:post, set, %{balance: "95.50"}, token)
 
     assert {200, %{"account" => %{"balance" => "95.50"}}} =
              request(:get, "/api/workspaces/#{ws}/accounts/#{cash["id"]}", nil, token)
@@ -256,5 +257,19 @@ defmodule Networth.Web.TransactionsTest do
 
     assert all["received"] == "500000.00"
     assert {422, _} = request(:get, path <> "?from=yesterday", nil, token)
+
+    suggestion = "/api/workspaces/#{ws}/transactions/suggestion"
+
+    assert {200, %{"suggestion" => suggested}} =
+             request(:get, suggestion <> "?description=coffee", nil, token)
+
+    assert suggested == %{
+             "description" => "Coffee",
+             "type" => "expense",
+             "category_id" => nil,
+             "accounts" => [%{"account_id" => cash["id"], "reason" => "description"}]
+           }
+
+    assert {422, _} = request(:get, suggestion, nil, token)
   end
 end

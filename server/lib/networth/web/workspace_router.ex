@@ -14,8 +14,10 @@ defmodule Networth.Web.WorkspaceRouter do
     Activity,
     Budgets,
     Categories,
+    Jobs,
     Ledger,
     People,
+    Rates,
     Recurring,
     Reports,
     Tags,
@@ -88,6 +90,47 @@ defmodule Networth.Web.WorkspaceRouter do
     send_empty(conn, Workspaces.revoke_invitation(scope(conn), id))
   end
 
+  # The workspace's currencies: its base one and its rates against it; its
+  # own rate of a pair, as typed (one currency in quote), set from today or
+  # dropped from today.
+
+  get "/rates" do
+    send_result(conn, Rates.overview(scope(conn)), :rates, &Serializer.rates/1)
+  end
+
+  post "/rates/estimates" do
+    send_list(
+      conn,
+      Rates.estimate(scope(conn), conn.body_params),
+      :estimates,
+      &Serializer.total/1
+    )
+  end
+
+  put "/rates/:currency/:against" do
+    params = Map.merge(conn.body_params, %{"currency" => currency, "quote" => against})
+
+    result =
+      with :ok <- Rates.set_custom(scope(conn), params), do: Rates.overview(scope(conn))
+
+    send_result(conn, result, :rates, &Serializer.rates/1)
+  end
+
+  delete "/rates/:currency/:against" do
+    :ok = Rates.clear_custom(scope(conn), currency, against)
+    send_result(conn, Rates.overview(scope(conn)), :rates, &Serializer.rates/1)
+  end
+
+  # What the app does by itself for the workspace, and asking for it now.
+
+  get "/jobs" do
+    send_list(conn, Jobs.overview(scope(conn)), :jobs, &Serializer.job_status/1)
+  end
+
+  post "/jobs/:kind/run" do
+    send_result(conn, Jobs.request(scope(conn), kind), :job, &Serializer.job_status/1)
+  end
+
   get "/activity" do
     send_page(
       conn,
@@ -151,11 +194,9 @@ defmodule Networth.Web.WorkspaceRouter do
     send_empty(conn, Accounts.delete(scope(conn), id, conn.body_params))
   end
 
-  post "/accounts/:id/adjust" do
-    case Ledger.adjust_balance(scope(conn), id, conn.body_params) do
-      {:ok, nil} -> send_json(conn, 200, %{transaction: nil})
-      result -> send_result(conn, result, :transaction, &Serializer.transaction/1, 201)
-    end
+  post "/accounts/:id/balance" do
+    result = Ledger.set_balance(scope(conn), id, conn.body_params)
+    send_result(conn, result, :balance_change, &Serializer.balance_change/1)
   end
 
   get "/accounts/:id/activity" do
@@ -180,6 +221,15 @@ defmodule Networth.Web.WorkspaceRouter do
       Ledger.totals(scope(conn), conn.query_params),
       :totals,
       &Serializer.totals/1
+    )
+  end
+
+  get "/transactions/suggestion" do
+    send_result(
+      conn,
+      Ledger.suggest(scope(conn), conn.query_params),
+      :suggestion,
+      &Serializer.suggestion/1
     )
   end
 
@@ -228,6 +278,10 @@ defmodule Networth.Web.WorkspaceRouter do
   post "/recurring" do
     result = Recurring.create(scope(conn), conn.body_params)
     send_result(conn, result, :recurring, &Serializer.recurring/1, 201)
+  end
+
+  get "/recurring/costs" do
+    send_result(conn, Recurring.costs(scope(conn)), :costs, &Serializer.recurring_costs/1)
   end
 
   get "/recurring/due" do

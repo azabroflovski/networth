@@ -12,7 +12,7 @@ defmodule Networth.Accounts.RemovalTest do
     assert {:error, :not_found} = Ledger.get(scope, opening.id)
   end
 
-  test "an account with operations or a recurring payment is kept", %{scope: scope} do
+  test "an account with transactions or a recurring payment is kept", %{scope: scope} do
     used = account!(scope, %{"currency" => "UZS", "opening_balance" => "1000"})
     post!(scope, %{"type" => "expense", "account_id" => used.id, "amount" => "5"})
     assert {:error, :account_in_use} = Accounts.delete(scope, used.id)
@@ -64,7 +64,7 @@ defmodule Networth.Accounts.RemovalTest do
     template
   end
 
-  describe "moving the operations" do
+  describe "moving the transactions" do
     test "they land on the other account; its balance takes the removed one's",
          %{scope: scope, cash: cash, card: card} do
       old = account!(scope, %{"currency" => "UZS", "type" => "card", "opening_balance" => "5000"})
@@ -85,7 +85,7 @@ defmodule Networth.Accounts.RemovalTest do
 
       assert {:ok, nil} =
                Accounts.delete(scope, old.id, %{
-                 "operations" => "move",
+                 "transactions" => "move",
                  "to_account_id" => card.id
                })
 
@@ -105,7 +105,7 @@ defmodule Networth.Accounts.RemovalTest do
 
       {:ok, %{events: [deleted | _]}} = Networth.Activity.list(scope)
 
-      assert %{action: "account.deleted", data: %{"operations" => "moved", "count" => 3}} =
+      assert %{action: "account.deleted", data: %{"transactions" => "moved", "count" => 3}} =
                deleted
 
       assert deleted.data["to_account_id"] == card.id
@@ -124,7 +124,7 @@ defmodule Networth.Accounts.RemovalTest do
       for to <- [usd, credit, person, archived, old] do
         assert {:error, {:invalid, %{"to_account_id" => %{code: :cannot_receive}}}} =
                  Accounts.delete(scope, old.id, %{
-                   "operations" => "move",
+                   "transactions" => "move",
                    "to_account_id" => to.id
                  })
       end
@@ -139,8 +139,8 @@ defmodule Networth.Accounts.RemovalTest do
     end
   end
 
-  describe "deleting the operations" do
-    test "the name confirms it; the other accounts lose what those operations gave them",
+  describe "deleting the transactions" do
+    test "the name confirms it; the other accounts lose what those transactions gave them",
          %{scope: scope, cash: cash} do
       old =
         account!(scope, %{"name" => "Old card", "currency" => "UZS", "opening_balance" => "5000"})
@@ -149,7 +149,7 @@ defmodule Networth.Accounts.RemovalTest do
       monthly(scope, %{"type" => "expense", "account_id" => old.id})
       cash_before = balance(scope, cash.id)
 
-      assert {:ok, %{empty: false, operations: 2, recurring: 1, affected: [cash_change]}} =
+      assert {:ok, %{empty: false, transactions: 2, recurring: 1, affected: [cash_change]}} =
                Accounts.removal(scope, old.id, %{})
 
       assert %{name: "Cash UZS", change: "-200.00"} = cash_change
@@ -157,10 +157,16 @@ defmodule Networth.Accounts.RemovalTest do
       assert {:error, :account_in_use} = Accounts.delete(scope, old.id, %{})
 
       assert {:error, {:invalid, %{"confirm" => %{code: :name_mismatch}}}} =
-               Accounts.delete(scope, old.id, %{"operations" => "delete", "confirm" => "old card"})
+               Accounts.delete(scope, old.id, %{
+                 "transactions" => "delete",
+                 "confirm" => "old card"
+               })
 
       assert {:ok, nil} =
-               Accounts.delete(scope, old.id, %{"operations" => "delete", "confirm" => "Old card"})
+               Accounts.delete(scope, old.id, %{
+                 "transactions" => "delete",
+                 "confirm" => "Old card"
+               })
 
       assert balance(scope, cash.id) == cash_before - 200_00
       assert {:ok, []} = {:ok, Networth.Recurring.of_account(scope, old.id)}

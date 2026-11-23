@@ -13,7 +13,7 @@ defmodule Networth.Web.Router do
 
   import Networth.Web.{Auth, Response}
 
-  alias Networth.{Auth, Currencies, DB, Users, Workspaces}
+  alias Networth.{Auth, Currencies, DB, Rates, Users, Workspaces}
   alias Networth.Web.Serializer
 
   plug Plug.RequestId
@@ -185,6 +185,15 @@ defmodule Networth.Web.Router do
   post "/api/invitations/:id/accept" do
     result = Workspaces.accept_invitation(conn.assigns.current_user, id)
     send_result(conn, result, :workspace, &Serializer.workspace/1)
+  end
+
+  # The sources' exchange rates, the same for everyone, to look at.
+  get "/api/rates/sources" do
+    send_list(conn, Rates.sources(), :sources, &Serializer.rate_source/1)
+  end
+
+  get "/api/rates/sources/:source" do
+    send_result(conn, Rates.source_rates(source), :source, &Serializer.source_rates/1)
   end
 
   forward "/api/workspaces/:wid", to: Networth.Web.WorkspaceRouter

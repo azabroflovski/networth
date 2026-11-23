@@ -414,6 +414,20 @@ defmodule Networth.Ledger.HistoryTest do
 
       assert Enum.map(totals.currencies, &{&1.currency, &1.spent, &1.received}) ==
                Enum.map(report.currencies, &{&1.currency, &1.expense.total, &1.income.total})
+
+      # In the base currency, the 12.50 USD by its day's rate; without the
+      # base set, the workspace's own currency.
+      {:ok, _} = Workspaces.update(scope, %{"base_currency" => "UZS"})
+
+      DB.query!("""
+      INSERT INTO exchange_rates (source, currency, quote, on_date, rate)
+      VALUES ('cbu', 'USD', 'UZS', '2026-10-01', 12000)
+      """)
+
+      {:ok, %{total: %{spent: spent, received: received}}} = Ledger.totals(scope, period)
+      assert %{currency: "UZS", amount: 40_000_000, missing: [], parts: [uzs, usd]} = spent
+      assert {uzs.converted, usd.amount, usd.converted} == {25_000_000, 1250, 15_000_000}
+      assert received.amount == 90_000_000
     end
 
     test "a category counts its own lines, not the rest of a split receipt; other filters the whole operation",

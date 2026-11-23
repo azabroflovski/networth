@@ -38,11 +38,13 @@ defmodule Networth.Accounts do
           "ledger_entries e JOIN transactions t ON t.id = e.transaction_id WHERE e.account_id = a.id AND t.occurred_on <= #{on}",
         else: "ledger_entries e WHERE e.account_id = a.id"
 
+    sign =
+      "(CASE WHEN a.kind IN (#{Enum.map_join(@debit_normal, ", ", &"'#{&1}'")}) THEN 1 ELSE -1 END)"
+
     """
     SELECT a.id, a.workspace_id, a.name, a.type, a.kind, a.currency, a.person_id, a.description,
       a.archived_at, a.inserted_at,
-      (CASE WHEN a.kind IN (#{Enum.map_join(@debit_normal, ", ", &"'#{&1}'")}) THEN 1 ELSE -1 END)
-        * coalesce((SELECT sum(e.amount) FROM #{entries}), 0)::bigint AS balance
+      #{sign} * coalesce((SELECT sum(e.amount) FROM #{entries}), 0)::bigint AS balance
     FROM accounts a
     """
   end
