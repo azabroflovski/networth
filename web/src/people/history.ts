@@ -1,6 +1,6 @@
 import type { Transaction, TransactionDebt } from "@/api/types";
-import { isZero } from "@/money";
-import { SYSTEM_ACCOUNT_TYPES } from "@/operations/rows";
+import { isZero, sumDecimals } from "@/money";
+import { SYSTEM_ACCOUNT_TYPES } from "@/transactions/rows";
 
 // The person's balance is plus when they owe me, so money given to them adds.
 //
@@ -47,4 +47,27 @@ export function steps(txs: Transaction[], personId: string): Step[] {
         after: debt.balance_after,
       })),
   );
+}
+
+// What the debt in a currency is made of since it was last settled: the
+// money that made it (given to them when they owe me, taken from them when
+// I owe them), the money back and how many moves that took. Steps come
+// newest first, as the history shows them.
+export type Story = { made: string | null; back: string | null; moves: number };
+
+export function storyOf(all: Step[], currency: string): Story {
+  const chronological = all.filter((s) => s.currency === currency).toReversed();
+  const settled = chronological.findLastIndex((s) => isZero(s.after));
+  const since = chronological.slice(settled + 1);
+  const last = since.at(-1);
+  if (!last) return { made: null, back: null, moves: 0 };
+  const owesMe = !last.after.startsWith("-");
+  const madeIt = (s: Step) => !isZero(s.amount) && s.amount.startsWith("-") !== owesMe;
+  const total = (moves: Step[]) =>
+    moves.length ? sumDecimals(moves.map((s) => s.amount)).replace("-", "") : null;
+  return {
+    made: total(since.filter(madeIt)),
+    back: total(since.filter((s) => !isZero(s.amount) && !madeIt(s))),
+    moves: since.length,
+  };
 }

@@ -3,7 +3,8 @@ import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import type { CategoryMonths, IncomeExpenseReport } from "@/api/types";
 import CurrencyMenu from "@/CurrencyMenu.vue";
-import { mostAccountsFirst, useCurrencyChoice } from "@/currencyChoice";
+import Estimate from "@/Estimate.vue";
+import { mostAccountsFirst, useMoneyView } from "@/currencyChoice";
 import { categoryMonths, exponentOf, incomeExpense, store } from "@/data";
 import { formatMonthSince, localDate, monthRange } from "@/dates";
 import { locale, t } from "@/i18n";
@@ -12,8 +13,13 @@ import { failedToLoad } from "@/notice";
 import NotFoundPlace from "@/NotFoundPlace.vue";
 import { useLimitEditor } from "@/category/limit";
 import MonthBars from "@/category/MonthBars.vue";
-import { keptWithin, monthlyAverage, type Month } from "@/category/story";
-import { aheadOfMonth, monthElapsed } from "@/report/story";
+import {
+  aheadOfMonth,
+  keptWithin,
+  monthElapsed,
+  monthlyAverage,
+  type Month,
+} from "@/category/story";
 import { session } from "@/session";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
@@ -30,8 +36,9 @@ import UiSettingsMenu from "@/ui/UiSettingsMenu.vue";
 // how it usually goes and how often it stayed within the limit; then the
 // months as bars with the limit drawn, this month's subcategories, the way to
 // its operations. The limit is set, changed or ended from the gear (or the
-// quiet link when there is none), in place of the words. One currency's
-// accounts at a time, as on the report.
+// quiet link when there is none), in place of the words. As on the report,
+// all of it in the base currency by the rates, or one currency's accounts
+// at a time.
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 const category = computed(() => store.categories.find((c) => c.id === id.value));
@@ -40,36 +47,44 @@ const spending = computed(() => category.value?.kind === "expense");
 
 const month = localDate().slice(0, 7);
 const thisMonth = monthRange(month);
+// By currency (which ones there are), and as shown: the same, or all of it
+// in the base currency.
+const apart = ref<CategoryMonths | null>(null);
 const report = ref<CategoryMonths | null>(null);
 const flow = ref<IncomeExpenseReport | null>(null);
 
-async function load() {
-  if (!category.value) return;
-  try {
-    [report.value, flow.value] = await Promise.all([
-      categoryMonths(id.value),
-      incomeExpense(thisMonth.from, localDate()),
-    ]);
-  } catch (e) {
-    failedToLoad(e);
-  }
-}
-watch([id, () => session.workspaceId, category], load, { immediate: true });
-
 // Nothing through it yet: the currency most accounts are in, to set a limit.
 const currencies = computed(() => {
-  const seen = new Set(report.value?.months.flatMap((m) => m.currencies.map((c) => c.currency)));
+  const seen = new Set(apart.value?.months.flatMap((m) => m.currencies.map((c) => c.currency)));
   const any = seen.size > 0;
   if (!any) for (const a of store.accounts) if (!a.person_id) seen.add(a.currency);
   const all = mostAccountsFirst([...seen], (c) => c);
   return any ? all : all.slice(0, 1);
 });
-const chosen = useCurrencyChoice(currencies);
-const exponent = computed(() => exponentOf(chosen.value));
+const { chosen, allIn, shownIn, all } = useMoneyView(currencies);
+const exponent = computed(() => exponentOf(shownIn.value));
+
+async function load() {
+  if (!category.value) return;
+  const into = allIn.value;
+  try {
+    const [byCurrency, inOne, f] = await Promise.all([
+      categoryMonths(id.value),
+      into ? categoryMonths(id.value, 6, into) : null,
+      incomeExpense(thisMonth.from, localDate(), undefined, into),
+    ]);
+    apart.value = byCurrency;
+    report.value = inOne ?? byCurrency;
+    flow.value = f;
+  } catch (e) {
+    failedToLoad(e);
+  }
+}
+watch([id, () => session.workspaceId, category, allIn], load, { immediate: true });
 
 const months = computed<Month[]>(() =>
   (report.value?.months ?? []).map((m) => {
-    const c = m.currencies.find((x) => x.currency === chosen.value);
+    const c = m.currencies.find((x) => x.currency === shownIn.value);
     return { month: m.month, total: c?.total ?? "0", limit: c?.limit ?? null };
   }),
 );
@@ -93,27 +108,27 @@ const over = computed(() => (share.value ?? 0) > 100);
 const ahead = computed(() => share.value !== null && aheadOfMonth(share.value, elapsed));
 
 const subcategories = computed(() => {
-  const c = flow.value?.currencies.find((x) => x.currency === chosen.value);
+  const c = flow.value?.currencies.find((x) => x.currency === shownIn.value);
   const rows = spending.value ? c?.expense.categories : c?.income.categories;
   return rows?.find((r) => r.category_id === id.value)?.subcategories ?? [];
 });
 
-const operations = computed(() => ({
-  name: "operations",
+const transactionsLink = computed(() => ({
+  name: "transactions",
   query: { category: id.value, from: thisMonth.from, to: thisMonth.to },
 }));
 
 // The gear: the limit set, changed or ended, from this month on.
 const settings = computed<MenuItem[]>(() => [
   {
-    label: now.value?.limit ? t("report.change_limit") : t("category.set_limit"),
+    label: now.value?.limit ? t("category.change_limit") : t("category.set_limit"),
     select: startEditing,
   },
   ...(now.value?.limit ? [{ label: t("category.end"), select: endLimit }] : []),
 ]);
 
 // The limit: set or changed from this month on; ended with 0.
-const limit = useLimitEditor({ currency: () => chosen.value, month: () => month, reload: load });
+const limit = useLimitEditor({ currency: () => shownIn.value, month: () => month, reload: load });
 const startEditing = () =>
   limit.start({ id: id.value, name: category.value?.name ?? "", limit: now.value?.limit });
 const endLimit = () => limit.end(id.value);
@@ -134,7 +149,7 @@ const { editing, amount, save: saveLimit, onKey } = limit;
         }}
       </template>
       <template #actions>
-        <CurrencyMenu v-model="chosen" :currencies="currencies" />
+        <CurrencyMenu v-model="chosen" :currencies="currencies" :all="all" />
         <UiSettingsMenu v-if="spending" :items="settings" :label="t('category.settings')" />
       </template>
     </UiPageHeader>
@@ -144,8 +159,8 @@ const { editing, amount, save: saveLimit, onKey } = limit;
       <!-- The limit set in place of the words, said as they say it. -->
       <UiLead v-if="editing" class="limit-field">
         {{ t("category.limit") }}
-        <UiAmountField v-model="amount" :currency="chosen" :exponent="exponent" @keydown="onKey" />
-        {{ t("report.limit_from", { month: formatMonthSince(month, locale) }) }}
+        <UiAmountField v-model="amount" :currency="shownIn" :exponent="exponent" @keydown="onKey" />
+        {{ t("category.limit_from", { month: formatMonthSince(month, locale) }) }}
         <UiButton variant="primary" @click="saveLimit">{{ t("edit.save") }}</UiButton>
         <UiButton variant="quiet" @click="editing = null">{{ t("edit.cancel") }}</UiButton>
       </UiLead>
@@ -158,18 +173,30 @@ const { editing, amount, save: saveLimit, onKey } = limit;
       <!-- This month against its limit, then how it usually goes. -->
       <UiLead v-else>
         {{ t("category.this_month") }}
-        <UiMoney :value="now.total" :currency="chosen" :exponent="exponent" /><template
-          v-if="now.limit"
-        >
+        <Estimate
+          v-if="allIn && report?.conversion"
+          :total="{ ...report.conversion, amount: now.total }"
+          :note="t('category.all_in_note')"
+        />
+        <UiMoney v-else :value="now.total" :currency="shownIn" /><template v-if="now.limit">
           {{ " " + t("category.of_limit") }}
-          <UiMoney :value="now.limit" :currency="chosen" :exponent="exponent" hide-code /></template
+          <button
+            v-if="spending"
+            v-tip="t('category.change_limit')"
+            type="button"
+            class="editable"
+            @click="startEditing"
+          >
+            <UiMoney :value="now.limit" :currency="shownIn" />
+          </button>
+          <UiMoney v-else :value="now.limit" :currency="shownIn" /></template
         ><template v-if="over"> — <span class="warn">{{ t("category.over") }}</span></template
         ><template v-else-if="ahead">
           — <span class="warn">{{ t("category.ahead") }}</span></template
         >.
         <template v-if="average">
           {{ spending ? t("category.usually_goes") : t("category.usually_comes") }}
-          <UiMoney :value="average.amount" :currency="chosen" :exponent="exponent" />
+          <UiMoney :value="average.amount" :currency="shownIn" />
           {{ t("category.a_month")
           }}<template v-if="kept"
             >, {{ t("category.kept_months", { kept: kept.kept, of: kept.of }) }}</template
@@ -184,7 +211,7 @@ const { editing, amount, save: saveLimit, onKey } = limit;
         v-if="shownMonths.length > 1"
         class="chart"
         :months="shownMonths"
-        :currency="chosen"
+        :currency="shownIn"
         :exponent="exponent"
       />
 
@@ -194,20 +221,35 @@ const { editing, amount, save: saveLimit, onKey } = limit;
           <RouterLink :to="{ name: 'category', params: { id: s.category_id } }">{{
             s.name
           }}</RouterLink>
-          <UiMoney :value="s.total" :currency="chosen" :exponent="exponent" hide-code /><template
+          <UiMoney :value="s.total" :currency="shownIn" /><template
             v-if="i < subcategories.length - 1"
           >
             ·
           </template>
         </template>
       </UiNote>
-      <UiLink :to="operations" arrow class="to-operations">{{ t("category.operations") }}</UiLink>
+      <UiLink :to="transactionsLink" arrow class="to-transactions">{{
+        t("category.transactions")
+      }}</UiLink>
     </section>
   </template>
   <NotFoundPlace v-else :title="t('category.not_found')" />
 </template>
 
 <style scoped>
+/* A value changed in place: a soft frame on hover. */
+.editable {
+  padding: 1px var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.editable:hover {
+  border-color: var(--rule-strong);
+}
 .story {
   display: flex;
   flex-direction: column;
@@ -237,7 +279,7 @@ const { editing, amount, save: saveLimit, onKey } = limit;
 .subs a:hover {
   text-decoration: underline;
 }
-.to-operations {
+.to-transactions {
   align-self: flex-start;
   font-size: var(--text-sm);
 }

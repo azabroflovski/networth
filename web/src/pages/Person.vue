@@ -1,39 +1,28 @@
 <script setup lang="ts">
-import { PhArrowDownLeft, PhArrowUpRight, PhHandshake, PhX } from "@phosphor-icons/vue";
-import { isZero } from "@/money";
-import { computed, nextTick, ref, watch } from "vue";
+import { PhArrowDownLeft, PhArrowUpRight, PhHandHeart } from "@phosphor-icons/vue";
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
+import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import NotFoundPlace from "@/NotFoundPlace.vue";
 import type { Account, Transaction } from "@/api/types";
 import { ask } from "@/confirm";
-import {
-  accountsOf,
-  exponentOf,
-  personAccount,
-  personHistory,
-  post,
-  store,
-  updatePerson,
-} from "@/data";
-import { formatDay, localDate } from "@/dates";
+import { accountsOf, personHistory, post, store, updatePerson } from "@/data";
+import { formatDay } from "@/dates";
 import { locale, t } from "@/i18n";
+import { isZero } from "@/money";
+import { money } from "@/money/show";
 import { failedToLoad, failedToSave } from "@/notice";
-import { accountOptions } from "@/operations/options";
-import { debtAction } from "@/operations/targets";
-import { steps } from "@/people/history";
-import { recentAccounts } from "@/recentAccounts";
-import UiAmountField from "@/ui/UiAmountField.vue";
+import DebtCard from "@/people/DebtCard.vue";
+import { steps, storyOf } from "@/people/history";
 import UiButton from "@/ui/UiButton.vue";
-import UiCombobox from "@/ui/UiCombobox.vue";
-import UiDatePicker from "@/ui/UiDatePicker.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
+import { type MenuItem } from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
-import UiTextField from "@/ui/UiTextField.vue";
-import { isOpenOwn } from "@/accounts";
+import UiSettingsMenu from "@/ui/UiSettingsMenu.vue";
 
-// A person is a running settlement, not an account to browse by month: what
-// is owed now, how it came about, and two moves — gave, got.
+// A person is a running settlement, not an account to browse by month: who
+// owes whom and how much, how it came about, and the moves that fit it.
 const route = useRoute();
 
 const person = computed(() => store.people.find((p) => p.id === route.params.id));
@@ -60,6 +49,10 @@ const given = new Set(["lend", "repay"]);
 const got = new Set(["borrow", "get_back"]);
 
 const timeline = computed(() => (person.value ? steps(history.value, person.value.id) : []));
+// The account and what the user wrote: after the step on a wide page, a
+// quiet line under it on a narrow one.
+const details = (step: (typeof timeline.value)[number]) =>
+  [step.mine, step.tx.description].filter(Boolean).join(" · ");
 
 // Plus: they owe me; minus: I owe them. Shown as words and a plain amount.
 type State = "owes_me" | "i_owe" | "settled";
@@ -68,89 +61,80 @@ const stateOf = (balance: string): State =>
 const plain = (amount: string) => amount.replace(/^-/, "");
 const open = computed(() => accounts.value.filter((a) => stateOf(a.balance) !== "settled"));
 
-// Money for a payment comes from (or goes to) an account in the currency,
-// the recently used one first.
-function ownAccountIn(currency: string) {
-  const own = store.accounts.filter((a) => a.currency === currency && isOpenOwn(a));
-  return recentAccounts.value.find((id) => own.some((a) => a.id === id)) ?? own[0]?.id ?? null;
+// Under what is owed in a currency, its totals since it was last settled,
+// once there are more moves than the history right below shows at a glance.
+function story(a: Account) {
+  const { made, back, moves } = storyOf(timeline.value, a.currency);
+  if (moves <= 2) return "";
+  const owesMe = stateOf(a.balance) === "owes_me";
+  const sum = (amount: string) => ({ amount: money(amount, a.currency) });
+  const parts = [
+    made && t(owesMe ? "person.story.gave" : "person.story.took", sum(made)),
+    back && t(owesMe ? "person.story.got_back" : "person.story.paid_back", sum(back)),
+  ].filter(Boolean);
+  return `${parts.join(", ")}.`;
 }
 
-// The form for one move with the person.
-type Form = {
-  direction: "to" | "from";
-  amount: string | null;
-  accountId: string | null;
-  description: string;
-  date: string;
+// On this page every step is about the debt, so its name says only who
+// moved the money.
+const stepName = (kind: string) =>
+  kind in shortSteps ? t(shortSteps[kind]!) : t(`person.step.${kind}` as Parameters<typeof t>[0]);
+const shortSteps: Record<string, Parameters<typeof t>[0]> = {
+  lend: "person.short.lend",
+  repay: "person.short.repay",
+  borrow: "person.short.borrow",
+  get_back: "person.short.get_back",
 };
-const form = ref<Form | null>(null);
-const formEl = ref<HTMLElement>();
-const saving = ref(false);
 
-async function start(direction: "to" | "from", amount: string | null = null, currency?: string) {
-  const accountId = currency
-    ? ownAccountIn(currency)
-    : (recentAccounts.value.find((id) => accountOptions.value.some((o) => o.value === id)) ??
-      accountOptions.value[0]?.value ??
-      null);
-  form.value = { direction, amount, accountId, description: "", date: localDate() };
-  await nextTick();
-  formEl.value?.querySelector<HTMLInputElement>("input[inputmode=decimal]")?.focus();
-}
-
-// Settling a balance: they pay me back, or I pay them, the whole amount.
-const settle = (a: Account) =>
-  start(stateOf(a.balance) === "owes_me" ? "from" : "to", plain(a.balance), a.currency);
-
-const currencyOfAccount = (id: string | null) => store.accounts.find((a) => a.id === id)?.currency;
-
-// The note's example fits what the move will be: a loan wants "until
-// payday", a repayment does not.
-const notePlaceholder = computed(() => {
-  const f = form.value;
-  if (!f || !person.value) return t("person.note.lend");
-  return t(
-    `person.note.${debtAction(person.value.id, f.direction, currencyOfAccount(f.accountId))}`,
-  );
+// The moves fit the debt: what is owed is settled first (the whole sum,
+// to edit for a part), then more of the same; with nothing owed, either
+// way. One card at a time opens under its button.
+type Move = {
+  key: string;
+  label: string;
+  direction: "to" | "from";
+  amount?: string;
+  currency?: string;
+  primary: boolean;
+};
+const moves = computed<Move[]>(() => {
+  const several = open.value.length > 1;
+  const settling = open.value.map((a): Move => {
+    const owesMe = stateOf(a.balance) === "owes_me";
+    const label = t(owesMe ? "person.move.get_back" : "person.move.repay");
+    return {
+      key: `settle-${a.id}`,
+      label: several ? `${label} · ${a.currency}` : label,
+      direction: owesMe ? "from" : "to",
+      amount: plain(a.balance),
+      currency: a.currency,
+      primary: true,
+    };
+  });
+  if (open.value.length === 1) {
+    const owesMe = stateOf(open.value[0]!.balance) === "owes_me";
+    return [
+      ...settling,
+      {
+        key: "more",
+        label: t(owesMe ? "person.move.lend_more" : "person.move.borrow_more"),
+        direction: owesMe ? "to" : "from",
+        currency: open.value[0]!.currency,
+        primary: false,
+      },
+    ];
+  }
+  return [
+    ...settling,
+    { key: "lend", label: t("person.move.lend"), direction: "to", primary: !several },
+    { key: "borrow", label: t("person.move.borrow"), direction: "from", primary: false },
+  ];
 });
-
-async function submit() {
-  const f = form.value;
-  const currency = currencyOfAccount(f?.accountId ?? null);
-  if (!f || !f.amount || !f.accountId || !currency || !person.value || saving.value) return;
-  saving.value = true;
-  try {
-    const theirs = await personAccount(person.value.id, currency);
-    const [from, to] = f.direction === "to" ? [f.accountId, theirs.id] : [theirs.id, f.accountId];
-    await post({
-      type: "transfer",
-      from_account_id: from,
-      to_account_id: to,
-      amount: f.amount,
-      description: f.description.trim() || null,
-      occurred_on: f.date,
-    });
-    form.value = null;
-  } catch (e) {
-    failedToSave(e);
-  } finally {
-    saving.value = false;
-  }
-}
-
-function onFormKey(event: KeyboardEvent) {
-  if (event.defaultPrevented) return;
-  if (event.key === "Escape") form.value = null;
-  if (event.key === "Enter") {
-    event.preventDefault();
-    submit();
-  }
-}
+const moving = ref<string | null>(null);
 
 // Forgiving closes a balance without money moving: what they owed me is
-// written off as an expense, what I owed them is forgiven as income.
-// Forgiving is a move of money like giving and getting, so it sits with
-// them, quieter: the debt in one currency written off, or mine forgiven.
+// written off as an expense, what I owed them is forgiven as income. Rare
+// and weighty, it lives in the page's ⋯.
 function forgiveLabel(a: Account) {
   const owesMe = stateOf(a.balance) === "owes_me";
   if (open.value.length > 1)
@@ -175,6 +159,10 @@ async function forgive(a: Account) {
   }).catch(failedToSave);
 }
 
+const menu = computed<MenuItem[]>(() =>
+  open.value.map((a) => ({ label: forgiveLabel(a), icon: PhHandHeart, select: () => forgive(a) })),
+);
+
 const save = (changes: { name?: string; description?: string | null }) =>
   person.value && updatePerson(person.value.id, changes).catch(failedToSave);
 </script>
@@ -191,102 +179,94 @@ const save = (changes: { name?: string; description?: string | null }) =>
           @save="(text) => save({ description: text || null })"
         />
       </template>
+      <template v-if="menu.length" #actions>
+        <UiSettingsMenu :items="menu" :label="t('row.actions')" />
+      </template>
     </UiPageHeader>
 
     <section class="state">
       <!-- Only what is owed; a closed currency says nothing, its story is below. -->
-      <p v-for="a in open" :key="a.id" class="balance" :class="stateOf(a.balance)">
-        <span class="label">{{ t(`person.${stateOf(a.balance)}`) }}</span>
+      <div v-for="a in open" :key="a.id" class="owed">
+        <p class="label">
+          {{ t(stateOf(a.balance) === "owes_me" ? "person.owes_me" : "person.i_owe") }}
+        </p>
         <UiMoney
+          format="full"
           :value="plain(a.balance)"
           :currency="a.currency"
-          :exponent="exponentOf(a.currency)"
           class="balance-amount"
+          :class="stateOf(a.balance)"
         />
-      </p>
-      <p v-if="!open.length" class="balance settled">
-        {{ accounts.length ? t("person.settled") : t("person.no_debts") }}
+        <p v-if="story(a)" class="story">{{ story(a) }}</p>
+      </div>
+      <!-- Nothing owed: one plain sentence in place of a sum, with the one
+           fact worth having, when it was settled; before any debt, what the
+           page is for. -->
+      <p v-if="!open.length" class="none">
+        {{
+          timeline.length
+            ? t("person.none", { date: formatDay(timeline[0]!.tx.occurred_on, locale) })
+            : t("person.none_yet")
+        }}
       </p>
 
       <div class="moves">
-        <UiButton v-for="a in open" :key="a.id" variant="primary" @click="settle(a)">
-          <PhHandshake />
-          {{
-            open.length > 1 ? t("person.settle_in", { currency: a.currency }) : t("person.settle")
-          }}
-        </UiButton>
-        <UiButton @click="start('to')"><PhArrowUpRight /> {{ t("debt.gave") }}</UiButton>
-        <UiButton @click="start('from')"><PhArrowDownLeft /> {{ t("debt.got") }}</UiButton>
-        <UiButton v-for="a in open" :key="`forgive-${a.id}`" variant="quiet" @click="forgive(a)">
-          {{ forgiveLabel(a) }}
-        </UiButton>
+        <PopoverRoot
+          v-for="m in moves"
+          :key="m.key"
+          :open="moving === m.key"
+          @update:open="(now: boolean) => (moving = now ? m.key : null)"
+        >
+          <PopoverTrigger as-child>
+            <UiButton :variant="m.primary ? 'primary' : undefined">
+              <PhArrowUpRight v-if="m.direction === 'to'" />
+              <PhArrowDownLeft v-else />
+              {{ m.label }}
+            </UiButton>
+          </PopoverTrigger>
+          <PopoverPortal>
+            <PopoverContent class="debt-pop" side="bottom" align="start" :side-offset="6">
+              <DebtCard
+                :person-id="person.id"
+                :direction="m.direction"
+                :amount="m.amount"
+                :currency="m.currency"
+                @done="moving = null"
+              />
+            </PopoverContent>
+          </PopoverPortal>
+        </PopoverRoot>
       </div>
     </section>
 
-    <form v-if="form" ref="formEl" class="move" @keydown="onFormKey" @submit.prevent="submit">
-      <header class="move-head">
-        <span class="move-what">
-          <PhArrowUpRight v-if="form.direction === 'to'" />
-          <PhArrowDownLeft v-else />
-          {{ form.direction === "to" ? t("debt.gave") : t("debt.got") }}
-        </span>
-        <button type="button" class="close" :aria-label="t('entry.close')" @click="form = null">
-          <PhX />
-        </button>
-      </header>
-      <UiAmountField
-        v-model="form.amount"
-        :exponent="exponentOf(currencyOfAccount(form.accountId) ?? '')"
-        :currency="currencyOfAccount(form.accountId)"
-        placeholder="0"
-      />
-      <UiCombobox
-        v-model="form.accountId"
-        :options="accountOptions"
-        :placeholder="t(form.direction === 'to' ? 'person.from_account' : 'person.to_account')"
-      />
-      <UiTextField v-model="form.description" :placeholder="notePlaceholder" />
-      <UiDatePicker v-model="form.date" with-icon />
-      <UiButton
-        type="submit"
-        variant="primary"
-        :disabled="!form.amount || !form.accountId || saving"
-      >
-        {{ t("entry.submit") }}
-      </UiButton>
-    </form>
-
+    <!-- A quiet label over the story, as "Недавние" over the home page's list. -->
+    <h2 v-if="timeline.length" class="timeline-title">{{ t("transaction.history") }}</h2>
     <ol v-if="timeline.length" class="timeline">
-      <li v-for="step in timeline" :key="step.tx.id" class="step">
-        <RouterLink :to="{ name: 'operations', query: { op: step.tx.id } }" class="date">{{
+      <li v-for="step in timeline" :key="`${step.tx.id}-${step.currency}`" class="step">
+        <RouterLink :to="{ name: 'transactions', query: { op: step.tx.id } }" class="date">{{
           formatDay(step.tx.occurred_on, locale)
         }}</RouterLink>
+        <!-- One line: what happened, how much, from or to which account and
+             what the user wrote about it. -->
         <span class="what">
-          <span class="line">
-            <PhArrowUpRight v-if="given.has(step.kind)" class="arrow" />
-            <PhArrowDownLeft v-else-if="got.has(step.kind)" class="arrow" />
-            {{ t(`person.step.${step.kind}`) }}
-            <UiMoney
-              :value="plain(step.amount)"
-              :currency="step.currency"
-              :exponent="exponentOf(step.currency)"
-              class="step-amount"
-            />
-            <span v-if="step.mine" class="muted">
-              {{ t(given.has(step.kind) ? "person.from" : "person.to", { account: step.mine }) }}
-            </span>
-          </span>
-          <span v-if="step.tx.description" class="note">{{ step.tx.description }}</span>
-        </span>
-        <span class="after" :class="stateOf(step.after)">
-          {{ t(`person.after.${stateOf(step.after)}`) }}
+          <PhArrowUpRight v-if="given.has(step.kind)" class="arrow" />
+          <PhArrowDownLeft v-else-if="got.has(step.kind)" class="arrow" />
+          <span class="kind">{{ stepName(step.kind) }}</span>
           <UiMoney
-            v-if="stateOf(step.after) !== 'settled'"
-            :value="plain(step.after)"
+            format="full"
+            :value="plain(step.amount)"
             :currency="step.currency"
-            :exponent="exponentOf(step.currency)"
+            class="step-amount"
           />
+          <span v-if="details(step)" class="quiet note">· {{ details(step) }}</span>
         </span>
+        <!-- The turns of the story: only where the debt came to zero. -->
+        <span class="after">
+          <template v-if="stateOf(step.after) === 'settled'">{{
+            t("person.after.settled")
+          }}</template>
+        </span>
+        <span v-if="details(step)" class="below">{{ details(step) }}</span>
       </li>
     </ol>
   </template>
@@ -300,21 +280,31 @@ const save = (changes: { name?: string; description?: string | null }) =>
   gap: var(--space-1);
   margin-bottom: var(--space-5);
 }
-.balance {
+.owed {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  margin: 0;
+  flex-direction: column;
+  gap: var(--space-1);
 }
+.story {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+/* As the net worth on the home page: a quiet label, the figure under it. */
 .label {
+  margin: 0;
   color: var(--muted);
 }
 .balance-amount {
   font-size: var(--text-figure);
+  letter-spacing: var(--tracking-tight);
   font-weight: 600;
 }
-.balance.i_owe .balance-amount {
+.balance-amount.i_owe {
   color: var(--danger);
+}
+.none {
+  margin: 0;
 }
 .moves {
   display: flex;
@@ -322,63 +312,34 @@ const save = (changes: { name?: string; description?: string | null }) =>
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
-.moves :deep(.btn:not(.primary)) {
+.moves :deep(.btn:not(.primary):not(.quiet)) {
   border: 1px solid var(--rule-strong);
 }
-.move {
-  display: grid;
-  grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1.2fr) auto auto;
-  gap: var(--space-2);
-  align-items: center;
-  margin-bottom: var(--space-5);
-  padding: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--hover);
-}
-/* What the form records, as its small heading, the close button across. */
-.move-head {
-  display: flex;
-  grid-column: 1 / -1;
-  align-items: center;
-  justify-content: space-between;
-  margin: calc(-1 * var(--space-1)) 0 0;
-}
-.move-what {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
+/* As the tables: steps without lines, the one under the pointer lit as a
+   soft rounded band. */
+.timeline-title {
+  margin: var(--space-2) 0 var(--space-1);
+  padding-left: var(--space-2);
   color: var(--muted);
   font-size: var(--text-sm);
-  font-weight: 500;
-}
-.close {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
+  font-weight: normal;
 }
 .timeline {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid var(--rule-strong);
-}
-.step:last-child {
-  border-bottom: 0;
 }
 .step {
+  position: relative;
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr) auto;
   gap: var(--space-3);
   align-items: baseline;
   padding: var(--space-3) var(--space-2);
-  border-bottom: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+}
+.step:hover {
+  background: var(--hover-soft);
 }
 .date {
   color: var(--muted);
@@ -387,25 +348,26 @@ const save = (changes: { name?: string; description?: string | null }) =>
 }
 .what {
   display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.line {
-  display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-1) var(--space-2);
+  gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
 }
 .arrow {
+  flex: none;
   align-self: center;
   color: var(--muted);
 }
 .step-amount {
   font-weight: 600;
 }
-.note {
+.quiet {
   color: var(--muted);
-  font-size: var(--text-sm);
+}
+/* A long description gives way first, cut at the end. */
+.note {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .after {
   color: var(--muted);
@@ -413,20 +375,18 @@ const save = (changes: { name?: string; description?: string | null }) =>
   text-align: right;
   white-space: nowrap;
 }
-.after.i_owe {
-  color: var(--danger);
+.below {
+  display: none;
 }
-.muted {
-  color: var(--muted);
-}
-/* Narrow: the date and the balance after on top, what happened under them;
-   the form's fields one under another. */
+/* Narrow: the date and the debt after on top, what happened under them,
+   the account and the description below, quiet. */
 @container (max-width: 640px) {
   .step {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "date after"
-      "what what";
+      "what what"
+      "below below";
     gap: var(--space-1) var(--space-3);
   }
   .date {
@@ -435,11 +395,20 @@ const save = (changes: { name?: string; description?: string | null }) =>
   .what {
     grid-area: what;
   }
+  .what .note {
+    display: none;
+  }
+  .below {
+    display: block;
+    grid-area: below;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .after {
     grid-area: after;
-  }
-  .move {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 a.date:hover {

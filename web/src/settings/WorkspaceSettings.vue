@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { currencyOptions } from "@/currencyChoice";
+import { refresh } from "@/data";
 import { timeZoneOptions } from "@/dates";
 import { t } from "@/i18n";
 import { failedToSave } from "@/notice";
@@ -12,8 +14,20 @@ import { updateWorkspace } from "@/workspaces";
 const owner = computed(() => workspace.value?.role === "owner");
 const zones = timeZoneOptions();
 
+const currencies = computed(() => currencyOptions([workspace.value?.base_currency ?? ""]));
+
 const save = (changes: { name?: string; timezone?: string }) =>
   updateWorkspace(changes).catch(failedToSave);
+
+// The totals are counted in it: shown again once it changes.
+async function saveBase(base_currency: string) {
+  try {
+    await updateWorkspace({ base_currency });
+    await refresh();
+  } catch (e) {
+    failedToSave(e);
+  }
+}
 </script>
 
 <template>
@@ -31,6 +45,16 @@ const save = (changes: { name?: string; timezone?: string }) =>
         @save="(timezone) => save({ timezone })"
       />
     </dd>
+    <dt>{{ t("settings.base_currency") }}</dt>
+    <dd class="with-hint">
+      <UiInlineCombobox
+        :value="workspace.base_currency"
+        :options="currencies"
+        :disabled="!owner"
+        @save="saveBase"
+      />
+      <small>{{ t("settings.base_currency_hint") }}</small>
+    </dd>
     <dt>{{ t("settings.role") }}</dt>
     <dd>{{ t(`role.${workspace.role}`) }}</dd>
   </dl>
@@ -45,7 +69,7 @@ const save = (changes: { name?: string; timezone?: string }) =>
   display: grid;
   grid-template-columns: 180px minmax(0, 360px);
   gap: var(--space-3) var(--space-4);
-  align-items: center;
+  align-items: baseline;
   margin: 0;
 }
 dt {
@@ -53,6 +77,16 @@ dt {
 }
 dd {
   margin: 0;
+}
+.with-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.with-hint small {
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 .danger {
   margin-top: var(--space-6);

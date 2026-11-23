@@ -2,6 +2,7 @@
 import {
   PhCaretLeft,
   PhClockCounterClockwise,
+  PhCurrencyCircleDollar,
   PhDevices,
   PhFolders,
   PhGear,
@@ -20,7 +21,7 @@ import {
   DialogTitle,
 } from "reka-ui";
 import { type Component, computed, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { type LocationQueryRaw, useRoute, useRouter } from "vue-router";
 import { t } from "@/i18n";
 import { workspace } from "@/session";
 import ActivitySettings from "./ActivitySettings.vue";
@@ -28,10 +29,11 @@ import CategorySettings from "./CategorySettings.vue";
 import MemberSettings from "./MemberSettings.vue";
 import AppearanceSettings from "./AppearanceSettings.vue";
 import ProfileSettings from "./ProfileSettings.vue";
+import RateSettings from "./RateSettings.vue";
 import SessionsSettings from "./SessionsSettings.vue";
 import TagSettings from "./TagSettings.vue";
 import WorkspaceSettings from "./WorkspaceSettings.vue";
-import { ACCOUNT_SECTIONS, type Section, WORKSPACE_SECTIONS } from "./sections";
+import { ACCOUNT_SECTIONS, SECTION_PARAMS, type Section, WORKSPACE_SECTIONS } from "./sections";
 
 // Settings open over the page they were called from, as in Notion: the
 // person's own (profile) and the workspace's, in one window. The section is
@@ -41,6 +43,7 @@ const sections: Record<Section, Component> = {
   appearance: AppearanceSettings,
   sessions: SessionsSettings,
   workspace: WorkspaceSettings,
+  rates: RateSettings,
   categories: CategorySettings,
   tags: TagSettings,
   members: MemberSettings,
@@ -52,6 +55,7 @@ const icons = {
   appearance: PhPaintBrush,
   sessions: PhDevices,
   workspace: PhGear,
+  rates: PhCurrencyCircleDollar,
   categories: PhFolders,
   tags: PhTag,
   members: PhUsers,
@@ -86,9 +90,12 @@ const open = computed({
 // Narrow, the window shows the list of sections or one section, with a way
 // back to the list.
 const listing = ref(false);
+// A section's own place in it is left with it.
 const go = (section: Section) => {
   listing.value = false;
-  router.replace({ query: { ...route.query, settings: section } });
+  const query: LocationQueryRaw = { ...route.query, settings: section };
+  for (const key of Object.values(SECTION_PARAMS).flat()) delete query[key];
+  router.replace({ query });
 };
 
 const groups = computed(() => [
@@ -181,10 +188,11 @@ function focusWindow(event: Event) {
   height: min(640px, calc(100vh - 64px));
   translate: -50% -50%;
   overflow: hidden;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
+  border: var(--surface-border);
+  border-radius: var(--surface-radius);
   background: var(--raised);
   color: var(--fg);
+  box-shadow: var(--surface-shadow-lg);
 }
 .ui-settings-nav {
   display: flex;

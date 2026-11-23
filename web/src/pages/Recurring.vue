@@ -1,29 +1,44 @@
 <script setup lang="ts">
-import { PhLightning, PhPause, PhPlay, PhTrash } from "@phosphor-icons/vue";
-import { computed, ref } from "vue";
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
+import { payableNow } from "@/recurring/due";
+import { PhCheck, PhLightning, PhPause, PhPlay, PhTrash } from "@phosphor-icons/vue";
+import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import type { Recurring } from "@/api/types";
 import { ask } from "@/confirm";
+import type { RecurringCosts } from "@/api/types";
 import { mostAccountsFirst } from "@/currencyChoice";
-import { deleteRecurring, exponentOf, store, unskipRecurring, updateRecurring } from "@/data";
+import {
+  deleteRecurring,
+  recurringCosts,
+  refresh,
+  store,
+  unskipRecurring,
+  updateRecurring,
+} from "@/data";
 import { formatDay, localDate } from "@/dates";
 import { locale, t } from "@/i18n";
-import { formatAmount, toDecimal, toMinor } from "@/money";
+import { retryText, useJob, when } from "@/jobs";
+import { moneyExact } from "@/money/show";
+import { exponentOf } from "@/money";
+import { shareOfIncome } from "@/recurring/costs";
 import { failedToSave } from "@/notice";
-import { accountOptions, categoryName } from "@/operations/options";
+import { accountOptions, categoryName } from "@/transactions/options";
+import DuePay from "@/recurring/DuePay.vue";
 import NewRecurringDialog from "@/recurring/NewRecurringDialog.vue";
-import { costs, parseSchedule } from "@/recurring/schedule";
+import { parseSchedule } from "@/recurring/schedule";
 import { scheduleOptions, targetChanges, targetOptions, targetValue } from "@/recurring/targets";
 import UiAddButton from "@/ui/UiAddButton.vue";
 import UiButton from "@/ui/UiButton.vue";
+import UiCallout from "@/ui/UiCallout.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
-import UiLead from "@/ui/UiLead.vue";
-import UiLink from "@/ui/UiLink.vue";
 import UiNote from "@/ui/UiNote.vue";
 import UiMoney from "@/ui/UiMoney.vue";
+import Estimate from "@/Estimate.vue";
+import UiLead from "@/ui/UiLead.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 
 const accountName = (id: string | null | undefined) =>
@@ -36,44 +51,115 @@ function targetText(item: Recurring) {
 
 const title = (item: Recurring) => item.description ?? (targetText(item) || t(`type.${item.type}`));
 
-// What leaves and what comes in by itself, per month and per year.
-// What the list adds up to, told: paid and received for the period picked in
-// the label; and what is left out of it, said: amounts that change each
-// time, the paused. What waits to be marked is said in its row.
-// The period the totals are for: a month by default, half a year or a year
-// picked in the label, kept in the address (?per=year).
-const PERS = ["month", "half", "year"] as const;
+// What the list adds up to, in one sentence: spent and received each month or
+// each year (its first words are a menu, "Каждый месяц", kept in the
+// address: ?per=year),
+// all of it estimated in the base currency when there is a rate for every
+// currency (a click tells how), else each currency's, the one with most
+// accounts first; the amounts stand out. Then what they mean: the share of
+// regular income spent, on a line of its own, quieter. A payment with no
+// fixed amount is said in its row.
+const PERS = ["month", "year"] as const;
 type Per = (typeof PERS)[number];
 const route = useRoute();
 const router = useRouter();
-const per = computed<Per>(() => PERS.find((p) => p === route.query.per) ?? "month");
+const per = computed<Per>({
+  get: () => PERS.find((p) => p === route.query.per) ?? "month",
+  set: (p) => router.replace({ query: { ...route.query, per: p === "month" ? undefined : p } }),
+});
 const perMenu = computed<MenuItem[]>(() =>
   PERS.map((p) => ({
     label: t(`recurring.per.${p}`),
     checked: p === per.value,
-    select: () => router.replace({ query: { ...route.query, per: p === "month" ? undefined : p } }),
+    select: () => (per.value = p),
   })),
 );
-// Half a year is half the year, in minor units.
-function amountFor(c: { currency: string; month: string; year: string }) {
-  if (per.value === "month") return c.month;
-  if (per.value === "year") return c.year;
-  const exponent = exponentOf(c.currency);
-  return toDecimal(toMinor(c.year, exponent) / 2n, exponent);
-}
+const amountFor = (c: { month: string; year: string }) => c[per.value];
 
-const expense = computed(() =>
-  mostAccountsFirst(costs(store.recurring, exponentOf, "expense"), (c) => c.currency),
+// Counted by the server, again whenever the templates change.
+const costs = ref<RecurringCosts | null>(null);
+watch(
+  () => store.recurring,
+  async () => {
+    costs.value = await recurringCosts().catch(() => null);
+  },
+  { immediate: true },
 );
-const income = computed(() =>
-  mostAccountsFirst(costs(store.recurring, exponentOf, "income"), (c) => c.currency),
+const sideOf = (type: "expense" | "income") => {
+  const side = costs.value?.[type];
+  if (!side) return null;
+  const currencies = mostAccountsFirst(side.currencies, (c) => c.currency);
+  if (!currencies.length) return null;
+  const total = side.total[per.value];
+  const estimated = currencies.length > 1 && !total.missing.length ? total : null;
+  const [first, ...rest] = currencies;
+  return {
+    estimated,
+    // The one amount shown large, when not estimated.
+    main: estimated ? null : { amount: amountFor(first!), currency: first!.currency },
+    rest: estimated ? [] : rest,
+  };
+};
+const paid = computed(() => sideOf("expense"));
+const got = computed(() => sideOf("income"));
+const amountOf = (side: ReturnType<typeof sideOf>) =>
+  side?.estimated
+    ? { amount: side.estimated.amount, currency: side.estimated.currency }
+    : (side?.main ?? null);
+// Spent, then received: the sides with anything in them.
+const sides = computed(() =>
+  (
+    [
+      ["spend", paid.value],
+      ["get", got.value],
+    ] as const
+  ).flatMap(([key, side]) =>
+    side
+      ? [
+          {
+            key,
+            estimated: side.estimated,
+            amounts: side.main
+              ? [
+                  side.main,
+                  ...side.rest.map((c) => ({ amount: amountFor(c), currency: c.currency })),
+                ]
+              : [],
+          },
+        ]
+      : [],
+  ),
 );
-const unpriced = computed(() => store.recurring.filter((r) => !r.paused_at && !r.amount));
-const paused = computed(() => store.recurring.filter((r) => r.paused_at).map(title));
+const share = computed(() => {
+  const p = amountOf(paid.value);
+  return p ? shareOfIncome(p, amountOf(got.value), exponentOf(p.currency)) : null;
+});
+
+// Automatic payments are posted hourly; said only when it tells something: a
+// check running, one that failed (with a retry), or one that posted today
+// (where an operation nobody wrote came from). A check that posted something
+// brings the page up to date.
+const hasAuto = computed(() => store.recurring.some((r) => r.auto && !r.paused_at));
+const autopay = useJob("recurring.post");
+watch(
+  () => autopay.job.value?.running,
+  (running, before) => before && !running && refresh(),
+);
+const autopayText = computed(() => {
+  const j = autopay.job.value;
+  if (!j) return "";
+  if (j.running) return t("autopay.running");
+  if (!j.last_run_at) return "";
+  const at = when(j.last_run_at);
+  if (j.failed) return `${t("autopay.failed", { when: at })} ${retryText(j)}`;
+  const today = localDate(new Date(j.last_run_at)) === localDate();
+  return j.posted && today ? t("autopay.posted", { when: at, n: j.posted }) : "";
+});
 // Due today or before and not marked yet: said in their rows.
-const waiting = computed(
-  () => new Set(store.due.filter((d) => d.due_on <= localDate()).map((d) => d.recurring.id)),
-);
+// Payments waiting, by template: the oldest date, the only one payable.
+const waiting = computed(() => new Map(payableNow().map((d) => [d.recurring.id, d])));
+// The row whose paying card is open (from its date or its ⋯).
+const paying = ref<string | null>(null);
 
 const items = computed(() =>
   store.recurring.toSorted(
@@ -91,6 +177,12 @@ const unskip = (item: Recurring) =>
   item.last_due_on && unskipRecurring(item, item.last_due_on).catch(failedToSave);
 
 const menu = (item: Recurring): MenuItem[] => [
+  ...(waiting.value.has(item.id)
+    ? [
+        { label: t("due.pay"), icon: PhCheck, select: () => (paying.value = item.id) },
+        "separator" as const,
+      ]
+    : []),
   {
     label: t("recurring.auto_toggle"),
     icon: PhLightning,
@@ -131,47 +223,25 @@ function plainAmount(item: Recurring) {
     </template>
   </UiPageHeader>
 
-  <section v-if="items.length" class="story">
-    <!-- The period the sentence is about, a quiet label that is a menu. -->
-    <UiMenu
-      v-if="expense.length || income.length"
-      :items="perMenu"
-      trigger="text"
-      caret
-      class="per"
-      :aria-label="t('recurring.per_label')"
-    >
+  <!-- What it adds up to, in a sentence whose first words are the period's
+       menu; the amounts stand out in it. Then what they mean. -->
+  <UiLead v-if="sides.length" class="story">
+    <UiMenu :items="perMenu" trigger="text" class="per" :aria-label="t('recurring.per_label')">
       {{ t(`recurring.per.${per}`) }}
     </UiMenu>
-    <UiLead v-if="expense.length || income.length">
-      <template v-if="expense.length">
-        {{ t("recurring.you_pay") }}
-        <template v-for="(c, i) in expense" :key="c.currency">
-          <template v-if="i">{{ ` ${t("recurring.and")} ` }}</template>
-          <UiMoney
-            :value="amountFor(c)"
-            :currency="c.currency"
-            :exponent="exponentOf(c.currency)"
-          /> </template
-        >.
-      </template>
-      <template v-if="income.length">
-        {{ t("recurring.you_get") }}
-        <template v-for="(c, i) in income" :key="c.currency">
-          <template v-if="i">{{ ` ${t("recurring.and")} ` }}</template>
-          <UiMoney
-            :value="amountFor(c)"
-            :currency="c.currency"
-            :exponent="exponentOf(c.currency)"
-          /> </template
-        >.
-      </template>
-    </UiLead>
-    <UiNote v-if="unpriced.length">{{ t("recurring.unpriced") }}</UiNote>
-    <UiNote v-if="paused.length">
-      {{ t("recurring.paused_out", { names: paused.join(", ") }) }}
-    </UiNote>
-  </section>
+    <template v-for="(side, i) in sides" :key="side.key">
+      {{ ` ${t(i ? "recurring.and_get" : `recurring.${side.key}`)} ` }}
+      <span class="amounts">
+        <Estimate v-if="side.estimated" :total="side.estimated" />
+        <template v-for="(m, j) in side.amounts" :key="m.currency">
+          {{ j ? ", " : "" }}<UiMoney :value="m.amount" :currency="m.currency" />
+        </template> </span
+      ><template v-if="i === sides.length - 1">.</template>
+    </template>
+  </UiLead>
+  <p v-if="sides.length && share !== null" class="share">
+    {{ t("recurring.share", { percent: share }) }}.
+  </p>
 
   <!-- Nothing yet: what this page is for, instead of an empty grid. -->
   <UiEmpty
@@ -204,26 +274,26 @@ function plainAmount(item: Recurring) {
       </span>
       <span class="cell target">
         <UiInlineCombobox
+          class="quiet"
           :value="targetValue(item)"
           :options="targetOptions(item.account_id)"
-          :placeholder="t('operation.no_category')"
+          searchable
+          :placeholder="t('transaction.no_category')"
           @save="(value) => save(item, targetChanges(value))"
         />
       </span>
       <span class="cell account">
         <UiInlineCombobox
+          class="quiet"
           :value="item.account_id"
           :options="accountOptions"
+          searchable
           @save="(account_id) => save(item, { account_id })"
         />
       </span>
       <span class="cell amount right" :class="{ income: item.type === 'income' }">
         <UiInlineText
-          :value="
-            item.amount
-              ? `${formatAmount(item.amount, exponentOf(item.currency), locale, item.currency)} ${item.currency}`
-              : ''
-          "
+          :value="item.amount ? moneyExact(item.amount, item.currency) : ''"
           :edit-value="plainAmount(item)"
           :placeholder="t('recurring.amount_varies')"
           clearable
@@ -232,18 +302,27 @@ function plainAmount(item: Recurring) {
       </span>
       <span class="cell schedule">
         <UiInlineCombobox
+          class="quiet"
           :value="`${item.unit}:${item.every}`"
           :options="scheduleOptions(`${item.unit}:${item.every}`)"
           @save="(value) => save(item, parseSchedule(value))"
         />
       </span>
       <span class="cell next muted">
-        <template v-if="waiting.has(item.id)">
-          <span class="late">{{ formatDay(item.next_due_on, locale) }}</span> ·
-          <UiLink :to="{ name: 'operations' }" v-tip="t('recurring.waits')">{{
-            t("recurring.mark")
-          }}</UiLink>
-        </template>
+        <PopoverRoot
+          v-if="waiting.has(item.id)"
+          :open="paying === item.id"
+          @update:open="(now: boolean) => (paying = now ? item.id : null)"
+        >
+          <PopoverTrigger class="late" v-tip="t('due.pay')">{{
+            formatDay(item.next_due_on, locale)
+          }}</PopoverTrigger>
+          <PopoverPortal>
+            <PopoverContent class="due-pop" side="bottom" align="start" :side-offset="6">
+              <DuePay :due="waiting.get(item.id)!" @done="paying = null" />
+            </PopoverContent>
+          </PopoverPortal>
+        </PopoverRoot>
         <template v-else>
           {{ item.paused_at ? t("recurring.paused") : formatDay(item.next_due_on, locale) }}
         </template>
@@ -264,25 +343,70 @@ function plainAmount(item: Recurring) {
       </span>
     </div>
   </div>
+  <!-- A check that failed is a problem with a way out; the rest, a quiet
+       line. -->
+  <UiCallout
+    v-if="hasAuto && autopay.job.value?.failed"
+    tone="problem"
+    class="autopay"
+    :action="autopay.job.value.running || autopay.wait.value ? undefined : t('autopay.retry')"
+    @act="autopay.run"
+  >
+    {{ autopayText }}
+    <template v-if="autopay.wait.value">
+      · {{ t("jobs.wait", { n: autopay.wait.value }) }}</template
+    >
+  </UiCallout>
+  <UiNote v-else-if="hasAuto && autopayText" class="autopay">{{ autopayText }}</UiNote>
 
   <NewRecurringDialog v-model:open="creating" />
 </template>
 
 <style scoped>
+/* The page's opening: what the list adds up to, and under it, quieter, what
+   that means. */
 .story {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  max-width: 640px;
+  max-width: 760px;
+  margin-bottom: var(--space-1);
+}
+.story:not(:has(+ .share)) {
   margin-bottom: var(--space-5);
 }
-/* Reads as a label, opens as a menu. */
-.story :deep(.per) {
-  align-self: flex-start;
+.share {
+  margin: 0 0 var(--space-5);
+  color: var(--muted);
   font-size: var(--text-sm);
 }
+/* The period, as the first words: "Каждый месяц", the sentence's own text,
+   no caret; a dotted underline says it can be clicked, as on an estimate. */
+.story :deep(.per) {
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted var(--rule-strong);
+  text-underline-offset: 4px;
+}
+.story :deep(.per:hover) {
+  text-decoration-color: currentColor;
+}
+.amounts {
+  color: var(--fg);
+  font-weight: 600;
+}
+.autopay {
+  margin-top: var(--space-3);
+}
+/* A date that waits: red, and a way to pay it. */
 .late {
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--danger);
+  font: inherit;
+  cursor: pointer;
+}
+.late:hover,
+.late[data-state="open"] {
+  text-decoration: underline;
 }
 .table {
   --cols: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr) 130px 120px 190px 28px;
@@ -295,20 +419,38 @@ function plainAmount(item: Recurring) {
   align-items: center;
   padding: 0 var(--space-2);
 }
+/* As the operations table: quiet column titles over a soft line, rows
+   parted by a fainter one kept off the edges, the row under the pointer lit
+   as a soft rounded band. */
+.head,
+.row {
+  position: relative;
+}
 .head {
   padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--rule-strong);
   color: var(--muted);
   font-size: var(--text-sm);
-  font-weight: 500;
 }
 .row {
   min-height: var(--row-h);
-  border-bottom: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
 }
-.row:last-child {
-  border-bottom: 0;
+/* Only the column titles are underlined; rows go without lines, as the
+   transactions do, lit as a soft band under the pointer. */
+.head::after {
+  content: "";
+  position: absolute;
+  right: var(--space-2);
+  bottom: 0;
+  left: var(--space-2);
+  height: 1px;
+  background: var(--rule);
+  pointer-events: none;
 }
+.row:hover {
+  background: var(--hover-soft);
+}
+
 .cell {
   min-width: 0;
 }
@@ -328,9 +470,10 @@ function plainAmount(item: Recurring) {
   display: flex;
   justify-content: flex-end;
 }
-/* The menu trigger is rendered by UiMenu, out of this component's scope. */
+/* The menu trigger is rendered by UiMenu, out of this component's scope.
+   Always there, faintly; clear on the row under the pointer. */
 .row :deep(.row-menu) {
-  opacity: 0;
+  opacity: 0.3;
 }
 .row:hover :deep(.row-menu),
 .row :deep(.row-menu:focus-visible),

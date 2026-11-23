@@ -13,7 +13,11 @@ async function save(values: NewRecurring) {
 </script>
 
 <template>
-  <UiDialog v-model:open="open" :title="t('recurring.new_title')">
+  <UiDialog
+    v-model:open="open"
+    :title="t('recurring.new_title')"
+    @open-auto-focus="(e: Event) => e.preventDefault()"
+  >
     <RecurringForm :save="save" :cancel="t('edit.cancel')" @cancel="open = false" />
   </UiDialog>
 </template>

@@ -4,13 +4,14 @@ import ChartTip from "@/chart/ChartTip.vue";
 import { useWidth } from "@/chart/useWidth";
 import { formatMonthShort, formatMonthYear } from "@/dates";
 import { locale, t } from "@/i18n";
+import { money } from "@/money/show";
 import UiMoney from "@/ui/UiMoney.vue";
 import type { Month } from "./story";
 
 // What went through a category month by month: a bar a month from one
 // baseline, the limit then as a short rule across it, the current month a
 // lighter bar (not over yet). Hovering (or the arrow keys) reads a month out.
-const props = defineProps<{ months: Month[]; currency: string; exponent: number }>();
+const props = defineProps<{ months: Month[]; currency: string }>();
 
 const HEIGHT = 200;
 const PAD = { top: 22, bottom: 24 };
@@ -54,9 +55,6 @@ const limitLabel = computed(() => {
     ? { x, y: ly + 4, anchor: "start" }
     : { x: center(i), y: ly - 8, anchor: "middle" };
 });
-const compact = computed(
-  () => new Intl.NumberFormat(locale.value, { notation: "compact", maximumFractionDigits: 1 }),
-);
 
 const active = ref<number | null>(null);
 function step(by: number) {
@@ -88,7 +86,8 @@ const shown = computed(() => props.months[active.value ?? -1]);
         :y="limitLabel.y"
         :text-anchor="limitLabel.anchor"
       >
-        {{ t("category.limit_of") }} {{ compact.format(Number(lastLimit.limit)) }}
+        {{ t("category.limit_of") }}
+        {{ money(lastLimit.limit, currency, { format: "compact", code: false }) }}
       </text>
       <g v-for="(m, i) in months" :key="m.month" @pointerenter="active = i">
         <!-- The hit area is the whole slot, not the painted bar. -->
@@ -110,10 +109,10 @@ const shown = computed(() => props.months[active.value ?? -1]);
       </g>
     </svg>
     <ChartTip v-if="shown && active !== null" :x="center(active)" :width="width" :gap="20">
-      <UiMoney :value="shown.total" :currency="currency" :exponent="exponent" />
+      <UiMoney :value="shown.total" :currency="currency" />
       <span v-if="shown.limit">
         {{ t("category.limit_of") }}
-        <UiMoney :value="shown.limit" :currency="currency" :exponent="exponent" hide-code />
+        <UiMoney :value="shown.limit" :currency="currency" />
       </span>
       <span>{{ name(shown.month) }}</span>
     </ChartTip>
@@ -146,10 +145,10 @@ svg:focus-visible {
   fill: var(--accent);
 }
 .bar.now {
-  fill: color-mix(in srgb, var(--accent) 45%, transparent);
+  fill: color-mix(in oklch, var(--accent) 45%, transparent);
 }
 .bar.on {
-  fill: color-mix(in srgb, var(--accent) 80%, var(--fg));
+  fill: color-mix(in oklch, var(--accent) 80%, var(--fg));
 }
 .limit {
   stroke: var(--fg);

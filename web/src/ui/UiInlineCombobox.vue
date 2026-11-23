@@ -1,16 +1,25 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
+import { PhCaretDown } from "@phosphor-icons/vue";
 import UiCombobox, { type Option } from "./UiCombobox.vue";
+import UiSelect from "./UiSelect.vue";
 
-// A choice that reads as plain text until clicked, like UiInlineText.
+// A choice that reads as plain text until clicked, like UiInlineText. A short
+// fixed list opens as a plain list (UiSelect); a long one, or one that grows
+// (`searchable`: accounts, categories), with a search field.
 const props = defineProps<{
   value: string | null;
   options: Option[];
   disabled?: boolean;
   placeholder?: string;
+  searchable?: boolean;
 }>();
 const emit = defineEmits<{ save: [value: string] }>();
 
+const SHORT = 8;
+const short = computed(
+  () => !props.searchable && props.options.length <= SHORT && !props.options.some((o) => o.group),
+);
 const editing = ref(false);
 const shown = computed(() => {
   const option = props.options.find((o) => o.value === props.value);
@@ -39,7 +48,16 @@ function onOpen(open: boolean) {
 </script>
 
 <template>
-  <span v-if="editing" ref="box" class="inline-box" @keydown.esc="editing = false">
+  <UiSelect
+    v-if="short"
+    inline
+    :model-value="value ?? undefined"
+    :options="options"
+    :placeholder="placeholder"
+    :disabled="disabled"
+    @update:model-value="(v) => v && v !== value && emit('save', v)"
+  />
+  <span v-else-if="editing" ref="box" class="inline-box" @keydown.esc="editing = false">
     <UiCombobox
       :model-value="value"
       :options="options"
@@ -49,38 +67,20 @@ function onOpen(open: boolean) {
   </span>
   <span
     v-else
-    class="inline-text"
+    class="ui-inline-choice"
     :class="{ disabled, empty: !value }"
     tabindex="0"
     @click="start"
     @keydown.enter="start"
   >
-    {{ shown ?? value ?? placeholder }}
+    <span>{{ shown ?? value ?? placeholder }}</span>
+    <PhCaretDown :size="12" />
   </span>
 </template>
 
 <style scoped>
-.inline-text {
-  display: inline-block;
-  max-width: 100%;
-  padding: 2px var(--space-2);
-  margin: -2px calc(-1 * var(--space-2));
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-  cursor: pointer;
-}
-.inline-text:not(.disabled):hover {
-  border-color: var(--rule-strong);
-}
-.inline-text.empty {
+.empty {
   color: var(--muted);
-}
-.inline-text.disabled {
-  cursor: default;
 }
 /* Same box as the text, so the row keeps its height when it opens. */
 .inline-box {
@@ -89,7 +89,6 @@ function onOpen(open: boolean) {
 }
 .inline-box :deep(.anchor) {
   height: auto;
-  border-color: var(--accent);
 }
 .inline-box :deep(.input) {
   padding: 2px var(--space-2);

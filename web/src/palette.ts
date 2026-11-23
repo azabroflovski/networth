@@ -1,8 +1,12 @@
-import { reactive } from "vue";
+import { reactive, shallowRef } from "vue";
 import { session } from "./session";
 
 // Whether the ⌘K palette is open; anything may open it.
 export const palette = reactive({ open: false });
+
+// The command field placed on the page (the home page has one), if any:
+// ⌘K focuses it instead of opening the window.
+export const inlineField = shallowRef<{ focus(): void } | null>(null);
 
 // How the palette is called, as this computer writes it.
 export const paletteKeys = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";

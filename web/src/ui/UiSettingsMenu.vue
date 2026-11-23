@@ -3,8 +3,9 @@ import { PhGearSix } from "@phosphor-icons/vue";
 import UiMenu, { type MenuItem } from "./UiMenu.vue";
 
 // The settings of the object a page is about (an account, a person): a
-// framed gear by the page's other buttons, so it reads as one. Rows of a
-// list keep their ⋯ for the actions of one item.
+// quiet gear by the page's other buttons, of their height, unframed as the
+// other icon buttons are, lit on hover. Rows of a list keep their ⋯ for
+// the actions of one item.
 defineProps<{ items: MenuItem[]; label: string }>();
 </script>
 
@@ -21,7 +22,6 @@ defineProps<{ items: MenuItem[]; label: string }>();
   place-items: center;
   width: var(--control-h);
   height: var(--control-h);
-  border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
   color: var(--muted);
 }

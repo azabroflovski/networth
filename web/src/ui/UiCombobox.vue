@@ -37,9 +37,13 @@ const offersNone = computed(() => !!props.none && model.value !== null && !searc
 const search = defineModel<string>("search", { default: "" });
 const emit = defineEmits<{ "update:open": [open: boolean] }>();
 
+// By the label or the hint: a currency by its code or its name.
 const visible = computed(() => {
   const term = search.value.trim().toLowerCase();
-  return term ? props.options.filter((o) => o.label.toLowerCase().includes(term)) : props.options;
+  if (!term) return props.options;
+  return props.options.filter((o) =>
+    [o.label, o.hint ?? ""].some((text) => text.toLowerCase().includes(term)),
+  );
 });
 
 const groups = computed(() => {
@@ -120,15 +124,17 @@ function label(value: unknown) {
 .anchor {
   display: flex;
   height: var(--control-h);
-  border: 1px solid var(--rule);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--field);
 }
 .anchor:hover {
-  border-color: var(--rule-strong);
+  background: var(--field-hover);
 }
 .anchor:focus-within {
-  border-color: var(--accent);
+  background: var(--field-focus);
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: var(--ring-offset);
 }
 .anchor[data-invalid] {
   border-color: var(--danger);
@@ -154,11 +160,12 @@ function label(value: unknown) {
   min-width: var(--reka-combobox-trigger-width);
   max-height: min(320px, var(--reka-combobox-content-available-height));
   overflow: auto;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
+  border: var(--surface-border);
+  border-radius: var(--surface-radius);
   background: var(--raised);
   color: var(--fg);
   font-size: var(--text);
+  box-shadow: var(--surface-shadow);
 }
 .ui-combobox-viewport {
   padding: var(--space-1);

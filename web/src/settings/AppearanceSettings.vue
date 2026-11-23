@@ -1,15 +1,28 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { LANGUAGES, type Locale, locale, t } from "@/i18n";
-import { setLanguage } from "@/session";
-import { THEMES, type Theme, theme } from "@/theme";
+import { MONEY_FORMATS, type MoneyFormat } from "@/money";
+import { money, moneyFormat } from "@/money/show";
+import { setLanguage, setMoneyFormat } from "@/session";
+import { DENSITIES, type Density, THEMES, type Theme, density, theme } from "@/theme";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 
-// The theme is this device's, kept in the browser; the language is the account's.
+// The theme and the density are this device's, kept in the browser; the
+// language and how amounts show are the account's. Each format is shown by
+// an example.
 const themes = computed(() =>
   THEMES.map((value) => ({
     value,
     label: t(`appearance.theme.${value}`),
+  })),
+);
+const densities = computed(() =>
+  DENSITIES.map((value) => ({ value, label: t(`appearance.density.${value}`) })),
+);
+const formats = computed(() =>
+  MONEY_FORMATS.map((value) => ({
+    value,
+    label: `${t(`appearance.money.${value}`)} — ${money("57203512", "UZS", { format: value, code: false })}`,
   })),
 );
 </script>
@@ -24,12 +37,28 @@ const themes = computed(() =>
         @save="(value) => (theme = value as Theme)"
       />
     </dd>
+    <dt>{{ t("appearance.density") }}</dt>
+    <dd>
+      <UiInlineCombobox
+        :value="density"
+        :options="densities"
+        @save="(value) => (density = value as Density)"
+      />
+    </dd>
     <dt>{{ t("profile.language") }}</dt>
     <dd>
       <UiInlineCombobox
         :value="locale"
         :options="LANGUAGES"
         @save="(value) => setLanguage(value as Locale)"
+      />
+    </dd>
+    <dt>{{ t("appearance.money") }}</dt>
+    <dd>
+      <UiInlineCombobox
+        :value="moneyFormat"
+        :options="formats"
+        @save="(value) => setMoneyFormat(value as MoneyFormat)"
       />
     </dd>
   </dl>

@@ -13,16 +13,17 @@ const model = defineModel<string>({ default: "" });
   min-width: 0;
   height: var(--control-h);
   padding: 0 var(--space-2);
-  border: 1px solid var(--rule);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--field);
 }
 .field:hover {
-  border-color: var(--rule-strong);
+  background: var(--field-hover);
 }
 .field:focus {
-  border-color: var(--accent);
-  outline: none;
+  background: var(--field-focus);
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: var(--ring-offset);
 }
 .field[aria-invalid] {
   border-color: var(--danger);

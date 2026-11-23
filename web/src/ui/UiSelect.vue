@@ -17,10 +17,10 @@ withDefaults(
   defineProps<{
     options: SelectOption<T>[];
     placeholder?: string;
-    plain?: boolean;
+    inline?: boolean;
     disabled?: boolean;
   }>(),
-  { plain: false },
+  { inline: false },
 );
 const model = defineModel<T>();
 defineOptions({ inheritAttrs: false });
@@ -28,8 +28,8 @@ defineOptions({ inheritAttrs: false });
 
 <template>
   <SelectRoot v-model="model" :disabled="disabled">
-    <SelectTrigger class="trigger" :class="{ plain }" v-bind="$attrs">
-      <SelectValue :placeholder="placeholder" />
+    <SelectTrigger :class="inline ? 'ui-inline-choice' : 'trigger'" v-bind="$attrs">
+      <span><SelectValue :placeholder="placeholder" /></span>
       <PhCaretDown class="chevron" :size="12" />
     </SelectTrigger>
     <SelectPortal>
@@ -60,20 +60,21 @@ defineOptions({ inheritAttrs: false });
   min-width: 0;
   height: var(--control-h);
   padding: 0 var(--space-2);
-  border: 1px solid var(--rule);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--field);
   cursor: pointer;
   text-align: left;
   white-space: nowrap;
 }
 .trigger:hover {
-  border-color: var(--rule-strong);
+  background: var(--field-hover);
 }
 .trigger:focus-visible,
 .trigger[data-state="open"] {
-  border-color: var(--accent);
-  outline: none;
+  background: var(--field-focus);
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: var(--ring-offset);
 }
 .trigger[data-placeholder] {
   color: var(--muted);
@@ -81,14 +82,6 @@ defineOptions({ inheritAttrs: false });
 .trigger[data-disabled] {
   cursor: default;
   opacity: 0.6;
-}
-.trigger.plain {
-  width: auto;
-  border-color: transparent;
-  background: none;
-}
-.trigger.plain:hover {
-  background: var(--hover);
 }
 .chevron {
   flex: none;
@@ -100,14 +93,16 @@ defineOptions({ inheritAttrs: false });
 /* Unscoped: content is portalled to body. */
 .ui-select-content {
   z-index: 30;
-  min-width: var(--reka-select-trigger-width);
+  /* As wide as the field, and never narrow under a short word. */
+  min-width: max(var(--reka-select-trigger-width), 12rem);
   max-height: min(320px, var(--reka-select-content-available-height));
   overflow: auto;
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
+  border: var(--surface-border);
+  border-radius: var(--surface-radius);
   background: var(--raised);
   color: var(--fg);
   font-size: var(--text);
+  box-shadow: var(--surface-shadow);
 }
 .ui-select-viewport {
   padding: var(--space-1);

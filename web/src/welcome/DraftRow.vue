@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { PhPencilSimple, PhTrash } from "@phosphor-icons/vue";
-import { exponentOf } from "@/data";
 import { t } from "@/i18n";
 import UiMenu from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
@@ -26,11 +25,11 @@ const emit = defineEmits<{ edit: []; remove: [] }>();
       <span v-if="problem" class="problem">{{ problem }}</span>
     </span>
     <UiMoney
+      format="full"
       v-if="amount != null && currency"
       class="amount"
       :value="amount"
       :currency="currency"
-      :exponent="exponentOf(currency)"
     />
     <span v-else class="amount" />
     <UiMenu

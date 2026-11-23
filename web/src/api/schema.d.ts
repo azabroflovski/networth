@@ -504,7 +504,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change the user's name or language, whichever is given */
+        /** Change the user's name, language or settings, whichever is given */
         patch: {
             parameters: {
                 query?: never;
@@ -518,6 +518,11 @@ export interface paths {
                         name?: string;
                         /** @enum {string} */
                         language?: "en" | "ru";
+                        /** @description Settings to change, merged into the user's; others stay */
+                        settings?: {
+                            /** @enum {string} */
+                            money_format?: "compact" | "full";
+                        };
                     };
                 };
             };
@@ -580,6 +585,8 @@ export interface paths {
                         }[];
                         /** @description A retry with the same key returns the workspace made by the first request; the same key with other params is 409 */
                         idempotency_key?: string;
+                        /** @description What its total is shown in; default: the first account's currency, else USD */
+                        base_currency?: string;
                     };
                 };
             };
@@ -779,6 +786,8 @@ export interface paths {
                     "application/json": {
                         name?: string;
                         timezone?: string;
+                        /** @description Case-insensitive. Owner only, like the rest */
+                        base_currency?: string;
                     };
                 };
             };
@@ -1267,7 +1276,7 @@ export interface paths {
         post?: never;
         /**
          * Delete an account
-         * @description An account with nothing but its opening balance and no recurring payment goes with its opening balance. One with history needs `operations`: `move` (to `to_account_id`, another active account of the same currency and kind, neither a person's; each operation moves as a logged edit, operations between the two are deleted, recurring payments follow or go) or `delete` (operations and recurring payments go, each logged; `confirm` = the account's name). Without it: 409 account_in_use (archive instead). Preview with GET …/removal.
+         * @description An account with nothing but its opening balance and no recurring payment goes with its opening balance. One with history needs `transactions`: `move` (to `to_account_id`, another active account of the same currency and kind, neither a person's; each transaction moves as a logged edit, transactions between the two are deleted, recurring payments follow or go) or `delete` (transactions and recurring payments go, each logged; `confirm` = the account's name). Without it: 409 account_in_use (archive instead). Preview with GET …/removal.
          */
         delete: {
             parameters: {
@@ -1280,9 +1289,9 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        operations?: "move" | "delete";
+                        transactions?: "move" | "delete";
                         to_account_id?: components["schemas"]["Id"];
-                        /** @description The account's name, for operations: delete */
+                        /** @description The account's name, for transactions: delete */
                         confirm?: string;
                     };
                 };
@@ -1344,7 +1353,7 @@ export interface paths {
         };
         trace?: never;
     };
-    "/api/workspaces/{wid}/accounts/{id}/adjust": {
+    "/api/workspaces/{wid}/accounts/{id}/balance": {
         parameters: {
             query?: never;
             header?: never;
@@ -1353,7 +1362,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Reconcile with the real balance */
+        /**
+         * Set the balance to the real one
+         * @description The difference is posted today as an `adjustment`, outside income and expense, or with `category_id` as an expense or income in it. `note` becomes the transaction's description. The same balance again posts nothing.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1368,32 +1380,27 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        /** @description Natural sign, as the account's balance */
                         balance: components["schemas"]["Money"];
-                        occurred_on?: components["schemas"]["Date"];
-                        description?: string;
+                        note?: string;
+                        /** @description Post the difference as an expense (less money) or income (more) in this category */
+                        category_id?: components["schemas"]["Id"];
                     };
                 };
             };
             responses: {
-                /** @description Balances already match */
+                /** @description Balance set */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": {
-                            transaction: null;
-                        };
-                    };
-                };
-                /** @description Adjustment posted */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            transaction: components["schemas"]["Transaction"];
+                            balance_change: {
+                                account: components["schemas"]["Account"];
+                                /** @description The posted difference; null when the balance was already this */
+                                transaction: components["schemas"]["Transaction"] | null;
+                            };
                         };
                     };
                 };
@@ -1468,12 +1475,12 @@ export interface paths {
             parameters: {
                 query?: {
                     account_id?: components["schemas"]["Id"];
-                    /** @description Operations with the person: any of their accounts, in every currency */
+                    /** @description Transactions with the person: any of their accounts, in every currency */
                     person_id?: components["schemas"]["Id"];
                     /** @description A category with its subcategories, or `none`: income or spending put in no category */
                     category_id?: components["schemas"]["Id"] | "none";
                     tag_id?: components["schemas"]["Id"];
-                    /** @description Text in the description or a category name, case-insensitive; text that reads as an amount ("30 000", "12,50") also finds operations of that amount in any currency */
+                    /** @description Text in the description or a category name, case-insensitive; text that reads as an amount ("30 000", "12,50") also finds transactions of that amount in any currency */
                     q?: string;
                     /** @description debt finds everything with a person's account, the opening balance of a debt that was there already included; any other value matches the stored type */
                     type?: "expense" | "income" | "transfer" | "exchange" | "opening_balance" | "adjustment" | "debt";
@@ -1511,7 +1518,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Post an operation */
+        /** Post an transaction */
         post: {
             parameters: {
                 query?: never;
@@ -1558,17 +1565,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** How many operations the list filters find, and what they spent and brought in per currency */
+        /** How many transactions the list filters find, and what they spent and brought in per currency */
         get: {
             parameters: {
                 query?: {
                     account_id?: components["schemas"]["Id"];
-                    /** @description Operations with the person: any of their accounts, in every currency */
+                    /** @description Transactions with the person: any of their accounts, in every currency */
                     person_id?: components["schemas"]["Id"];
                     /** @description A category with its subcategories, or `none`: income or spending put in no category */
                     category_id?: components["schemas"]["Id"] | "none";
                     tag_id?: components["schemas"]["Id"];
-                    /** @description Text in the description or a category name, case-insensitive; text that reads as an amount ("30 000", "12,50") also finds operations of that amount in any currency */
+                    /** @description Text in the description or a category name, case-insensitive; text that reads as an amount ("30 000", "12,50") also finds transactions of that amount in any currency */
                     q?: string;
                     /** @description debt finds everything with a person's account, the opening balance of a debt that was there already included; any other value matches the stored type */
                     type?: "expense" | "income" | "transfer" | "exchange" | "opening_balance" | "adjustment" | "debt";
@@ -1608,6 +1615,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{wid}/transactions/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What an expense or income with this description is likely to be, and from which accounts
+         * @description Learnt from recorded transactions, nothing is stored. `description`, `type`, `category_id` are those of the latest expense or income with this description (case-insensitive), null when there is none. `accounts` are open own accounts, most likely first: those of the transactions with this description (`description`), then in the category (`category`: the latest one's, else the given one), then what the member asking used for this kind (`habit`); each by how many of the latest 20 such transactions used it, then by how recently.
+         */
+        get: {
+            parameters: {
+                query: {
+                    description: string;
+                    /** @description The kind when the caller knows it; the latest transaction's wins */
+                    type?: "expense" | "income";
+                    /** @description A category the caller guessed; the latest transaction's wins */
+                    category_id?: components["schemas"]["Id"];
+                };
+                header?: never;
+                path: {
+                    /** @description Workspace id; non-members get 404 */
+                    wid: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            suggestion: components["schemas"]["Suggestion"];
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+                404: components["responses"]["404"];
+                422: components["responses"]["422"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{wid}/transactions/batch": {
         parameters: {
             query?: never;
@@ -1618,8 +1678,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Post several operations at once: all or none
-         * @description Up to 100 items, each as for a single operation. Validation errors of all items come in one response, keyed `transactions.<index>.<field>`; a repeated idempotency_key or id within the batch is `duplicate`. Items whose idempotency_key was already posted are returned as they are.
+         * Post several transactions at once: all or none
+         * @description Up to 100 items, each as for a single transaction. Validation errors of all items come in one response, keyed `transactions.<index>.<field>`; a repeated idempotency_key or id within the batch is `duplicate`. Items whose idempotency_key was already posted are returned as they are.
          */
         post: {
             parameters: {
@@ -1669,7 +1729,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** An operation */
+        /** An transaction */
         get: {
             parameters: {
                 query?: never;
@@ -1804,7 +1864,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Recurring operations */
+        /** Recurring transactions */
         get: {
             parameters: {
                 query?: never;
@@ -1833,7 +1893,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Create a recurring operation */
+        /** Create a recurring transaction */
         post: {
             parameters: {
                 query?: never;
@@ -1847,7 +1907,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["RecurringInput"] & {
-                        /** @description An operation already paid: recorded as the payment for anchor_on */
+                        /** @description An transaction already paid: recorded as the payment for anchor_on */
                         transaction_id?: components["schemas"]["Id"];
                     };
                 };
@@ -1869,6 +1929,52 @@ export interface paths {
                 422: components["responses"]["422"];
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{wid}/recurring/costs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the active templates with an amount add up to, paid and received apart: per currency for a month, half a year and a year (a template's year is its amount times how often it comes, rounded down), and in the base currency. Transfers count in neither. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Workspace id; non-members get 404 */
+                    wid: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            costs: {
+                                expense: components["schemas"]["RecurringCostsSide"];
+                                income: components["schemas"]["RecurringCostsSide"];
+                            };
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+                404: components["responses"]["404"];
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1935,7 +2041,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a recurring operation; the posted operations stay */
+        /** Delete a recurring transaction; the posted transactions stay */
         delete: {
             parameters: {
                 query?: never;
@@ -1962,7 +2068,7 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        /** Change a recurring operation; a concurrent change is 409 stale */
+        /** Change a recurring transaction; a concurrent change is 409 stale */
         patch: {
             parameters: {
                 query?: never;
@@ -2012,7 +2118,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Pay the oldest due date: post its operation
+         * Pay the oldest due date: post its transaction
          * @description due_on must be the next due date (`not_due` otherwise). occurred_on defaults to due_on, or today if due_on is ahead; amount defaults to the template's and is required when it has none. A date paid concurrently is 409 stale.
          */
         post: {
@@ -2513,6 +2619,8 @@ export interface paths {
             parameters: {
                 query?: {
                     month?: string;
+                    /** @description Only the limits in this currency, against all spending in it by the workspace's rates */
+                    in?: string;
                 };
                 header?: never;
                 path: {
@@ -2560,6 +2668,10 @@ export interface paths {
                 query: {
                     from: components["schemas"]["Date"];
                     to: components["schemas"]["Date"];
+                    /** @description Only these accounts (and, for income and expenses, transactions touching them); all when absent */
+                    "account_ids[]"?: components["schemas"]["Id"][];
+                    /** @description All in this currency, estimated by the workspace's rates (see `conversion`) */
+                    in?: string;
                 };
                 header?: never;
                 path: {
@@ -2606,6 +2718,10 @@ export interface paths {
             parameters: {
                 query?: {
                     on?: components["schemas"]["Date"];
+                    /** @description Only these accounts (and, for income and expenses, transactions touching them); all when absent */
+                    "account_ids[]"?: components["schemas"]["Id"][];
+                    /** @description All in this currency by the rates of each date (see `conversion`), `total` too; without it, per currency and `total` in the base currency */
+                    in?: string;
                 };
                 header?: never;
                 path: {
@@ -2654,6 +2770,10 @@ export interface paths {
                     months?: number;
                     /** @description Default: today in the workspace timezone */
                     to?: components["schemas"]["Date"];
+                    /** @description Only these accounts (and, for income and expenses, transactions touching them); all when absent */
+                    "account_ids[]"?: components["schemas"]["Id"][];
+                    /** @description All in this currency by the rates of each date (see `conversion`), `total` too; without it, per currency and `total` in the base currency */
+                    in?: string;
                 };
                 header?: never;
                 path: {
@@ -2702,6 +2822,8 @@ export interface paths {
                     months?: number;
                     /** @description Default: today in the workspace timezone */
                     to?: components["schemas"]["Date"];
+                    /** @description All in this currency, estimated by the workspace's rates (see `conversion`) */
+                    in?: string;
                 };
                 header?: never;
                 path: {
@@ -3201,7 +3323,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description An account to move the operations to: adds between and can_receive */
+                    /** @description An account to move the transactions to: adds between and can_receive */
                     to_account_id?: components["schemas"]["Id"];
                 };
                 header?: never;
@@ -3229,6 +3351,361 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{wid}/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the app does by itself for the workspace: exchange rates, automatic payments */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Workspace id; non-members get 404 */
+                    wid: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            jobs: components["schemas"]["JobStatus"][];
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+                404: components["responses"]["404"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{wid}/jobs/{kind}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for a run now; at most once every 10 minutes per workspace and job */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Workspace id; non-members get 404 */
+                    wid: components["schemas"]["Id"];
+                    kind: "rates.fetch" | "recurring.post";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Queued (a run already waiting is not doubled) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            job: components["schemas"]["JobStatus"];
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+                404: components["responses"]["404"];
+                429: components["responses"]["429"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rates/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sources of exchange rates, the same for everyone, with the latest day each has rates for */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            sources: components["schemas"]["RateSource"][];
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rates/sources/{source}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A source's latest rates, to look at; they are not the workspace's rates (see /api/workspaces/{wid}/rates) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    source: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            source: components["schemas"]["SourceRates"];
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+                404: components["responses"]["404"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{wid}/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The base currency and the rates of the workspace's other currencies against it */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Workspace id; non-members get 404 */
+                    wid: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            rates: components["schemas"]["Rates"];
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+                404: components["responses"]["404"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{wid}/rates/estimates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Groups of amounts a client added up itself (an transactions day), each estimated in one currency (default the base) by the rates of its day, in the order given */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Workspace id; non-members get 404 */
+                    wid: components["schemas"]["Id"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        in?: string;
+                        groups: {
+                            on: components["schemas"]["Date"];
+                            amounts: {
+                                currency: string;
+                                amount: components["schemas"]["Money"];
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            estimates: components["schemas"]["Total"][];
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+                404: components["responses"]["404"];
+                422: components["responses"]["422"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{wid}/rates/{currency}/{against}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the workspace's own rate of a pair from today, as typed: one currency is worth rate of the other. It replaces today's rate of the pair, whichever way round, and comes before the sources' */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Workspace id; non-members get 404 */
+                    wid: components["schemas"]["Id"];
+                    /** @description One unit of it… */
+                    currency: string;
+                    /** @description …is worth rate of this one */
+                    against: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description Positive decimal, at most 12 decimal places */
+                        rate: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            rates: components["schemas"]["Rates"];
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+                404: components["responses"]["404"];
+                422: components["responses"]["422"];
+            };
+        };
+        post?: never;
+        /** From today, the pair's rate is the sources' again; earlier days keep the workspace's own */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Workspace id; non-members get 404 */
+                    wid: components["schemas"]["Id"];
+                    /** @description One unit of it… */
+                    currency: string;
+                    /** @description …is worth rate of this one */
+                    against: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            rates: components["schemas"]["Rates"];
+                        };
+                    };
+                };
+                401: components["responses"]["401"];
+                404: components["responses"]["404"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3292,6 +3769,7 @@ export interface components {
             inserted_at: components["schemas"]["DateTime"];
             /** @description Whether a password is set; signing in by a code needs none */
             has_password: boolean;
+            settings: components["schemas"]["Settings"];
         };
         Workspace: {
             id: components["schemas"]["Id"];
@@ -3302,6 +3780,8 @@ export interface components {
             role: "owner" | "member";
             deletion_scheduled_at?: components["schemas"]["DateTime"] | null;
             inserted_at: components["schemas"]["DateTime"];
+            /** @description What the workspace's total is shown in */
+            base_currency: string;
         };
         Member: {
             user_id: components["schemas"]["Id"];
@@ -3323,6 +3803,8 @@ export interface components {
             code: string;
             /** @description Digits after the decimal point */
             exponent: number;
+            /** @description Digits people actually use (CLDR cashDigits): 0 for UZS, whose tiyins are not in use, so a whole amount is shown without a fraction */
+            cash_exponent: number;
             name: string;
         };
         Account: {
@@ -3381,7 +3863,7 @@ export interface components {
         Transaction: {
             id: components["schemas"]["Id"];
             /**
-             * @description Classified by the server from the entries: any operation with a person's account is debt; otherwise the posted form (transfer is between own accounts)
+             * @description Classified by the server from the entries: any transaction with a person's account is debt; otherwise the posted form (transfer is between own accounts)
              * @enum {unknown}
              */
             type: "expense" | "income" | "transfer" | "exchange" | "debt" | "opening_balance" | "adjustment";
@@ -3396,7 +3878,7 @@ export interface components {
             entries: components["schemas"]["Entry"][];
             exchange?: components["schemas"]["Exchange"] | null;
             updated_at?: components["schemas"]["DateTime"] | null;
-            /** @description What the operation did to a debt with each person's account in it; empty without a person */
+            /** @description What the transaction did to a debt with each person's account in it; empty without a person */
             debts: components["schemas"]["TransactionDebt"][];
         };
         ActivityEvent: {
@@ -3439,6 +3921,8 @@ export interface components {
         };
         Breakdown: {
             total: components["schemas"]["Money"];
+            /** @description The part of total that paid recurring payments */
+            recurring: components["schemas"]["Money"];
             categories: {
                 category_id?: components["schemas"]["Id"] | null;
                 name?: string | null;
@@ -3458,7 +3942,11 @@ export interface components {
                 income: components["schemas"]["Breakdown"];
                 expense: components["schemas"]["Breakdown"];
                 net: components["schemas"]["Money"];
+                /** @description What balance corrections added to net worth (negative: took from it); not in income or expense */
+                adjustments: components["schemas"]["Money"];
             }[];
+            /** @description With `in`: how it was converted; null otherwise */
+            conversion: components["schemas"]["Conversion"] | null;
         };
         BalancesReport: {
             on: components["schemas"]["Date"];
@@ -3470,8 +3958,13 @@ export interface components {
                 currency: string;
                 assets: components["schemas"]["Money"];
                 liabilities: components["schemas"]["Money"];
+                /** @description What people owe, among the assets */
+                owed: components["schemas"]["Money"];
                 net: components["schemas"]["Money"];
             }[];
+            total: components["schemas"]["Total"];
+            /** @description With `in`: how it was converted; null otherwise */
+            conversion: components["schemas"]["Conversion"] | null;
         };
         AccountActivity: {
             account: components["schemas"]["Account"];
@@ -3480,6 +3973,8 @@ export interface components {
             opening_balance: components["schemas"]["Money"];
             inflow: components["schemas"]["Money"];
             outflow: components["schemas"]["Money"];
+            /** @description What balance corrections changed, apart from inflow and outflow */
+            adjusted: components["schemas"]["Money"];
             closing_balance: components["schemas"]["Money"];
         };
         TransactionInput: {
@@ -3540,7 +4035,7 @@ export interface components {
             description?: string | null;
             inserted_at: components["schemas"]["DateTime"];
         };
-        /** @description A repeating operation: a template with a schedule. It writes nothing to the ledger; paying a due date posts an ordinary transaction. Dates are anchor_on + n * every units (a month step keeps the anchor's day where the month has it). */
+        /** @description A repeating transaction: a template with a schedule. It writes nothing to the ledger; paying a due date posts an ordinary transaction. Dates are anchor_on + n * every units (a month step keeps the anchor's day where the month has it). */
         Recurring: {
             id: components["schemas"]["Id"];
             /** @enum {string} */
@@ -3607,32 +4102,32 @@ export interface components {
             account_id: components["schemas"]["Id"];
             currency: string;
             /**
-             * @description Money given (their balance grows) is lend, or repay when I owed them before; money got is get_back when they owed me before, else borrow. Read against the person's balance before the operation, in date order
+             * @description Money given (their balance grows) is lend, or repay when I owed them before; money got is get_back when they owed me before, else borrow. Read against the person's balance before the transaction, in date order
              * @enum {unknown}
              */
             action: "lend" | "repay" | "borrow" | "get_back" | "written_off" | "forgiven_me" | "opening" | "adjustment";
             /** @description Change of the person's balance: plus when they owe me more */
             amount: string;
-            /** @description The person's balance after the operation: plus when they owe me */
+            /** @description The person's balance after the transaction: plus when they owe me */
             balance_after: string;
         };
         AccountRemoval: {
             /** @description Nothing but the opening balance and no recurring payment: deleted without a choice */
             empty: boolean;
-            operations: number;
+            transactions: number;
             recurring: number;
             balance: string;
             currency: string;
-            /** @description Other accounts whose balances change if the operations are deleted, in their natural sign */
+            /** @description Other accounts whose balances change if the transactions are deleted, in their natural sign */
             affected: {
                 account_id: components["schemas"]["Id"];
                 name: string;
                 currency: string;
                 change: string;
             }[];
-            /** @description With to_account_id: operations between the two, deleted on moving */
+            /** @description With to_account_id: transactions between the two, deleted on moving */
             between?: number;
-            /** @description With to_account_id: whether it can take the operations */
+            /** @description With to_account_id: whether it can take the transactions */
             can_receive?: boolean;
         };
         Provider: {
@@ -3649,6 +4144,8 @@ export interface components {
         NetWorthHistory: {
             /** @description One per month, oldest first: the month's last day, or `to` for its own month */
             points: components["schemas"]["NetWorthReport"][];
+            /** @description The day of the workspace's first transaction, where its history begins; null before any */
+            started_on: components["schemas"]["Date"] | null;
         };
         CategoryMonths: {
             category: components["schemas"]["Category"];
@@ -3664,8 +4161,10 @@ export interface components {
                     limit: components["schemas"]["Money"] | null;
                 }[];
             }[];
+            /** @description With `in`: how it was converted; null otherwise */
+            conversion: components["schemas"]["Conversion"] | null;
         };
-        /** @description Every operation the list finds with the same filters, summed as the income and expense report sums. With category_id only that category's lines count. */
+        /** @description Every transaction the list finds with the same filters, summed as the income and expense report sums. With category_id only that category's lines count. */
         TransactionTotals: {
             count: number;
             currencies: {
@@ -3673,6 +4172,129 @@ export interface components {
                 spent: components["schemas"]["Money"];
                 received: components["schemas"]["Money"];
             }[];
+            /** @description All of it in the base currency, each day by its rate */
+            total: {
+                spent: components["schemas"]["Total"];
+                received: components["schemas"]["Total"];
+            };
+        };
+        Suggestion: {
+            /** @description As it was written last time */
+            description: string | null;
+            /** @enum {unknown} */
+            type: "expense" | "income" | null;
+            category_id: components["schemas"]["Id"] | null;
+            accounts: {
+                account_id: components["schemas"]["Id"];
+                /** @enum {unknown} */
+                reason: "description" | "category" | "habit";
+            }[];
+        };
+        /** @description Something the app does by itself, as a workspace sees it. A scoped job (recurring.post) counts the planned runs and this workspace's own. */
+        JobStatus: {
+            /** @enum {string} */
+            kind: "rates.fetch" | "recurring.post";
+            last_run_at: string | null;
+            /** @description The last run failed */
+            failed: boolean;
+            retry_at: string | null;
+            /** @description A run is going on or about to start */
+            running: boolean;
+            next_run_at: string | null;
+            requestable_at: string | null;
+            /** @description recurring.post: payments its last good run posted here */
+            posted?: number;
+        };
+        /** @description The base currency and, for each other currency the workspace has open accounts in (most accounts first), its rate against the base today: the workspace's own if one holds, else the sources' (the ECB, then the Central Bank of Uzbekistan); null when there is none. */
+        Rates: {
+            base_currency: string;
+            currencies: {
+                currency: string;
+                rate: components["schemas"]["Rate"] | null;
+            }[];
+        };
+        /** @description A rate said the way people say it: one unit (the dearer currency) is worth rate of quote (the cheaper), whichever way it was asked. For estimates only; never part of the ledger. */
+        Rate: {
+            unit: string;
+            quote: string;
+            /** @description A decimal string, at least 1 */
+            rate: string;
+            /**
+             * @description The workspace's own; the European Central Bank; the Central Bank of Uzbekistan
+             * @enum {unknown}
+             */
+            source: "custom" | "ecb" | "cbu";
+            /** @description The day the rate was set (own: from when it holds) */
+            on: components["schemas"]["Date"];
+        };
+        /** @description Amounts in several currencies estimated in one, an estimate in whole units: each currency's part converted and rounded on its own, the amount their sum. Currencies without a rate are left out and listed. */
+        Total: {
+            currency: string;
+            amount: components["schemas"]["Money"];
+            missing: string[];
+            rates: components["schemas"]["Rate"][];
+            /** @description Each currency's part, the target currency first */
+            parts: {
+                currency: string;
+                amount: components["schemas"]["Money"];
+                /** @description In the target currency; null without a rate */
+                converted: components["schemas"]["Money"] | null;
+                /** @description The rate used; null for the target currency itself, or when converted day by day */
+                rate: components["schemas"]["Rate"] | null;
+            }[];
+        };
+        /** @description A source of exchange rates: a bank setting rates against its own currency. */
+        RateSource: {
+            /**
+             * @description The European Central Bank; the Central Bank of Uzbekistan
+             * @enum {unknown}
+             */
+            name: "ecb" | "cbu";
+            /** @description The currency it sets rates against */
+            home: string;
+            /** @description The latest day it has rates for; null before its first fetch */
+            on: components["schemas"]["Date"] | null;
+            /** @description When its rates were last fetched; null before its first fetch */
+            updated_at: components["schemas"]["DateTime"] | null;
+        };
+        SourceRates: components["schemas"]["RateSource"] & {
+            /** @description Its latest rate of each currency, as it gives it: one unit is worth rate of quote, either side being its home currency; by the other currency's code */
+            rates: {
+                unit: string;
+                quote: string;
+                /** @description A decimal string */
+                rate: string;
+                /** @description The day the rate was set */
+                on: components["schemas"]["Date"];
+            }[];
+        };
+        /** @description A report all in one currency, estimated by the workspace's rates: an transaction by its own day's rate, a balance by the rate of its date. Currencies without a rate are left out and listed; rates are the latest used of each currency. */
+        Conversion: {
+            currency: string;
+            missing: string[];
+            rates: components["schemas"]["Rate"][];
+        };
+        RecurringCostsSide: {
+            currencies: {
+                currency: string;
+                month: components["schemas"]["Money"];
+                half: components["schemas"]["Money"];
+                year: components["schemas"]["Money"];
+            }[];
+            /** @description All of it in the base currency by today's rates, for each period */
+            total: {
+                month: components["schemas"]["Total"];
+                half: components["schemas"]["Total"];
+                year: components["schemas"]["Total"];
+            };
+        };
+        /** @description How the app shows things to the user. Every setting is given, its default when not changed */
+        Settings: {
+            /**
+             * @description Amounts at a glance ("57,2 млн") or in full
+             * @enum {string}
+             */
+            money_format: "compact" | "full";
         };
     };
     responses: {

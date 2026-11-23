@@ -18,7 +18,11 @@ export async function createWorkspace(input: NewWorkspace) {
   return workspace;
 }
 
-export async function updateWorkspace(changes: { name?: string; timezone?: string }) {
+export async function updateWorkspace(changes: {
+  name?: string;
+  timezone?: string;
+  base_currency?: string;
+}) {
   const { workspace } = await api<{ workspace: Workspace }>("PATCH", path(), changes);
   replace(workspace);
 }

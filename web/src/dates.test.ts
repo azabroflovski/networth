@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  daysBetween,
   formatDate,
+  formatDay,
   formatMonth,
   formatMonthName,
   formatMonthOf,
@@ -55,4 +57,18 @@ describe("month and date wording", () => {
     expect(formatMonthShort("2026-09", "ru", true)).toBe("сент. 2026");
     expect(formatDate("2026-11-15", "ru")).toBe("15 ноября 2026 г.");
   });
+});
+
+test("whole days between two dates", () => {
+  expect(daysBetween("2026-11-12", "2026-11-17")).toBe(5);
+  expect(daysBetween("2026-11-17", "2026-11-17")).toBe(0);
+  expect(daysBetween("2026-03-28", "2026-03-30")).toBe(2);
+  expect(daysBetween("2026-12-31", "2027-01-01")).toBe(1);
+});
+
+test("a day says its year only when it is not this one", () => {
+  const thisYear = new Date().getFullYear();
+  expect(formatDay(`${thisYear}-12-15`, "ru")).toBe("15 декабря");
+  expect(formatDay("2017-12-15", "ru")).toBe("15 декабря 2017 г.");
+  expect(formatDay("2017-12-15", "en")).toBe("December 15, 2017");
 });

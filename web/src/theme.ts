@@ -37,3 +37,39 @@ export function startTheme() {
     { immediate: true },
   );
 }
+
+// How dense the interface is on this browser: text, rows, controls and air
+// together (tokens.css, data-density on <html>); "normal" sets nothing.
+export const DENSITIES = ["compact", "normal", "large"] as const;
+export type Density = (typeof DENSITIES)[number];
+
+const densityKey = "density";
+
+function savedDensity(): Density {
+  try {
+    const value = localStorage.getItem(densityKey);
+    return value === "compact" || value === "large" ? value : "normal";
+  } catch {
+    return "normal";
+  }
+}
+
+export const density = ref<Density>(savedDensity());
+
+// Keeps <html> and the saved choice in step with `density`; called once at start.
+export function startDensity() {
+  watch(
+    density,
+    (value) => {
+      if (value === "normal") delete document.documentElement.dataset.density;
+      else document.documentElement.dataset.density = value;
+      try {
+        if (value === "normal") localStorage.removeItem(densityKey);
+        else localStorage.setItem(densityKey, value);
+      } catch {
+        // Private mode: the choice lasts until reload.
+      }
+    },
+    { immediate: true },
+  );
+}

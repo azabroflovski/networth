@@ -8,6 +8,7 @@ test("the workspace is made with the accounts added, or none", () => {
     timezone: "Asia/Tashkent",
     language: "ru",
     accounts: [],
+    base_currency: "UZS",
     idempotency_key: d.key,
   });
   expect(newDraft("UTC").key).not.toBe(d.key);
@@ -16,6 +17,7 @@ test("the workspace is made with the accounts added, or none", () => {
   put(d, { type: "savings", name: "Копилка", currency: "USD", opening_balance: "0" });
   expect(request(d, "ru", "Личное")).toMatchObject({
     name: "Дом",
+    base_currency: "USD",
     accounts: [{ type: "savings", name: "Копилка", currency: "USD", opening_balance: "0" }],
   });
 });

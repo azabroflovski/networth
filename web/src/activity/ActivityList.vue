@@ -39,7 +39,7 @@ const opens = (event: ActivityEvent) =>
       <div class="what">
         <RouterLink
           v-if="opens(event)"
-          :to="{ name: 'operations', query: { op: event.subject_id } }"
+          :to="{ name: 'transactions', query: { op: event.subject_id } }"
           class="subject"
           >{{ eventTitle(event) }}</RouterLink
         >
@@ -67,7 +67,6 @@ h2 {
   grid-template-columns: 48px 120px minmax(0, 1fr);
   gap: var(--space-3);
   padding: var(--space-2);
-  border-bottom: 1px solid var(--rule);
 }
 .time,
 .actor,

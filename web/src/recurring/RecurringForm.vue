@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { exponentOf, type NewRecurring, store } from "@/data";
 import { localDate } from "@/dates";
-import { t } from "@/i18n";
+import { example, t } from "@/i18n";
 import { failedToSave } from "@/notice";
-import { accountOptions } from "@/operations/options";
+import { accountOptions } from "@/transactions/options";
 import { recentAccounts } from "@/recentAccounts";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
@@ -22,6 +22,7 @@ const props = defineProps<{
   save: (values: NewRecurring) => Promise<unknown>;
   cancel?: string;
 }>();
+const nameExample = example("recurring");
 const emit = defineEmits<{ cancel: [] }>();
 
 const firstAccount = () =>
@@ -78,63 +79,87 @@ async function submit() {
     saving.value = false;
   }
 }
+
+// The caret starts in the name, as in the new account form.
+const nameField = ref<InstanceType<typeof UiTextField>>();
+onMounted(() => (nameField.value?.$el as HTMLInputElement | undefined)?.focus());
 </script>
 
 <template>
+  <!-- Three groups, told apart by air rather than headings: what it is,
+       how much and from where, when. -->
   <form class="form" @submit.prevent="submit">
-    <label class="label" for="recurring-name">{{ t("recurring.field.name") }}</label>
-    <UiTextField
-      id="recurring-name"
-      v-model="form.description"
-      :placeholder="t('recurring.name_placeholder')"
-    />
+    <div class="group">
+      <label class="field">
+        <span class="label">{{ t("recurring.field.name") }}</span>
+        <UiTextField
+          id="recurring-name"
+          ref="nameField"
+          v-model="form.description"
+          :placeholder="t('recurring.name_placeholder', { example: nameExample })"
+        />
+      </label>
+    </div>
 
-    <span class="label">{{ t("recurring.field.amount") }}</span>
-    <div class="stack">
-      <UiAmountField
-        v-if="!form.varies"
-        v-model="form.amount"
-        :exponent="exponentOf(currency ?? '')"
-        :currency="currency"
-        placeholder="0"
-        :invalid="tried && missingAmount"
-      />
+    <div class="group">
+      <div class="pair" :class="{ single: form.varies }">
+        <div v-if="!form.varies" class="field">
+          <span class="label">{{ t("recurring.field.amount") }}</span>
+          <UiAmountField
+            v-model="form.amount"
+            :exponent="exponentOf(currency ?? '')"
+            :currency="currency"
+            placeholder="0"
+            :invalid="tried && missingAmount"
+          />
+        </div>
+        <div class="field">
+          <span class="label">{{ t("recurring.field.account") }}</span>
+          <UiCombobox
+            v-model="form.accountId"
+            :options="accountOptions"
+            :placeholder="
+              accountOptions.length ? t('entry.account') : t('recurring.field.no_accounts')
+            "
+            :invalid="tried && !form.accountId"
+          />
+        </div>
+      </div>
       <label class="check">
         <input v-model="form.varies" type="checkbox" />
         {{ t("recurring.field.varies") }}
       </label>
+      <div class="field">
+        <span class="label">
+          {{ transfer ? t("recurring.field.to") : t("recurring.field.category") }}
+        </span>
+        <UiCombobox
+          v-model="form.target"
+          :options="targetOptions(form.accountId)"
+          :placeholder="t('transaction.no_category')"
+        />
+      </div>
     </div>
 
-    <span class="label">{{ t("recurring.field.account") }}</span>
-    <UiCombobox
-      v-model="form.accountId"
-      :options="accountOptions"
-      :placeholder="accountOptions.length ? t('entry.account') : t('recurring.field.no_accounts')"
-      :invalid="tried && !form.accountId"
-    />
-
-    <span class="label">
-      {{ transfer ? t("recurring.field.to") : t("recurring.field.category") }}
-    </span>
-    <UiCombobox
-      v-model="form.target"
-      :options="targetOptions(form.accountId)"
-      :placeholder="t('operation.no_category')"
-    />
-
-    <span class="label">{{ t("recurring.field.schedule") }}</span>
-    <UiSelect v-model="form.schedule" :options="scheduleOptions()" />
-
-    <span class="label">{{ t("recurring.field.first") }}</span>
-    <div class="inline"><UiDatePicker v-model="form.anchorOn" with-icon /></div>
-
-    <label v-if="!form.varies" class="check wide">
-      <input v-model="form.auto" type="checkbox" />
-      <span>
-        {{ t("recurring.field.auto") }}
-        <small>{{ t("recurring.field.auto_hint") }}</small>
-      </span>
-    </label>
+    <div class="group">
+      <div class="pair">
+        <div class="field">
+          <span class="label">{{ t("recurring.field.schedule") }}</span>
+          <UiSelect v-model="form.schedule" :options="scheduleOptions()" />
+        </div>
+        <div class="field">
+          <span class="label">{{ t("recurring.field.first") }}</span>
+          <div class="inline"><UiDatePicker v-model="form.anchorOn" with-icon /></div>
+        </div>
+      </div>
+      <label v-if="!form.varies" class="check">
+        <input v-model="form.auto" type="checkbox" />
+        <span>
+          {{ t("recurring.field.auto") }}
+          <small>{{ t("recurring.field.auto_hint") }}</small>
+        </span>
+      </label>
+    </div>
 
     <div class="actions">
       <UiButton v-if="cancel" @click="emit('cancel')">{{ cancel }}</UiButton>
@@ -146,27 +171,37 @@ async function submit() {
 </template>
 
 <style scoped>
+/* Entering something new: captions over fields, related fields side by
+   side, more air between the groups than within them. */
 .form {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: var(--space-3) var(--space-3);
-  align-items: start;
+  gap: var(--space-5);
+}
+.group {
+  display: grid;
+  gap: var(--space-3);
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.pair.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
 }
 .label {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
   color: var(--muted);
+  font-size: var(--text-sm);
 }
 .inline {
   display: flex;
   align-items: center;
-  min-height: 32px;
-}
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  min-height: var(--control-h);
 }
 .check {
   display: flex;
@@ -183,18 +218,13 @@ async function submit() {
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.check.wide {
-  grid-column: 1 / -1;
-}
 /* In a form the date lines up with the text inside the fields, not past them. */
 .inline :deep(.date-trigger) {
   margin-left: 0;
 }
 .actions {
   display: flex;
-  grid-column: 1 / -1;
   justify-content: flex-end;
   gap: var(--space-2);
-  margin-top: var(--space-2);
 }
 </style>

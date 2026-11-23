@@ -1,6 +1,7 @@
 import type { AccountValues } from "@/accountKinds";
 import type { NewWorkspace } from "@/api/types";
 import type { Locale } from "@/i18n";
+import { localCurrency } from "@/money";
 
 // The welcome screen fills a draft: the workspace and the accounts it starts
 // with (any, or none), each from the app's own form. Nothing is made until it
@@ -51,10 +52,13 @@ export function put(d: Draft, values: AccountValues, key?: number) {
   else d.accounts[at] = { ...values, key: key! };
 }
 
+// The total is shown in the first account's currency, else in that of the
+// clock's zone (the server takes the dollar without either).
 export const request = (d: Draft, language: Locale, defaultName: string): NewWorkspace => ({
   name: d.name?.trim() || defaultName,
   timezone: d.timezone,
   language,
   accounts: d.accounts.map(valuesOf),
+  base_currency: d.accounts[0]?.currency ?? localCurrency(d.timezone) ?? undefined,
   idempotency_key: d.key,
 });

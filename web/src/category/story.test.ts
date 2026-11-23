@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { keptWithin, monthlyAverage } from "./story";
+import { aheadOfMonth, keptWithin, monthElapsed, monthlyAverage } from "./story";
 
 const m = (month: string, total: string, limit: string | null = null) => ({ month, total, limit });
 
@@ -29,5 +29,18 @@ describe("keptWithin", () => {
     ];
     expect(keptWithin(months, 0)).toEqual({ kept: 1, of: 2 });
     expect(keptWithin([m("2026-11", "10", "150")], 0)).toBeNull();
+  });
+});
+
+describe("the month's pace", () => {
+  test("how far through the month a day is", () => {
+    expect(monthElapsed("2026-11-15")).toBe(50);
+    expect(monthElapsed("2026-02-28")).toBe(100);
+  });
+
+  test("ahead means more of the limit gone than of the month, by over ten points", () => {
+    expect(aheadOfMonth(84, 50)).toBe(true);
+    expect(aheadOfMonth(60, 50)).toBe(false);
+    expect(aheadOfMonth(120, 50)).toBe(false);
   });
 });

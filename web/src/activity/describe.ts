@@ -1,8 +1,8 @@
 import type { ActivityEvent } from "@/api/types";
-import { exponentOf, store } from "@/data";
+import { store } from "@/data";
 import { formatDay } from "@/dates";
 import { has, locale, t } from "@/i18n";
-import { formatAmount } from "@/money";
+import { moneyExact } from "@/money/show";
 
 // An event of the activity log in words: what happened to what, and what
 // changed, as the journal and an operation's history say it.
@@ -17,12 +17,10 @@ export const eventTime = (iso: string) =>
   );
 
 const money = (value: Amount | undefined) =>
-  value
-    ? `${formatAmount(value.amount, exponentOf(value.currency), locale.value, value.currency)} ${value.currency}`
-    : "—";
+  value ? moneyExact(value.amount, value.currency) : "—";
 
 const categoryName = (id: string | null) =>
-  store.categories.find((c) => c.id === id)?.name ?? t("operation.no_category");
+  store.categories.find((c) => c.id === id)?.name ?? t("transaction.no_category");
 const tagNames = (ids: unknown) =>
   Array.isArray(ids) && ids.length
     ? ids.map((id) => store.tags.find((tag) => tag.id === id)?.name ?? "?").join(", ")
@@ -97,7 +95,7 @@ export function eventDetails(event: ActivityEvent): string[] {
   ) {
     lines.push(money((data.amounts as Amount[])[0]));
   }
-  if (event.action === "account.balance_adjusted" && data.difference) {
+  if (event.action === "account.balance_changed" && data.difference) {
     lines.push(`${t("activity.field.difference")}: ${data.difference} ${data.currency}`);
   }
   return lines;

@@ -64,7 +64,7 @@ async function create() {
     await createWorkspace(request(draft, locale.value, defaultName()));
     await loadWorkspace();
     forget();
-    router.push({ name: "operations" });
+    router.push({ name: "home" });
   } catch (e) {
     failedToSave(e);
   } finally {
@@ -74,7 +74,7 @@ async function create() {
 
 function leave() {
   forget();
-  router.push({ name: "operations" });
+  router.push({ name: "home" });
 }
 
 function cancel() {

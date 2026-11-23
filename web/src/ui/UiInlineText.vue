@@ -68,7 +68,10 @@ function finish(save: boolean) {
   font: inherit;
   line-height: inherit;
 }
+/* A value to change reads as text; under the pointer, a frame, like the
+   values of a draft. */
 .inline-text {
+  border-radius: var(--radius);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -84,12 +87,14 @@ function finish(save: boolean) {
 .inline-text.disabled {
   cursor: default;
 }
+/* Open, it is a field like the others: filled, with the focus ring. */
 .inline-input {
   width: 100%;
   min-width: 160px;
-  border-color: var(--accent);
-  background: var(--bg);
+  border-color: transparent;
+  background: var(--field);
   color: inherit;
-  outline: none;
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: var(--ring-offset);
 }
 </style>

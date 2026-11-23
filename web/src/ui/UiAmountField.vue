@@ -98,15 +98,24 @@ function onBlur() {
   align-items: center;
   min-width: 0;
   height: var(--control-h);
-  border: 1px solid var(--rule);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--field);
 }
 .group.suffixed:hover {
-  border-color: var(--rule-strong);
+  background: var(--field-hover);
 }
 .group.suffixed:focus-within {
-  border-color: var(--accent);
+  background: var(--field-focus);
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: var(--ring-offset);
+}
+/* Fill and ring are the group's: the number inside has none of its own,
+   hovered or typed in. */
+.suffixed .amount:hover,
+.suffixed .amount:focus {
+  background: none;
+  outline: none;
 }
 .group.suffixed:has(.amount[aria-invalid]) {
   border-color: var(--danger);
@@ -129,17 +138,18 @@ function onBlur() {
   min-width: 0;
   height: var(--control-h);
   padding: 0 var(--space-2);
-  border: 1px solid var(--rule);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--field);
   text-align: right;
 }
 .amount:hover {
-  border-color: var(--rule-strong);
+  background: var(--field-hover);
 }
 .amount:focus {
-  border-color: var(--accent);
-  outline: none;
+  background: var(--field-focus);
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: var(--ring-offset);
 }
 .amount[aria-invalid] {
   border-color: var(--danger);

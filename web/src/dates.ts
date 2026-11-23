@@ -9,14 +9,22 @@ export function shiftDays(date: string, days: number): string {
   return localDate(new Date(y, m - 1, d + days));
 }
 
+// Whole days from one date to another ("YYYY-MM-DD"), counted in UTC so a
+// change of clocks does not cut a day short.
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
 export function shiftMonth(month: string, months: number): string {
   const [y = 0, m = 1] = month.split("-").map(Number);
   return localDate(new Date(y, m - 1 + months, 1)).slice(0, 7);
 }
 
+// "15 декабря"; with its year when it is not this one: "15 декабря 2017 г.".
 export function formatDay(date: string, locale: string): string {
   const [y = 0, m = 1, d = 1] = date.split("-").map(Number);
-  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(
+  const year = y === new Date().getFullYear() ? {} : { year: "numeric" as const };
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", ...year }).format(
     new Date(y, m - 1, d),
   );
 }

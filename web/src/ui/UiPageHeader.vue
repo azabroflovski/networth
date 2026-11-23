@@ -9,21 +9,24 @@
 </template>
 
 <style scoped>
+/* The actions go under the title when they do not fit beside it. */
 .page-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
   margin-bottom: var(--space-5);
 }
 .titles {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
 }
 h1 {
   margin: 0;
   font-size: var(--text-xl);
   font-weight: 600;
+  letter-spacing: var(--tracking-tight);
   line-height: 1.3;
 }
 .subtitle {
@@ -32,7 +35,9 @@ h1 {
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
+  min-width: 0;
 }
 </style>

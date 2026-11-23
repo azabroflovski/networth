@@ -181,7 +181,8 @@ watch(range, (value) => {
   display: inline-flex;
   align-items: center;
   height: var(--control-h);
-  border: 1px solid var(--rule-strong);
+  overflow: hidden;
+  border: 1px solid var(--rule);
   border-radius: var(--radius);
 }
 .step,
@@ -229,10 +230,11 @@ watch(range, (value) => {
   display: flex;
   gap: var(--space-3);
   padding: var(--space-3);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
+  border: var(--surface-border);
+  border-radius: var(--surface-radius);
   background: var(--raised);
   color: var(--fg);
+  box-shadow: var(--surface-shadow);
 }
 .ui-period-presets {
   display: flex;

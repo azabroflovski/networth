@@ -1,31 +1,58 @@
 :root {
-  --bg: #ffffff;
+  --bg: oklch(100% 0 0);
   /* What floats above the page: menus, dialogs, popovers. */
-  --raised: #ffffff;
-  --hover: rgb(0 0 0 / 0.04);
+  --raised: oklch(100% 0 0);
+  --hover: oklch(0% 0 0 / 0.04);
+  /* A row of a long list under the pointer: quieter than a control. */
+  --hover-soft: oklch(0% 0 0 / 0.022);
   /* Hover on something already on --hover (a grey panel). */
-  --hover-strong: rgb(0 0 0 / 0.07);
-  --fg: #1d1d1f;
-  --muted: #6e6e73;
-  --rule: #e5e5ea;
-  --rule-strong: #d1d1d6;
-  --accent: #0a66d8;
-  --accent-fg: #ffffff;
-  --income: #1a7f37;
-  --fresh: color-mix(in srgb, var(--income) 5%, transparent);
-  --danger: #c4302b;
-  --danger-fg: #ffffff;
+  --hover-strong: oklch(0% 0 0 / 0.07);
+  --fg: oklch(23.2% 0.0038 286.1);
+  /* What a line says besides its main word (a row's category and account,
+     a period's figures): readable, not competing. Muted is for the truly
+     incidental (hints, placeholders, column labels). */
+  --secondary: oklch(38.6% 0.006 286);
+  --muted: oklch(54% 0.0077 286.1);
+  /* Fields are filled, not framed: a translucent shade, so a field stays a
+     little darker than whatever it sits on; while typing it keeps its fill
+     and only its frame turns the accent. */
+  --field: oklch(0% 0 0 / 0.04);
+  --field-hover: oklch(0% 0 0 / 0.065);
+  --field-focus: var(--field);
+  /* Focus is a ring set a little apart from what has it, not its frame:
+     the same on fields (while typing) and on anything reached by keyboard. */
+  --ring: color-mix(in oklch, var(--accent) 55%, transparent);
+  --ring-danger: color-mix(in oklch, var(--danger) 55%, transparent);
+  --ring-width: 2px;
+  --ring-offset: 2px;
+  --rule: oklch(92.3% 0.0067 286.3);
+  --rule-strong: oklch(86.2% 0.0068 286.3);
+  --accent: oklch(53.2% 0.1915 258);
+  --accent-fg: oklch(100% 0 0);
+  --income: oklch(52.4% 0.1401 148);
+  --fresh: color-mix(in oklch, var(--income) 5%, transparent);
+  --danger: oklch(54.2% 0.1856 27.4);
+  --danger-fg: oklch(100% 0 0);
 
   --font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  /* One scale for all text: small print, body, a page's sentence, a page's
-     title, and the one big figure a page is about. */
-  --text-xs: 11px;
-  --text-sm: 12px;
-  --text: 14px;
-  --text-lg: 16px;
-  --text-xl: 22px;
-  --text-figure: 28px;
+  /* One scale for all text, by role, in rem so that a larger font set in
+     the browser grows the app with it (11, 12, 13, 15, 16, 24, 36 px at the
+     default 16): labels over columns and sections,
+     small print, what a line says besides its main word, body, a section's
+     title or a page's sentence, a page's title, and the one big figure a
+     page is about. */
+  --text-xs: 0.6875rem;
+  --text-sm: 0.75rem;
+  --text-meta: 0.8125rem;
+  --text: 0.9375rem;
+  --text-lg: 1rem;
+  --text-xl: 1.5rem;
+  --text-figure: 2.25rem;
+  /* Big figures and titles sit a little tighter. */
+  --tracking-tight: -0.02em;
+  /* Labels in capitals stand a little apart. */
+  --tracking-caps: 0.06em;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -36,7 +63,20 @@
 
   --control-h: 32px;
   --row-h: 40px;
-  --radius: 6px;
+  /* Buttons, fields, chips: a little rounded. Boxes and dialogs round
+     more (--radius-lg). */
+  --radius: 8px;
+  /* The soft shapes of the home page's field: boxes, dialogs and rows lit
+     on hover round more. */
+  --radius-lg: 12px;
+  /* What floats over the page (popovers, menus, lists, cards, dialogs): one
+     look for all, softly rounded as boxes are; a deeper shadow for windows. */
+  --surface-radius: var(--radius-lg);
+  --surface-border: 1px solid var(--rule-strong);
+  --surface-shadow: 0 8px 24px oklch(0% 0 0 / 0.12);
+  --surface-shadow-lg: 0 16px 48px oklch(0% 0 0 / 0.14);
+  /* A line that only parts rows, softer than --rule; follows the theme. */
+  --rule-soft: color-mix(in oklch, var(--rule) 60%, transparent);
 
   color-scheme: light;
 }
@@ -46,40 +86,76 @@
    is repeated because CSS cannot name it once. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #1c1c1e;
-    --raised: #2c2c2e;
-    --hover: rgb(255 255 255 / 0.06);
-    --hover-strong: rgb(255 255 255 / 0.1);
-    --fg: #f2f2f7;
-    --muted: #98989f;
-    --rule: #38383a;
-    --rule-strong: #48484a;
-    --accent: #4c9aff;
-    --accent-fg: #0b1320;
-    --income: #4ac26b;
-    --fresh: color-mix(in srgb, var(--income) 8%, transparent);
-    --danger: #ff6961;
-    --danger-fg: #1c1c1e;
+    --bg: oklch(22.7% 0.0038 286.1);
+    --raised: oklch(29.4% 0.0036 286.2);
+    --hover: oklch(100% 0 0 / 0.06);
+    --hover-soft: oklch(100% 0 0 / 0.035);
+    --hover-strong: oklch(100% 0 0 / 0.1);
+    --field: oklch(0% 0 0 / 0.22);
+    --field-hover: oklch(0% 0 0 / 0.3);
+    --fg: oklch(96.3% 0.0066 286.3);
+    --secondary: oklch(82.2% 0.008 286);
+    --muted: oklch(68.2% 0.0102 286.1);
+    --rule: oklch(34.1% 0.0034 286.2);
+    --rule-strong: oklch(40.2% 0.0033 286.3);
+    --accent: oklch(68.5% 0.1681 256);
+    --accent-fg: oklch(18.6% 0.0294 259.8);
+    --income: oklch(72.6% 0.1643 149.5);
+    --fresh: color-mix(in oklch, var(--income) 8%, transparent);
+    --danger: oklch(70.7% 0.1847 25.9);
+    --danger-fg: oklch(22.7% 0.0038 286.1);
 
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #1c1c1e;
-  --raised: #2c2c2e;
-  --hover: rgb(255 255 255 / 0.06);
-  --hover-strong: rgb(255 255 255 / 0.1);
-  --fg: #f2f2f7;
-  --muted: #98989f;
-  --rule: #38383a;
-  --rule-strong: #48484a;
-  --accent: #4c9aff;
-  --accent-fg: #0b1320;
-  --income: #4ac26b;
-  --fresh: color-mix(in srgb, var(--income) 8%, transparent);
-  --danger: #ff6961;
-  --danger-fg: #1c1c1e;
+  --bg: oklch(22.7% 0.0038 286.1);
+  --raised: oklch(29.4% 0.0036 286.2);
+  --hover: oklch(100% 0 0 / 0.06);
+  --hover-soft: oklch(100% 0 0 / 0.035);
+  --hover-strong: oklch(100% 0 0 / 0.1);
+  --field: oklch(0% 0 0 / 0.22);
+  --field-hover: oklch(0% 0 0 / 0.3);
+  --fg: oklch(96.3% 0.0066 286.3);
+  --secondary: oklch(82.2% 0.008 286);
+  --muted: oklch(68.2% 0.0102 286.1);
+  --rule: oklch(34.1% 0.0034 286.2);
+  --rule-strong: oklch(40.2% 0.0033 286.3);
+  --accent: oklch(68.5% 0.1681 256);
+  --accent-fg: oklch(18.6% 0.0294 259.8);
+  --income: oklch(72.6% 0.1643 149.5);
+  --fresh: color-mix(in oklch, var(--income) 8%, transparent);
+  --danger: oklch(70.7% 0.1847 25.9);
+  --danger-fg: oklch(22.7% 0.0038 286.1);
 
   color-scheme: dark;
+}
+
+/* Density, chosen in the appearance settings (data-density on <html>): the
+   same roles, smaller or larger, rows and controls with them. Normal is the
+   values above. */
+:root[data-density="compact"] {
+  --text-sm: 0.6875rem;
+  --text-meta: 0.75rem;
+  --text: 0.875rem;
+  --text-lg: 0.9375rem;
+  --text-xl: 1.375rem;
+  --text-figure: 2rem;
+  --control-h: 28px;
+  --row-h: 34px;
+  --space-5: 20px;
+  --space-6: 28px;
+}
+:root[data-density="large"] {
+  --text-sm: 0.8125rem;
+  --text-meta: 0.875rem;
+  --text: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.625rem;
+  --text-figure: 2.5rem;
+  --control-h: 36px;
+  --row-h: 44px;
+  --space-5: 28px;
+  --space-6: 36px;
 }

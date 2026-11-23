@@ -53,7 +53,7 @@ async function remove(member: Member) {
   try {
     const self = member.user_id === session.user?.id;
     await removeMember(member.user_id);
-    if (self) router.push({ name: "operations" });
+    if (self) router.push({ name: "home" });
     else await load();
   } catch (e) {
     failedToSave(e);

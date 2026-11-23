@@ -1,7 +1,7 @@
 import type { DuePayment, Recurring } from "@/api/types";
 import { store } from "@/data";
 import { t } from "@/i18n";
-import { accountLabel, categoryName, categoryOptions } from "@/operations/options";
+import { accountLabel, categoryName, categoryOptions } from "@/transactions/options";
 import type { Option } from "@/ui/UiCombobox.vue";
 import { parseSchedule, SCHEDULES, type Unit } from "./schedule";
 import { isOpenOwn } from "@/accounts";
@@ -24,7 +24,7 @@ const currencyOf = (id: string | null) => store.accounts.find((a) => a.id === id
 
 // Each kind starts with "no category": a template keeps its kind without one.
 const categoryGroup = (kind: "expense" | "income") =>
-  [{ value: "", label: t("operation.no_category") }, ...categoryOptions(kind)].map((o) => ({
+  [{ value: "", label: t("transaction.no_category") }, ...categoryOptions(kind)].map((o) => ({
     ...o,
     value: `${kind}:${o.value}`,
     group: t(`recurring.group.${kind}`),
@@ -59,7 +59,10 @@ export function targetChanges(value: string | null) {
   return { type: kind as "expense" | "income", category_id: id || null, to_account_id: null };
 }
 
+// A recurring payment by name: its description, else its category, else
+// its kind.
+export const recurringTitle = (r: Recurring) =>
+  r.description ?? (categoryName(r.category_id ?? null) || t(`type.${r.type}`));
+
 // A payment waiting to be confirmed, as the list of them names it.
-export const dueTitle = (d: DuePayment) =>
-  d.recurring.description ??
-  (categoryName(d.recurring.category_id ?? null) || t(`type.${d.recurring.type}`));
+export const dueTitle = (d: DuePayment) => recurringTitle(d.recurring);

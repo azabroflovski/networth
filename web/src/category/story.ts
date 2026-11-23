@@ -1,3 +1,4 @@
+import { monthRange } from "@/dates";
 import { toDecimal, toMinor } from "@/money";
 
 export type Month = { month: string; total: string; limit: string | null };
@@ -21,3 +22,14 @@ export function keptWithin(months: Month[], exponent: number) {
   ).length;
   return limited.length ? { kept, of: limited.length } : null;
 }
+
+// How far through its month a day is, in whole percents.
+export function monthElapsed(day: string): number {
+  const last = Number(monthRange(day.slice(0, 7)).to.slice(8, 10));
+  return Math.floor((Number(day.slice(8, 10)) * 100) / last);
+}
+
+// Spending ahead of the month: more of a limit gone than of the month, by more
+// than ten points, and not over the limit yet (that is said on its own).
+export const aheadOfMonth = (spentPercent: number, elapsed: number) =>
+  spentPercent <= 100 && spentPercent > elapsed + 10;

@@ -6,10 +6,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>networth</title>
     <script>
-      // The chosen theme before the first paint (see src/theme.ts).
+      // The chosen theme and density before the first paint (see src/theme.ts).
       try {
         const theme = localStorage.getItem("theme");
         if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+        const density = localStorage.getItem("density");
+        if (density === "compact" || density === "large")
+          document.documentElement.dataset.density = density;
       } catch {}
     </script>
   </head>

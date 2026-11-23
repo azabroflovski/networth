@@ -9,9 +9,9 @@ import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiSegmented from "@/ui/UiSegmented.vue";
-import UiSelect from "@/ui/UiSelect.vue";
 import { type DebtValues, newPersonName, type Way } from "./debt";
 import { isOwn } from "@/accounts";
+import { currencyOptions as currencyList } from "@/currencyChoice";
 
 // A debt that is there already, before any operation: the person's account
 // opens with it as its opening balance, and no account of mine moves. Money
@@ -32,9 +32,7 @@ const currency = ref("");
 const tried = ref(false);
 const saving = ref(false);
 
-const currencyOptions = computed(() =>
-  store.currencies.map((c) => ({ value: c.code, label: c.code, hint: c.name })),
-);
+const currencyOptions = computed(() => currencyList());
 
 const usedCurrency = computed(
   () =>
@@ -119,17 +117,17 @@ async function submit() {
       </label>
       <label class="field">
         <span class="caption">{{ t("account.currency") }}</span>
-        <UiSelect v-model="currency" :options="currencyOptions" />
+        <UiCombobox v-model="currency" :options="currencyOptions" />
       </label>
     </div>
 
     <p v-if="existing" class="hint warn">
       {{ t("debt.exists", { currency }) }}
       <UiMoney
+        format="full"
         :value="existing.balance"
         :currency="existing.currency"
-        :exponent="exponentOf(existing.currency)"
-        signed
+        sign="always"
       />.
       <RouterLink
         :to="{ name: 'person', params: { id: existing.person_id } }"

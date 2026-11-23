@@ -2,24 +2,34 @@ import { computed, reactive } from "vue";
 import { ApiError, api, query } from "@/api/client";
 import type {
   Account,
-  AccountRemoval,
   AccountActivity,
+  AccountRemoval,
   ActivityEvent,
   BudgetReport,
-  CategoryMonths,
   Category,
+  CategoryMonths,
   Currency,
-  IncomeExpenseReport,
-  NetWorthReport,
   DuePayment,
+  Member,
+  IncomeExpenseReport,
+  JobStatus,
+  RateSource,
+  Rates,
+  NetWorthHistory,
+  NetWorthReport,
   Person,
   Recurring,
+  RecurringCosts,
   RecurringInput,
+  SourceRates,
+  Suggestion,
   Tag,
+  Total,
   Transaction,
   TransactionTotals,
 } from "@/api/types";
 import { localDate, monthRange, shiftDays } from "@/dates";
+import { setCurrencies } from "@/money";
 import { rememberAccounts } from "@/recentAccounts";
 import { session } from "@/session";
 
@@ -55,14 +65,17 @@ export const store = reactive({
   categories: [] as Category[],
   tags: [] as Tag[],
   people: [] as Person[],
+  members: [] as Member[],
   netWorth: [] as NetWorthReport["currencies"],
+  // All of it in the base currency, by the workspace's rates (≈).
+  netWorthTotal: null as NetWorthReport["total"] | null,
   transactions: [] as Transaction[],
   recurring: [] as Recurring[],
   due: [] as DuePayment[],
   range: null as Range | null,
   // Whether the workspace has any operation; null until known. A new one
   // hides what only sorts operations (filters, periods).
-  hasOperations: null as boolean | null,
+  hasTransactions: null as boolean | null,
   nextCursor: null as string | null,
   loading: false,
   // The workspace whose data above is in; null while the first load runs.
@@ -81,8 +94,7 @@ export function markFresh(ids: string[], ms = 2000) {
 export const transactions = computed(() => store.transactions);
 export const netWorth = computed(() => store.netWorth);
 
-export const exponentOf = (currency: string) =>
-  store.currencies.find((c) => c.code === currency)?.exponent ?? 2;
+export { exponentOf } from "@/money";
 
 const ws = () => {
   if (!session.workspaceId) throw new Error("no workspace selected");
@@ -94,34 +106,38 @@ const ws = () => {
 export async function loadCurrencies() {
   if (store.currencies.length) return;
   store.currencies = (await api<{ currencies: Currency[] }>("GET", "/currencies")).currencies;
+  setCurrencies(store.currencies);
 }
 
 export async function loadWorkspace() {
   const id = session.workspaceId;
   await loadCurrencies();
-  const [accounts, categories, tags, people] = await Promise.all([
+  const [accounts, categories, tags, people, members] = await Promise.all([
     api<{ accounts: Account[] }>("GET", `${ws()}/accounts`),
     api<{ categories: Category[] }>("GET", `${ws()}/categories`),
     api<{ tags: Tag[] }>("GET", `${ws()}/tags`),
     api<{ people: Person[] }>("GET", `${ws()}/people`),
+    api<{ members: Member[] }>("GET", `${ws()}/members`),
   ]);
   store.accounts = accounts.accounts;
   store.categories = categories.categories;
   store.tags = tags.tags;
   store.people = people.people;
-  store.hasOperations = null;
-  await Promise.all([loadNetWorth(), loadRecurring(), checkOperations()]);
+  store.members = members.members;
+  store.hasTransactions = null;
+  await Promise.all([loadNetWorth(), loadRecurring(), checkTransactions()]);
   store.loaded = id;
 }
 
-async function checkOperations() {
-  if (store.hasOperations) return;
-  store.hasOperations = !!(await latest({}));
+async function checkTransactions() {
+  if (store.hasTransactions) return;
+  store.hasTransactions = !!(await latest({}));
 }
 
 async function loadNetWorth() {
   const { report } = await api<{ report: NetWorthReport }>("GET", `${ws()}/reports/net-worth`);
   store.netWorth = report.currencies;
+  store.netWorthTotal = report.total;
 }
 
 let latestLoad = 0;
@@ -144,6 +160,25 @@ export async function transactionTotals(range: Range) {
     `${ws()}/transactions/totals${query({ ...range, sort: undefined })}`,
   );
   return totals;
+}
+
+// The latest operations, newest first.
+export async function recentTransactions(limit: number) {
+  return (await fetchPage({}, limit)).transactions;
+}
+
+// What an expense or income with this description likely is, and the
+// accounts it is likely paid from, learnt from the history by the server.
+export async function suggestEntry(params: {
+  description: string;
+  type?: "expense" | "income";
+  category_id?: string;
+}) {
+  const { suggestion } = await api<{ suggestion: Suggestion }>(
+    "GET",
+    `${ws()}/transactions/suggestion${query(params)}`,
+  );
+  return suggestion;
 }
 
 // Whether anything was ever spent here (the first step of a new workspace).
@@ -203,13 +238,14 @@ export async function accountActivity(id: string, from: string, to: string) {
   return activity;
 }
 
-async function refresh() {
+// Everything a change elsewhere (a job, another member) may have moved.
+export async function refresh() {
   const accounts = await api<{ accounts: Account[] }>("GET", `${ws()}/accounts`);
   store.accounts = accounts.accounts;
   await Promise.all([
     loadNetWorth(),
     loadRecurring(),
-    checkOperations(),
+    checkTransactions(),
     store.range ? loadTransactions(store.range, store.transactions.length) : null,
   ]);
 }
@@ -282,9 +318,19 @@ async function reloadOnStale<T>(request: Promise<T>): Promise<T> {
   }
 }
 
-export async function adjust(accountId: string, balance: string) {
-  await api("POST", `${ws()}/accounts/${accountId}/adjust`, { balance });
+// The balance as of today; the difference is posted as a correction, or as
+// an expense or income in `category_id`.
+export async function setBalance(
+  accountId: string,
+  input: { balance: string; note?: string; category_id?: string },
+) {
+  const { balance_change } = await api<{ balance_change: { transaction: Transaction | null } }>(
+    "POST",
+    `${ws()}/accounts/${accountId}/balance`,
+    input,
+  );
   await refresh();
+  if (balance_change.transaction) markFresh([balance_change.transaction.id]);
 }
 
 export async function createCategory(
@@ -328,8 +374,8 @@ export async function accountRemoval(id: string, toAccountId?: string) {
 // An empty account goes as is; one with history by a choice: its operations
 // moved to another account, or deleted with it (confirmed by its name).
 export type RemovalChoice =
-  | { operations: "move"; to_account_id: string }
-  | { operations: "delete"; confirm: string };
+  | { transactions: "move"; to_account_id: string }
+  | { transactions: "delete"; confirm: string };
 
 export async function deleteAccount(id: string, choice?: RemovalChoice) {
   await api("DELETE", `${ws()}/accounts/${id}`, choice);
@@ -352,27 +398,34 @@ export async function deleteTag(id: string) {
   store.tags = store.tags.filter((t) => t.id !== id);
 }
 
-export async function incomeExpense(from: string, to: string) {
+// `accountIds`: only operations touching these accounts; all when none.
+// `into`: all in that currency, by the rates (the report's `conversion`).
+export async function incomeExpense(
+  from: string,
+  to: string,
+  accountIds?: string[],
+  into?: string,
+) {
   const { report } = await api<{ report: IncomeExpenseReport }>(
     "GET",
-    `${ws()}/reports/income-expense${query({ from, to })}`,
+    `${ws()}/reports/income-expense${query({ from, to, account_ids: accountIds, in: into })}`,
   );
   return report;
 }
 
-export async function budgetReport(month: string) {
+export async function budgetReport(month: string, into?: string) {
   const { report } = await api<{ report: BudgetReport }>(
     "GET",
-    `${ws()}/reports/budget${query({ month })}`,
+    `${ws()}/reports/budget${query({ month, in: into })}`,
   );
   return report;
 }
 
 // A category month by month: spent (or received) per currency, the limit then.
-export async function categoryMonths(id: string, months = 6) {
+export async function categoryMonths(id: string, months = 6, into?: string) {
   const { report } = await api<{ report: CategoryMonths }>(
     "GET",
-    `${ws()}/reports/categories/${id}${query({ months })}`,
+    `${ws()}/reports/categories/${id}${query({ months, in: into })}`,
   );
   return report;
 }
@@ -466,26 +519,35 @@ export async function balancesOn(on: string) {
   return report.accounts;
 }
 
-// Net worth at the end of each of the last `months` months, the last on `to`.
-export async function netWorthHistory(to: string, months = 12) {
-  const { report } = await api<{ report: { points: NetWorthReport[] } }>(
+// Net worth at the end of each of the last `months` months, the last on `to`,
+// and the day history begins.
+export async function netWorthHistory(
+  to: string,
+  months = 12,
+  accountIds?: string[],
+  into?: string,
+) {
+  const { report } = await api<{ report: NetWorthHistory }>(
     "GET",
-    `${ws()}/reports/net-worth/history${query({ to, months })}`,
-  );
-  return report.points;
-}
-
-export async function netWorthOn(on: string) {
-  const { report } = await api<{ report: NetWorthReport }>(
-    "GET",
-    `${ws()}/reports/net-worth${query({ on })}`,
+    `${ws()}/reports/net-worth/history${query({ to, months, account_ids: accountIds, in: into })}`,
   );
   return report;
 }
 
-// Recurring operations: templates, and what is due up to the end of this month.
+export async function netWorthOn(on: string, accountIds?: string[], into?: string) {
+  const { report } = await api<{ report: NetWorthReport }>(
+    "GET",
+    `${ws()}/reports/net-worth${query({ on, account_ids: accountIds, in: into })}`,
+  );
+  return report;
+}
+
+// Recurring operations: templates, and what is due up to the end of this
+// month or the coming week, whichever is later.
 async function loadRecurring() {
-  const to = monthRange(localDate().slice(0, 7)).to;
+  const monthEnd = monthRange(localDate().slice(0, 7)).to;
+  const weekAhead = shiftDays(localDate(), 7);
+  const to = weekAhead > monthEnd ? weekAhead : monthEnd;
   const [list, due] = await Promise.all([
     api<{ recurring: Recurring[] }>("GET", `${ws()}/recurring`),
     api<{ due: DuePayment[] }>("GET", `${ws()}/recurring/due${query({ to })}`),
@@ -547,4 +609,69 @@ export async function unskipRecurring(item: Recurring, dueOn: string) {
   } finally {
     await loadRecurring();
   }
+}
+
+// What the app does by itself for the workspace (exchange rates, automatic
+// payments), and asking for a run now: at most once every 10 minutes.
+export async function jobStatuses() {
+  return (await api<{ jobs: JobStatus[] }>("GET", `${ws()}/jobs`)).jobs;
+}
+
+export async function requestJob(kind: JobStatus["kind"]) {
+  return (await api<{ job: JobStatus }>("POST", `${ws()}/jobs/${kind}/run`)).job;
+}
+
+// The base currency and the rates of the workspace's other currencies
+// against it; its own rate of a pair, as typed (one `currency` is worth
+// `rate` of `quote`), set from today or dropped from today.
+export async function currencyRates() {
+  return (await api<{ rates: Rates }>("GET", `${ws()}/rates`)).rates;
+}
+
+export async function setRate(currency: string, quote: string, rate: string) {
+  return (await api<{ rates: Rates }>("PUT", `${ws()}/rates/${currency}/${quote}`, { rate })).rates;
+}
+
+export async function clearRate(currency: string, quote: string) {
+  return (await api<{ rates: Rates }>("DELETE", `${ws()}/rates/${currency}/${quote}`)).rates;
+}
+
+// The sources' rates as each gives them, the same for everyone: to look at.
+export async function rateSources() {
+  return (await api<{ sources: RateSource[] }>("GET", "/rates/sources")).sources;
+}
+
+export async function sourceRates(name: string) {
+  return (await api<{ source: SourceRates }>("GET", `/rates/sources/${name}`)).source;
+}
+
+// What the recurring payments add up to, per currency and in the base one.
+export async function recurringCosts() {
+  return (await api<{ costs: RecurringCosts }>("GET", `${ws()}/recurring/costs`)).costs;
+}
+
+// Amounts added up here (an operations day), each group estimated in the
+// base currency by the rates of its day, in the order given.
+export async function estimates(
+  groups: { on: string; amounts: { currency: string; amount: string }[] }[],
+) {
+  if (!groups.length) return [];
+  return (await api<{ estimates: Total[] }>("POST", `${ws()}/rates/estimates`, { groups }))
+    .estimates;
+}
+
+// The net worth today estimated in another currency than the base.
+export async function netWorthTotalIn(currency: string) {
+  const { report } = await api<{ report: NetWorthReport }>(
+    "GET",
+    `${ws()}/reports/net-worth${query({ in: currency })}`,
+  );
+  return report.total;
+}
+
+// Who recorded an operation, said only where it tells something: in a
+// workspace shared with others, on what they recorded.
+export function authorOf(userId: string | undefined): string | null {
+  if (store.members.length < 2 || !userId || userId === session.user?.id) return null;
+  return store.members.find((m) => m.user_id === userId)?.name ?? null;
 }

@@ -1,0 +1,45 @@
+import { t } from "@/i18n";
+import { categoryName } from "./options";
+import type { Row } from "./rows";
+
+// The first column is what the user wrote, else (quieter) what the operation
+// is; the second is always the category or who or where the money went.
+export const categoryNames = (row: Row) =>
+  row.categoryIds.map(categoryName).filter(Boolean).join(", ");
+
+const kindTitle: Record<Row["kind"], Parameters<typeof t>[0]> = {
+  expense: "type.expense",
+  income: "type.income",
+  transfer: "type.transfer",
+  exchange: "type.exchange",
+  gave: "debt.gave",
+  got: "debt.got",
+  written_off: "person.step.written_off",
+  forgiven_me: "person.step.forgiven_me",
+  opening_balance: "type.opening_balance",
+  opening_debt: "list.opening_debt",
+  adjustment: "type.adjustment",
+};
+
+export const kindLabel = (row: Row) =>
+  row.debtAction ? t(`person.step.${row.debtAction}`) : t(kindTitle[row.kind]);
+
+export const title = (row: Row) => row.description ?? kindLabel(row);
+
+export function otherText(row: Row): string {
+  const other = row.other;
+  switch (other.kind) {
+    case "categories":
+      return categoryNames(row) || t("transaction.no_category");
+    case "account":
+      return other.name;
+    case "person":
+      return other.owesMe === undefined
+        ? other.name
+        : `${other.name} · ${t(other.owesMe ? "person.after.owes_me" : "person.after.i_owe")}`;
+    case "before_tracking":
+      return t("list.before_tracking");
+    case "difference":
+      return t("list.reconcile_difference");
+  }
+}

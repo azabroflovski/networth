@@ -170,11 +170,12 @@ function pick(date: string) {
 .ui-date-content {
   z-index: 30;
   padding: var(--space-3);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
+  border: var(--surface-border);
+  border-radius: var(--surface-radius);
   background: var(--raised);
   color: var(--fg);
   font-size: var(--text);
+  box-shadow: var(--surface-shadow);
 }
 .ui-date-quick {
   display: flex;

@@ -29,12 +29,13 @@ const offset = computed(() => props.gap ?? 8);
   flex-direction: column;
   gap: 2px;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
+  border: var(--surface-border);
+  border-radius: var(--surface-radius);
   background: var(--raised);
   font-size: var(--text-sm);
   white-space: nowrap;
   pointer-events: none;
+  box-shadow: var(--surface-shadow);
 }
 .chart-tip :deep(.money) {
   font-weight: 600;

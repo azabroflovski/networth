@@ -2,6 +2,8 @@ import { computed, reactive } from "vue";
 import { api, ApiError } from "@/api/client";
 import type { Identity, Provider, Session, User, Workspace } from "@/api/types";
 import { type Locale, locale } from "@/i18n";
+import type { MoneyFormat } from "@/money";
+import { moneyFormat } from "@/money/show";
 import { failedToSave } from "@/notice";
 
 const storageKey = "workspace";
@@ -22,6 +24,7 @@ export async function loadSession() {
     const me = await api<{ user: User; workspaces: Workspace[] }>("GET", "/me");
     session.user = me.user;
     locale.value = me.user.language;
+    moneyFormat.value = me.user.settings.money_format;
     session.workspaces = me.workspaces;
     const saved = localStorage.getItem(storageKey);
     session.workspaceId = me.workspaces.some((w) => w.id === saved)
@@ -74,7 +77,11 @@ function clear() {
   session.workspaceId = null;
 }
 
-export async function updateProfile(changes: { name?: string; language?: Locale }) {
+export async function updateProfile(changes: {
+  name?: string;
+  language?: Locale;
+  settings?: Partial<User["settings"]>;
+}) {
   const { user } = await api<{ user: User }>("PATCH", "/me", changes);
   session.user = user;
 }
@@ -87,6 +94,18 @@ export function setLanguage(language: Locale) {
   if (session.user && session.user.language !== language)
     updateProfile({ language }).catch((e) => {
       locale.value = before;
+      failedToSave(e);
+    });
+}
+
+// Amounts change at once; the format is the account's, on every device, and
+// goes back if the account did not take it.
+export function setMoneyFormat(format: MoneyFormat) {
+  const before = moneyFormat.value;
+  moneyFormat.value = format;
+  if (session.user && session.user.settings.money_format !== format)
+    updateProfile({ settings: { money_format: format } }).catch((e) => {
+      moneyFormat.value = before;
       failedToSave(e);
     });
 }

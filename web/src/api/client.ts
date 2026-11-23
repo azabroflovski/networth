@@ -32,7 +32,14 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
   return data as T;
 }
 
-export const query = (params: Record<string, string | number | boolean | undefined>) => {
-  const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== "");
-  return entries.length ? `?${new URLSearchParams(entries.map(([k, v]) => [k, String(v)]))}` : "";
+// A list goes as `key[]` once per item.
+export const query = (params: Record<string, string | number | boolean | string[] | undefined>) => {
+  const entries = Object.entries(params).flatMap(([k, v]): [string, string][] =>
+    Array.isArray(v)
+      ? v.map((item) => [`${k}[]`, item])
+      : v === undefined || v === ""
+        ? []
+        : [[k, String(v)]],
+  );
+  return entries.length ? `?${new URLSearchParams(entries)}` : "";
 };

@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { Account, AccountRemoval } from "@/api/types";
-import { accountRemoval, deleteAccount, exponentOf, store, updateAccount } from "@/data";
+import { accountRemoval, deleteAccount, store, updateAccount } from "@/data";
 import { t } from "@/i18n";
 import { failedToSave } from "@/notice";
 import UiBadge from "@/ui/UiBadge.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiDialog from "@/ui/UiDialog.vue";
 import UiMoney from "@/ui/UiMoney.vue";
-import UiSelect from "@/ui/UiSelect.vue";
-import { accountLabel } from "@/operations/options";
+import UiCombobox from "@/ui/UiCombobox.vue";
+import { accountLabel } from "@/transactions/options";
 import UiTextField from "@/ui/UiTextField.vue";
 
 // Removing an account with history: what becomes of its operations is the
@@ -23,7 +23,7 @@ const emit = defineEmits<{ deleted: [] }>();
 type Way = "archive" | "move" | "delete";
 // An archived account has nothing left to archive: moving comes first then.
 const archived = !!props.account.archived_at;
-const target = ref<string>();
+const target = ref<string | null>(null);
 const confirm = ref("");
 const between = ref<AccountRemoval | null>(null);
 const saving = ref(false);
@@ -71,8 +71,8 @@ async function apply() {
     await deleteAccount(
       props.account.id,
       way.value === "move"
-        ? { operations: "move", to_account_id: target.value! }
-        : { operations: "delete", confirm: confirm.value },
+        ? { transactions: "move", to_account_id: target.value! }
+        : { transactions: "delete", confirm: confirm.value },
     );
     open.value = false;
     emit("deleted");
@@ -82,18 +82,18 @@ async function apply() {
     saving.value = false;
   }
 }
-
-const exponent = computed(() => exponentOf(props.account.currency));
 </script>
 
 <template>
   <UiDialog v-model:open="open" :title="t('removal.title', { name: account.name })" wide>
     <form class="removal" @submit.prevent="apply">
       <p class="summary">
-        {{ t("removal.summary", { operations: removal.operations, recurring: removal.recurring }) }}
+        {{
+          t("removal.summary", { transactions: removal.transactions, recurring: removal.recurring })
+        }}
         ·
         {{ t("removal.balance") }}
-        <UiMoney :value="removal.balance" :currency="removal.currency" :exponent="exponent" />
+        <UiMoney format="full" :value="removal.balance" :currency="removal.currency" />
       </p>
 
       <div class="ways" role="radiogroup">
@@ -120,7 +120,7 @@ const exponent = computed(() => exponentOf(props.account.currency));
               }}
             </span>
             <template v-if="way === 'move'">
-              <UiSelect
+              <UiCombobox
                 v-model="target"
                 :options="targets"
                 :placeholder="t('removal.move_to')"
@@ -146,12 +146,7 @@ const exponent = computed(() => exponentOf(props.account.currency));
                 {{ t("removal.affected") }}
                 <span v-for="a in removal.affected" :key="a.account_id" class="affected-item">
                   {{ a.name }}
-                  <UiMoney
-                    :value="a.change"
-                    :currency="a.currency"
-                    :exponent="exponentOf(a.currency)"
-                    signed
-                  />
+                  <UiMoney format="full" :value="a.change" :currency="a.currency" sign="always" />
                 </span>
               </span>
               <span class="way-text">{{ t("removal.confirm", { name: account.name }) }}</span>

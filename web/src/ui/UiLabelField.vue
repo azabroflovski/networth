@@ -154,16 +154,18 @@ const removeTag = (id: string) => (tagIds.value = tagIds.value.filter((x) => x !
   height: var(--control-h);
   padding-left: var(--space-1);
   overflow: hidden;
-  border: 1px solid var(--rule);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--field);
   cursor: text;
 }
 .anchor:hover {
-  border-color: var(--rule-strong);
+  background: var(--field-hover);
 }
 .anchor:focus-within {
-  border-color: var(--accent);
+  background: var(--field-focus);
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: var(--ring-offset);
 }
 .anchor[data-invalid] {
   border-color: var(--danger);

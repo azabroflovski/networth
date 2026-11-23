@@ -1,5 +1,6 @@
 import { ref, watchEffect } from "vue";
 import { en } from "./locales/en";
+import { examples, type ExampleKey } from "./locales/examples";
 import { ru } from "./locales/ru";
 
 export type Messages = Record<keyof typeof ru, string>;
@@ -28,6 +29,16 @@ export function t(key: keyof Messages, params: Record<string, string | number> =
 }
 
 export const has = (key: string): key is keyof Messages => key in ru;
+
+// One example from the pool, at random and not the one shown last: taken
+// once when a form opens, so it does not change while the form is in use.
+const lastExample = new Map<ExampleKey, string>();
+export function example(key: ExampleKey): string {
+  const pool = examples[locale.value][key].filter((e) => e !== lastExample.get(key));
+  const picked = pool[Math.floor(Math.random() * pool.length)]!;
+  lastExample.set(key, picked);
+  return picked;
+}
 
 export function errorText(code: string): string {
   const key = `errors.${code}`;

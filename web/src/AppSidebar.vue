@@ -11,21 +11,23 @@ import {
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import type { Account, Invitation } from "@/api/types";
-import { mostAccountsFirst } from "@/currencyChoice";
-import { exponentOf, store } from "@/data";
+import { mainCurrency } from "@/currencyChoice";
+import { store } from "@/data";
 import { PAGES } from "@/pages";
+import { dueNow } from "@/recurring/due";
 import { palette, paletteKeys } from "@/palette";
 import { localDate } from "@/dates";
 import { LANGUAGES, locale, t } from "@/i18n";
 import { THEMES, theme } from "@/theme";
-import { negate } from "@/money";
+import { isZero, negate } from "@/money";
 import NewAccountDialog, { newAccountDialog } from "@/NewAccountDialog.vue";
 import NewDebtDialog from "@/people/NewDebtDialog.vue";
 import { failedToSave } from "@/notice";
-import { LIABILITY_TYPES } from "@/operations/rows";
+import { LIABILITY_TYPES } from "@/transactions/rows";
 import { logout, selectWorkspace, session, setLanguage, workspace } from "@/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
+import UiLink from "@/ui/UiLink.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import StartGuide from "@/StartGuide.vue";
 import { acceptInvitation, myInvitations } from "@/workspaces";
@@ -50,7 +52,7 @@ const workspaceMenu = computed<MenuItem[]>(() => [
     select: () => {
       if (w.id === session.workspaceId) return;
       selectWorkspace(w.id);
-      router.push({ name: "operations" });
+      router.push({ name: "home" });
     },
   })),
   {
@@ -101,7 +103,7 @@ async function accept(id: string) {
   try {
     await acceptInvitation(id);
     invitations.value = invitations.value.filter((i) => i.id !== id);
-    router.push({ name: "operations" });
+    router.push({ name: "home" });
   } catch (e) {
     failedToSave(e);
   }
@@ -120,18 +122,19 @@ const loans = computed(() => active.value.filter((a) => a.type === "loan"));
 const debtAccounts = computed(() => active.value.filter((a) => debtTypes.has(a.type)));
 
 // One row per person, with a balance per currency: plus when they owe me.
-const people = computed(() =>
+// Those with nothing owed wait under "settled", as archived accounts do.
+const everyone = computed(() =>
   store.people
     .map((person) => ({
       person,
-      accounts: active.value.filter((a) => a.person_id === person.id),
+      accounts: active.value.filter((a) => a.person_id === person.id && !isZero(a.balance)),
+      known: active.value.some((a) => a.person_id === person.id),
     }))
-    .filter((row) => row.accounts.length),
+    .filter((row) => row.known),
 );
-
-const mainCurrency = computed(
-  () => mostAccountsFirst([...new Set(active.value.map((a) => a.currency))], (c) => c)[0],
-);
+const people = computed(() => everyone.value.filter((row) => row.accounts.length));
+const settled = computed(() => everyone.value.filter((row) => !row.accounts.length));
+const showSettled = ref(false);
 
 const shown = (a: Account) => (LIABILITY_TYPES.has(a.type) ? negate(a.balance) : a.balance);
 const accountLink = (a: Account) => ({
@@ -140,7 +143,7 @@ const accountLink = (a: Account) => ({
   query: route.query.month ? { month: route.query.month } : {},
 });
 // Payments waiting to be marked: due today or earlier.
-const dueNow = computed(() => store.due.filter((d) => d.due_on <= localDate()).length);
+const dueCount = computed(() => dueNow().length);
 
 const isCurrent = (name: string, id?: string) =>
   route.name === name && (id === undefined || route.params.id === id);
@@ -174,7 +177,7 @@ const isCurrent = (name: string, id?: string) =>
         :class="{ current: isCurrent(page.name) }"
       >
         {{ t(page.label) }}
-        <UiBadge v-if="page.name === 'recurring' && dueNow" class="due">{{ dueNow }}</UiBadge>
+        <UiBadge v-if="page.name === 'recurring' && dueCount" class="due">{{ dueCount }}</UiBadge>
       </RouterLink>
     </nav>
 
@@ -198,8 +201,9 @@ const isCurrent = (name: string, id?: string) =>
         :class="{ current: isCurrent('account', a.id) }"
       >
         <span class="label">{{ a.name }}</span>
-        <!-- The currency always after the balance: accounts differ in it. -->
-        <UiMoney :value="shown(a)" :currency="a.currency" :exponent="exponentOf(a.currency)" />
+        <!-- Short, the exact balance on hover; the currency always after it:
+             accounts differ in it. -->
+        <UiMoney :value="shown(a)" :currency="a.currency" />
       </RouterLink>
       <p v-if="ownAccounts.length === 0" class="no-accounts">{{ t("sidebar.no_accounts") }}</p>
       <button
@@ -220,7 +224,7 @@ const isCurrent = (name: string, id?: string) =>
           :class="{ current: isCurrent('account', a.id) }"
         >
           <span class="label">{{ a.name }}</span>
-          <UiMoney :value="shown(a)" :currency="a.currency" :exponent="exponentOf(a.currency)" />
+          <UiMoney :value="shown(a)" :currency="a.currency" />
         </RouterLink>
       </template>
     </section>
@@ -237,8 +241,15 @@ const isCurrent = (name: string, id?: string) =>
           <PhPlus />
         </button>
       </div>
+      <!-- Nothing owed: said once, with the way to those settled. -->
       <p v-if="!people.length && !loans.length" class="no-accounts">
-        {{ t("sidebar.no_debts") }}
+        <template v-if="settled.length">
+          {{ t("sidebar.no_debts_now") }} ·
+          <UiLink :aria-expanded="showSettled" @click="showSettled = !showSettled">{{
+            t("sidebar.settled_link", { count: settled.length })
+          }}</UiLink>
+        </template>
+        <template v-else>{{ t("sidebar.no_debts") }}</template>
       </p>
       <RouterLink
         v-for="{ person, accounts } in people"
@@ -254,8 +265,7 @@ const isCurrent = (name: string, id?: string) =>
             :key="a.id"
             :value="shown(a)"
             :currency="a.currency"
-            :exponent="exponentOf(a.currency)"
-            :hide-code="a.currency === mainCurrency"
+            :code="!(a.currency === mainCurrency)"
           />
         </span>
       </RouterLink>
@@ -267,13 +277,28 @@ const isCurrent = (name: string, id?: string) =>
         :class="{ current: isCurrent('account', a.id) }"
       >
         <span class="label">{{ a.name }}</span>
-        <UiMoney
-          :value="shown(a)"
-          :currency="a.currency"
-          :exponent="exponentOf(a.currency)"
-          :hide-code="a.currency === mainCurrency"
-        />
+        <UiMoney :value="shown(a)" :currency="a.currency" :code="!(a.currency === mainCurrency)" />
       </RouterLink>
+      <button
+        v-if="settled.length && (people.length || loans.length)"
+        type="button"
+        class="account muted archive-toggle"
+        :aria-expanded="showSettled"
+        @click="showSettled = !showSettled"
+      >
+        {{ t("sidebar.settled", { count: settled.length }) }}
+      </button>
+      <template v-if="showSettled">
+        <RouterLink
+          v-for="{ person } in settled"
+          :key="person.id"
+          :to="{ name: 'person', params: { id: person.id } }"
+          class="account muted"
+          :class="{ current: isCurrent('person', person.id) }"
+        >
+          <span class="label">{{ person.name }}</span>
+        </RouterLink>
+      </template>
     </section>
 
     <NewAccountDialog
@@ -422,13 +447,16 @@ const isCurrent = (name: string, id?: string) =>
   align-items: center;
   margin-bottom: 2px;
 }
+/* A section's label, as labels over columns: small capitals set apart. */
 .group-title {
   flex: 1;
   margin: 0;
   padding: 2px var(--space-2);
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: 500;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
 }
 .group-add {
   display: inline-grid;
@@ -457,16 +485,10 @@ const isCurrent = (name: string, id?: string) =>
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Accounts take two lines: the whole width for the name, the balance under
-   it. Debts keep one: names of people are short, and a person's balances in
-   several currencies stack on the right. */
-.account:not(.debt):has(.label + *) {
-  flex-direction: column;
-  gap: 0;
-}
-.account:not(.debt):has(.label + *) > :not(.label) {
-  color: var(--muted);
-  font-size: var(--text-sm);
+/* A balance never wraps or shrinks: the name gives way. */
+.account > .money {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .footer {
   margin-top: auto;

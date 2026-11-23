@@ -58,10 +58,12 @@ const emit = defineEmits<{ openAutoFocus: [event: Event] }>();
   width: min(480px, calc(100vw - 32px));
   translate: -50% 0;
   padding: var(--space-4) var(--space-5) var(--space-5);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
+  border: var(--surface-border);
+  border-radius: var(--surface-radius);
   background: var(--raised);
   color: var(--fg);
+  /* Held above the page by depth, not a dark outline. */
+  box-shadow: var(--surface-shadow-lg);
 }
 .ui-dialog.wide {
   width: min(600px, calc(100vw - 32px));

@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { PhArchive, PhArrowCounterClockwise, PhScales, PhTrash } from "@phosphor-icons/vue";
-import { computed, nextTick, ref, watch } from "vue";
+import { PhArchive, PhArrowCounterClockwise, PhTrash } from "@phosphor-icons/vue";
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
+import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { ask } from "@/confirm";
 import type { Account, AccountActivity, AccountRemoval } from "@/api/types";
 import RemoveAccountDialog from "@/RemoveAccountDialog.vue";
 import {
   accountActivity,
-  adjust,
-  exponentOf,
   loadMoreTransactions,
   loadTransactions,
   store,
@@ -18,21 +17,21 @@ import {
   updateAccount,
 } from "@/data";
 import { t } from "@/i18n";
-import { negate } from "@/money";
+import { isZero, negate } from "@/money";
 import { usePeriod } from "@/period";
 import { failedToLoad, failedToSave } from "@/notice";
 import UiAddButton from "@/ui/UiAddButton.vue";
 import NotFoundPlace from "@/NotFoundPlace.vue";
-import EmptyMonth from "@/operations/EmptyMonth.vue";
-import NothingFound from "@/operations/NothingFound.vue";
-import EntryForm from "@/operations/EntryForm.vue";
-import FilterBar from "@/operations/FilterBar.vue";
-import FoundTotals from "@/operations/FoundTotals.vue";
-import { useFilters } from "@/operations/filters";
-import OperationTable from "@/operations/OperationTable.vue";
-import { LIABILITY_TYPES } from "@/operations/rows";
-import DueList from "@/recurring/DueList.vue";
-import UiAmountField from "@/ui/UiAmountField.vue";
+import EmptyMonth from "@/transactions/EmptyMonth.vue";
+import NothingFound from "@/transactions/NothingFound.vue";
+import EntryForm from "@/transactions/EntryForm.vue";
+import FilterBar from "@/transactions/FilterBar.vue";
+import FoundTotals from "@/transactions/FoundTotals.vue";
+import { useFilters } from "@/transactions/filters";
+import TransactionTable from "@/transactions/TransactionTable.vue";
+import { LIABILITY_TYPES } from "@/transactions/rows";
+import DueLine from "@/recurring/DueLine.vue";
+import BalanceForm from "@/BalanceForm.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import { type MenuItem } from "@/ui/UiMenu.vue";
@@ -47,7 +46,6 @@ const { active: filtered, params, sort } = useFilters();
 const entry = ref<InstanceType<typeof EntryForm>>();
 
 const account = computed(() => store.accounts.find((a) => a.id === route.params.id));
-const exponent = computed(() => exponentOf(account.value?.currency ?? ""));
 const liability = computed(() => !!account.value && LIABILITY_TYPES.has(account.value.type));
 // The API speaks in the natural sign of the account; debts are shown negative.
 const shown = (amount: string) => (liability.value ? negate(amount) : amount);
@@ -88,7 +86,8 @@ const summary = computed(() => {
   return {
     start: shown(a.opening_balance),
     income: up,
-    outgo: negate(down),
+    outgo: down,
+    adjusted: isZero(a.adjusted) ? null : shown(a.adjusted),
     end: shown(a.closing_balance),
   };
 });
@@ -154,28 +153,10 @@ async function removeAccount() {
   await deleteAccount(a.id).then(leave, failedToSave);
 }
 
-const leave = () => router.push({ name: "operations" });
+const leave = () => router.push({ name: "transactions" });
 
-const reconciling = ref(false);
-const actual = ref<string | null>(null);
-const reconcileBox = ref<HTMLElement>();
-
-async function startReconcile() {
-  actual.value = balance.value;
-  reconciling.value = true;
-  await nextTick();
-  reconcileBox.value?.querySelector("input")?.select();
-}
-
-async function saveReconcile() {
-  if (!account.value || actual.value === null) return;
-  try {
-    await adjust(account.value.id, shown(actual.value));
-    reconciling.value = false;
-  } catch (e) {
-    failedToSave(e);
-  }
-}
+// A click on the balance opens a card under it to set the real one.
+const settingBalance = ref(false);
 </script>
 
 <template>
@@ -193,55 +174,60 @@ async function saveReconcile() {
         <template v-if="account.archived_at"> · {{ t("account.archived") }}</template>
       </template>
       <template #actions>
-        <UiAddButton :label="t('action.record')" @click="entry?.open()" />
         <UiSettingsMenu :items="accountMenu" :label="t('account.settings')" />
       </template>
     </UiPageHeader>
 
     <section class="summary">
-      <div class="balance">
-        <UiMoney
-          :value="balance"
-          :currency="account.currency"
-          :exponent="exponent"
-          :class="{ negative: balance.startsWith('-') }"
-        />
-        <template v-if="!reconciling">
-          <UiButton v-if="!account.archived_at" variant="quiet" @click="startReconcile">
-            <PhScales /> {{ t("account.reconcile") }}
-          </UiButton>
-        </template>
-        <form
-          v-else
-          ref="reconcileBox"
-          class="reconcile"
-          @submit.prevent="saveReconcile"
-          @keydown.esc="reconciling = false"
+      <!-- The number itself is what one corrects: a click opens a card
+           under it; the page beneath does not move. -->
+      <PopoverRoot v-model:open="settingBalance">
+        <PopoverTrigger
+          class="balance"
+          :disabled="!!account.archived_at"
+          v-tip="account.archived_at || settingBalance ? undefined : t('balance.title')"
         >
-          <span class="muted">{{ t("account.reconcile_hint") }}</span>
-          <UiAmountField v-model="actual" :exponent="exponent" :currency="account.currency" />
-          <UiButton type="submit" variant="primary">{{ t("account.reconcile_save") }}</UiButton>
-          <UiButton @click="reconciling = false">{{ t("edit.cancel") }}</UiButton>
-        </form>
-      </div>
-      <p v-if="summary && !filtered && !allTime" class="period muted">
-        <span v-for="key in ['start', 'income', 'outgo', 'end'] as const" :key="key">
-          {{ t(`account.month_${key === "income" ? "in" : key === "outgo" ? "out" : key}`) }}
           <UiMoney
-            :value="summary[key]"
+            format="full"
+            :value="balance"
             :currency="account.currency"
-            :exponent="exponent"
-            hide-code
+            :class="{ negative: balance.startsWith('-') }"
           />
-        </span>
-      </p>
+        </PopoverTrigger>
+        <PopoverPortal>
+          <PopoverContent class="balance-pop" side="bottom" align="start" :side-offset="8">
+            <BalanceForm :account="account" @done="settingBalance = false" />
+          </PopoverContent>
+        </PopoverPortal>
+      </PopoverRoot>
+      <!-- The month's movement and, right after it, recording: what it
+           changes and the way to change it, in one line. -->
+      <div class="period-row">
+        <p v-if="summary && !filtered && !allTime" class="period">
+          <template
+            v-for="key in ['start', 'income', 'outgo', 'adjusted', 'end'] as const"
+            :key="key"
+          >
+            <span v-if="summary[key] !== null">
+              {{ t(`account.month_${key === "income" ? "in" : key === "outgo" ? "out" : key}`) }}
+              <UiMoney :value="summary[key]!" :currency="account.currency" :code="false" />
+            </span>
+          </template>
+        </p>
+        <UiAddButton
+          v-if="!entry?.isOpen"
+          link
+          :label="t('action.record')"
+          @click="entry?.open()"
+        />
+      </div>
     </section>
 
     <EntryForm ref="entry" :account-id="account.id" />
-    <DueList :account-id="account.id" />
+    <DueLine class="page-due" :account-id="account.id" />
     <FilterBar />
     <FoundTotals v-if="filtered" :query="{ ...range, ...params, account_id: account.id }" />
-    <OperationTable
+    <TransactionTable
       :transactions="list"
       :account-id="account.id"
       :balance="filtered || allTime ? undefined : summary?.end"
@@ -251,7 +237,7 @@ async function saveReconcile() {
         <NothingFound v-if="filtered || allTime" :all-time="allTime" @all-time="setAllTime" />
         <EmptyMonth v-else :account-id="account.id" />
       </template>
-    </OperationTable>
+    </TransactionTable>
     <UiButton
       v-if="store.nextCursor"
       class="more"
@@ -273,6 +259,11 @@ async function saveReconcile() {
 </template>
 
 <style scoped>
+/* The reminder is set apart from the list's tools: air under it, more
+   than over it, so it reads as what to do, not as part of the filters. */
+.page-due {
+  margin-bottom: var(--space-6);
+}
 .more {
   margin-top: var(--space-3);
 }
@@ -280,31 +271,40 @@ async function saveReconcile() {
   margin-bottom: var(--space-5);
 }
 .balance {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: var(--text-figure);
+  letter-spacing: var(--tracking-tight);
   font-weight: 600;
+  cursor: pointer;
 }
-.balance > :deep(button) {
-  font-size: var(--text);
-  font-weight: 400;
+.balance:disabled {
+  cursor: default;
+}
+.balance:not(:disabled):hover {
+  text-decoration: underline dotted;
+  text-underline-offset: 6px;
 }
 .balance .negative {
   color: var(--danger);
 }
-.reconcile {
-  display: grid;
-  grid-template-columns: auto 180px auto auto;
+.period-row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text);
-  font-weight: 400;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-1);
 }
 .period {
   display: flex;
   gap: var(--space-4);
-  margin: var(--space-1) 0 0;
+  margin: 0;
+  color: var(--secondary);
+  font-size: var(--text-meta);
 }
 .muted {
   color: var(--muted);

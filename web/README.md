@@ -21,7 +21,7 @@ bun run dev          # http://localhost:5173, /api проксируется на
 - `App.vue`, `AppSidebar.vue` — оболочка; `pages/` — страницы маршрутов, `settings/` — разделы настроек.
 - `api/` — `client.ts` (запросы, ошибки) и типы из `docs/openapi.json` (`schema.d.ts` генерируется и коммитится, CI проверяет свежесть).
 - `session.ts` — вход, регистрация, текущий workspace; `data.ts` — данные workspace и действия над ними; `workspaces.ts` — участники, приглашения, удаление.
-- `operations/` — таблица операций: `rows.ts` превращает операцию API в строку, `draft.ts` — строку в запрос, `OperationTable.vue` — ввод и правка по ячейкам.
+- `transactions/` — таблица операций: `rows.ts` превращает операцию API в строку, `draft.ts` — строку в запрос, `TransactionTable.vue` — ввод и правка по ячейкам.
 - `ui/` — базовые компоненты на Reka (`/ui` в разработке показывает их); глобальные классы — с префиксом `ui-`.
 - `styles/tokens.css` — цвета, шрифт, размеры; цвет в компоненте — только через эти переменные.
 - `money.ts` — суммы в `bigint`, без float; `dates.ts`, `month.ts` — даты и месяц из адреса.

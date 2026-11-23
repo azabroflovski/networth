@@ -3,14 +3,15 @@ import { computed, onMounted, ref } from "vue";
 import { type AccountValues, isOwed, KIND_GROUPS as groups, type Kind } from "@/accountKinds";
 import { exponentOf, store } from "@/data";
 import { localCurrency } from "@/money";
-import { t } from "@/i18n";
+import { example, t } from "@/i18n";
 import { failedToSave } from "@/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiBadge from "@/ui/UiBadge.vue";
 import UiButton from "@/ui/UiButton.vue";
-import UiSelect from "@/ui/UiSelect.vue";
+import UiCombobox from "@/ui/UiCombobox.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 import { isOwn } from "@/accounts";
+import { currencyOptions as currencyList } from "@/currencyChoice";
 
 // An account's fields, checked; what is done with them is `save`'s (make
 // the account, or keep it in a draft). `initial` fills them (a change);
@@ -25,12 +26,20 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ cancel: [] }>();
 
-const currencyOptions = computed(() =>
-  store.currencies.map((c) => ({ value: c.code, label: c.code, hint: c.name })),
-);
+const currencyOptions = computed(() => currencyList());
 
 const name = ref(props.initial?.name ?? "");
 const type = ref<Kind>(props.initial?.type ?? "card");
+// A name example for each type, taken once when the form opens.
+const nameExamples: Record<Kind, string> = {
+  cash: example("account_cash"),
+  bank: example("account_bank"),
+  card: example("account_card"),
+  deposit: example("account_deposit"),
+  savings: example("account_savings"),
+  credit_card: example("account_credit_card"),
+  loan: example("account_loan"),
+};
 const currency = ref("");
 const opening = ref<string | null>(props.initial?.opening_balance ?? null);
 const saving = ref(false);
@@ -85,56 +94,61 @@ async function submit() {
 </script>
 
 <template>
+  <!-- Two groups, told apart by air: what it is (its kind and name), how much. -->
   <form class="form" @submit.prevent="submit">
-    <div class="field">
-      <span class="caption">{{ t("account.type_question") }}</span>
-      <div class="types" role="radiogroup">
-        <template v-for="group in groups" :key="group.key">
-          <button
-            v-for="{ type: kind, icon } in group.types"
-            :key="kind"
-            type="button"
-            role="radio"
-            class="type"
-            :aria-checked="type === kind"
-            :class="{ on: type === kind }"
-            @click="pick(kind)"
-          >
-            <span class="type-top">
-              <component :is="icon" :size="20" />
-              <UiBadge v-if="group.key === 'debt'">{{ t("account.debt_mark") }}</UiBadge>
-            </span>
-            <span>{{ t(`account_type.${kind}`) }}</span>
-          </button>
-        </template>
+    <div class="group">
+      <div class="field">
+        <span class="caption">{{ t("account.type_question") }}</span>
+        <div class="types" role="radiogroup">
+          <template v-for="group in groups" :key="group.key">
+            <button
+              v-for="{ type: kind, icon } in group.types"
+              :key="kind"
+              type="button"
+              role="radio"
+              class="type"
+              :aria-checked="type === kind"
+              :class="{ on: type === kind }"
+              @click="pick(kind)"
+            >
+              <span class="type-top">
+                <component :is="icon" :size="20" />
+                <UiBadge v-if="group.key === 'debt'">{{ t("account.debt_mark") }}</UiBadge>
+              </span>
+              <span>{{ t(`account_type.${kind}`) }}</span>
+            </button>
+          </template>
+        </div>
       </div>
-    </div>
 
-    <label ref="nameField" class="field">
-      <span class="caption">{{ t("account.name") }}</span>
-      <UiTextField
-        v-model="name"
-        :invalid="tried && !name.trim()"
-        :placeholder="t(`account.name_placeholder.${type}`)"
-      />
-    </label>
-
-    <div class="balance">
-      <label class="field amount">
-        <span class="caption">{{ balanceCaption }}</span>
-        <UiAmountField
-          v-model="opening"
-          :exponent="exponentOf(currency)"
-          :currency="currency"
-          placeholder="0"
+      <label ref="nameField" class="field">
+        <span class="caption">{{ t("account.name") }}</span>
+        <UiTextField
+          v-model="name"
+          :invalid="tried && !name.trim()"
+          :placeholder="t('account.name_placeholder', { example: nameExamples[type] })"
         />
       </label>
-      <label class="field">
-        <span class="caption">{{ t("account.currency") }}</span>
-        <UiSelect v-model="currency" :options="currencyOptions" />
-      </label>
     </div>
-    <p class="hint">{{ owed ? t("account.debt_hint") : t("account.money_hint") }}</p>
+
+    <div class="group">
+      <div class="balance">
+        <label class="field amount">
+          <span class="caption">{{ balanceCaption }}</span>
+          <UiAmountField
+            v-model="opening"
+            :exponent="exponentOf(currency)"
+            :currency="currency"
+            placeholder="0"
+          />
+        </label>
+        <label class="field">
+          <span class="caption">{{ t("account.currency") }}</span>
+          <UiCombobox v-model="currency" :options="currencyOptions" />
+        </label>
+      </div>
+      <p class="hint">{{ owed ? t("account.debt_hint") : t("account.money_hint") }}</p>
+    </div>
 
     <div class="actions">
       <UiButton v-if="cancel" @click="emit('cancel')">{{ cancel }}</UiButton>
@@ -147,9 +161,12 @@ async function submit() {
 
 <style scoped>
 .form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  display: grid;
+  gap: var(--space-5);
+}
+.group {
+  display: grid;
+  gap: var(--space-3);
 }
 .field {
   display: flex;
@@ -172,23 +189,22 @@ async function submit() {
   align-items: flex-start;
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--rule);
+  border: 0;
   border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--muted);
+  background: var(--field);
+  color: var(--fg);
   font: inherit;
   font-size: var(--text-sm);
   line-height: 1.25;
   text-align: left;
   cursor: pointer;
 }
+/* Filled as the fields, not framed; the chosen one in a soft accent. */
 .type:hover {
-  border-color: var(--rule-strong);
-  color: var(--fg);
+  background: var(--field-hover);
 }
 .type.on {
-  border-color: var(--accent);
-  color: var(--fg);
+  background: color-mix(in oklch, var(--accent) 12%, transparent);
 }
 /* The icon on the left, a debt tag across from it. */
 .type-top {
@@ -196,6 +212,9 @@ async function submit() {
   align-self: stretch;
   justify-content: space-between;
   align-items: center;
+}
+.type svg {
+  color: var(--muted);
 }
 .type.on svg {
   color: var(--accent);
@@ -211,7 +230,7 @@ async function submit() {
   font-weight: 600;
 }
 .hint {
-  margin: calc(-1 * var(--space-2)) 0 0;
+  margin: calc(var(--space-1) - var(--space-3)) 0 0;
   color: var(--muted);
   font-size: var(--text-sm);
 }

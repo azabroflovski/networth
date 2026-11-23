@@ -14,11 +14,13 @@ import {
   DropdownMenuTrigger,
 } from "reka-ui";
 
+// `keep`: the menu stays open after it, for ticking several.
 type Action = {
   label: string;
   icon?: Component;
   checked?: boolean;
   danger?: boolean;
+  keep?: boolean;
   select: () => void;
 };
 // A submenu shows its current choice beside the label (Language · English);
@@ -96,7 +98,7 @@ defineProps<{
             v-else
             class="ui-menu-item"
             :class="{ danger: item.danger }"
-            @select="item.select"
+            @select="(event: Event) => (item.keep && event.preventDefault(), item.select())"
           >
             <component :is="item.icon" v-if="item.icon" class="ui-menu-icon" />
             <span class="ui-menu-label">{{ item.label }}</span>
@@ -163,11 +165,12 @@ defineProps<{
   max-height: min(360px, var(--reka-dropdown-menu-content-available-height));
   overflow-y: auto;
   padding: var(--space-1);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
+  border: var(--surface-border);
+  border-radius: var(--surface-radius);
   background: var(--raised);
   color: var(--fg);
   font-size: var(--text);
+  box-shadow: var(--surface-shadow);
 }
 .ui-menu-item {
   display: flex;

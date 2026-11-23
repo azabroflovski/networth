@@ -13,7 +13,7 @@ body {
 body {
   background: var(--bg);
   color: var(--fg);
-  font: var(--text) / 1.4 var(--font);
+  font: var(--text) / 1.45 var(--font);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -26,8 +26,8 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline: var(--ring-width) solid var(--ring);
+  outline-offset: var(--ring-offset);
 }
 
 .num {
@@ -36,7 +36,7 @@ textarea {
 }
 
 kbd {
-  font: 11px var(--mono);
+  font: var(--text-xs) var(--mono);
   border: 1px solid var(--rule-strong);
   border-bottom-width: 2px;
   border-radius: 3px;
@@ -48,6 +48,57 @@ kbd {
   kbd {
     display: none;
   }
+}
+
+/* A choice that reads as text (UiSelect inline, UiInlineCombobox): the value
+   with a chevron right after it, as wide as the word; its list opens wider
+   (UiSelect). Framed under the pointer, as UiInlineText. */
+.ui-inline-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  margin: -2px calc(-1 * var(--space-2));
+  padding: 2px var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: bottom;
+  cursor: pointer;
+}
+.ui-inline-choice > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-inline-choice > svg {
+  flex: none;
+  color: var(--muted);
+}
+.ui-inline-choice:not([data-disabled], .disabled):hover,
+.ui-inline-choice[data-state="open"] {
+  border-color: var(--rule-strong);
+}
+.ui-inline-choice.disabled,
+.ui-inline-choice[data-disabled] {
+  cursor: default;
+}
+.ui-inline-choice.disabled > svg,
+.ui-inline-choice[data-disabled] > svg {
+  display: none;
+}
+/* In a table's rows (quiet) every cell would carry one: the chevron shows
+   only under the pointer. */
+.ui-inline-choice.quiet > svg {
+  display: none;
+}
+.ui-inline-choice.quiet:hover > svg,
+.ui-inline-choice.quiet[data-state="open"] > svg {
+  display: block;
 }
 
 /* v-tip: the hint under an icon button. */

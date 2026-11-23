@@ -88,7 +88,7 @@ const steps = computed<Step[]>(() => [
     done: spent.value,
     action: t("start.write"),
     run: () => {
-      router.push({ name: "operations", query: { entry: "new" } });
+      router.push({ name: "transactions", query: { entry: "new" } });
     },
   },
   {
@@ -195,17 +195,19 @@ function close() {
   width: 100%;
   margin-bottom: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-  background: none;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--hover);
   color: var(--fg);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
+/* A soft ground, as the page's callouts, not a frame; a step darker when
+   pointed at or open. */
 .start-trigger:hover,
 .start-trigger[data-state="open"] {
-  background: var(--hover);
+  background: var(--hover-strong);
 }
 .start-head,
 .start-next {
@@ -243,10 +245,11 @@ function close() {
   z-index: 30;
   width: 420px;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
+  border: var(--surface-border);
+  border-radius: var(--surface-radius);
   background: var(--raised);
   color: var(--fg);
+  box-shadow: var(--surface-shadow);
 }
 .ui-start-head {
   display: flex;

@@ -1,7 +1,7 @@
 import { createApp } from "vue";
 import App from "./App.vue";
 import { router } from "./router";
-import { startTheme } from "./theme";
+import { startDensity, startTheme } from "./theme";
 import { tip } from "./ui/tooltip";
 import "@fontsource/onest/400.css";
 import "@fontsource/onest/500.css";
@@ -11,6 +11,7 @@ import "./styles/base.css";
 import "./styles/calendar.css";
 
 startTheme();
+startDensity();
 
 const app = createApp(App)
   .use(router)
