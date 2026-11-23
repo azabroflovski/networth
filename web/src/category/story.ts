@@ -1,5 +1,5 @@
-import { monthRange } from "@/dates";
-import { toDecimal, toMinor } from "@/money";
+import { monthRange } from "@/lib/dates";
+import { toDecimal, toMinor } from "@/lib/money";
 
 export type Month = { month: string; total: string; limit: string | null };
 

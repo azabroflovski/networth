@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
-import type { CategoryMonths, IncomeExpenseReport } from "@/api/types";
-import CurrencyMenu from "@/CurrencyMenu.vue";
-import Estimate from "@/Estimate.vue";
-import { mostAccountsFirst, useMoneyView } from "@/currencyChoice";
+import type { CategoryMonths, IncomeExpenseReport } from "@/lib/api/types";
+import CurrencyMenu from "@/rates/CurrencyMenu.vue";
+import Estimate from "@/rates/Estimate.vue";
+import { mostAccountsFirst, useMoneyView } from "@/rates/choice";
 import { categoryMonths, exponentOf, incomeExpense, store } from "@/data";
-import { formatMonthSince, localDate, monthRange } from "@/dates";
-import { locale, t } from "@/i18n";
-import { isZero, toMinor } from "@/money";
-import { failedToLoad } from "@/notice";
-import NotFoundPlace from "@/NotFoundPlace.vue";
+import { formatMonthSince, localDate, monthRange } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
+import { isZero, toMinor } from "@/lib/money";
+import { failedToLoad } from "@/ui/notice";
+import NotFoundPlace from "@/app/NotFoundPlace.vue";
 import { useLimitEditor } from "@/category/limit";
 import MonthBars from "@/category/MonthBars.vue";
 import {
@@ -20,7 +20,7 @@ import {
   monthlyAverage,
   type Month,
 } from "@/category/story";
-import { session } from "@/session";
+import { session } from "@/app/session";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiLead from "@/ui/UiLead.vue";

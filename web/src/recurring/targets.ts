@@ -1,10 +1,10 @@
-import type { DuePayment, Recurring } from "@/api/types";
+import type { DuePayment, Recurring } from "@/lib/api/types";
 import { store } from "@/data";
-import { t } from "@/i18n";
+import { t } from "@/lib/i18n";
 import { accountLabel, categoryName, categoryOptions } from "@/transactions/options";
 import type { Option } from "@/ui/UiCombobox.vue";
 import { parseSchedule, SCHEDULES, type Unit } from "./schedule";
-import { isOpenOwn } from "@/accounts";
+import { isOpenOwn } from "@/accounts/own";
 
 // Choices of a recurring payment, shared by its form and the list.
 

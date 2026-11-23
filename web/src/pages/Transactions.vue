@@ -9,9 +9,9 @@ import {
   store,
   transactions,
 } from "@/data";
-import { t } from "@/i18n";
-import { usePeriod } from "@/period";
-import { failedToLoad, showInfo } from "@/notice";
+import { t } from "@/lib/i18n";
+import { usePeriod } from "@/period/period";
+import { failedToLoad, showInfo } from "@/ui/notice";
 import EmptyMonth from "@/transactions/EmptyMonth.vue";
 import NothingFound from "@/transactions/NothingFound.vue";
 import EntryForm from "@/transactions/EntryForm.vue";
@@ -21,13 +21,13 @@ import { useFilters } from "@/transactions/filters";
 import { useEntryQuery } from "@/transactions/prefill";
 import TransactionTable from "@/transactions/TransactionTable.vue";
 import DueLine from "@/recurring/DueLine.vue";
-import { session } from "@/session";
+import { session } from "@/app/session";
 import UiAddButton from "@/ui/UiAddButton.vue";
-import { newAccountDialog } from "@/NewAccountDialog.vue";
+import { newAccountDialog } from "@/accounts/NewAccountDialog.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
-import { isOpenOwn } from "@/accounts";
+import { isOpenOwn } from "@/accounts/own";
 
 const { period, allTime, range, setAllTime } = usePeriod();
 const { active: filtered, params, sort } = useFilters();

@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
-import { whenUnauthorized } from "@/api/client";
-import { loadSession, session } from "@/session";
+import { whenUnauthorized } from "@/lib/api/client";
+import { loadSession, session } from "@/app/session";
 
 const routes: RouteRecordRaw[] = [
   {

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Account, Category } from "@/api/types";
+import type { Account, Category } from "@/lib/api/types";
 import {
   type Context,
   type Hints,

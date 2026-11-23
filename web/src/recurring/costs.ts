@@ -1,4 +1,4 @@
-import { toMinor } from "@/money";
+import { toMinor } from "@/lib/money";
 
 type Amount = { amount: string; currency: string };
 

@@ -9,22 +9,20 @@ bun install
 bun run dev          # http://localhost:5173, /api проксируется на http://localhost:4000
 ```
 
-| Скрипт                      | Что делает                                            |
-| --------------------------- | ----------------------------------------------------- |
-| `bun run build`             | проверка типов (`vue-tsc`) и сборка в `dist/`         |
-| `bun run lint`              | oxlint                                                |
-| `bun run fmt` / `fmt:check` | oxfmt: отформатировать / проверить                    |
-| `bun run api:types`         | типы API `src/api/schema.d.ts` из `docs/openapi.json` |
+| Скрипт                      | Что делает                                                |
+| --------------------------- | --------------------------------------------------------- |
+| `bun run build`             | проверка типов (`vue-tsc`) и сборка в `dist/`             |
+| `bun run lint`              | oxlint                                                    |
+| `bun run fmt` / `fmt:check` | oxfmt: отформатировать / проверить                        |
+| `bun run api:types`         | типы API `src/lib/api/schema.d.ts` из `docs/openapi.json` |
 
 Раскладка `src/`:
 
-- `App.vue`, `AppSidebar.vue` — оболочка; `pages/` — страницы маршрутов, `settings/` — разделы настроек.
-- `api/` — `client.ts` (запросы, ошибки) и типы из `docs/openapi.json` (`schema.d.ts` генерируется и коммитится, CI проверяет свежесть).
-- `session.ts` — вход, регистрация, текущий workspace; `data.ts` — данные workspace и действия над ними; `workspaces.ts` — участники, приглашения, удаление.
-- `transactions/` — таблица операций: `rows.ts` превращает операцию API в строку, `draft.ts` — строку в запрос, `TransactionTable.vue` — ввод и правка по ячейкам.
-- `ui/` — базовые компоненты на Reka (`/ui` в разработке показывает их); глобальные классы — с префиксом `ui-`.
-- `styles/tokens.css` — цвета, шрифт, размеры; цвет в компоненте — только через эти переменные.
-- `money.ts` — суммы в `bigint`, без float; `dates.ts`, `month.ts` — даты и месяц из адреса.
-- `i18n.ts`, `locales/` — `ru.ts` задаёт ключи, `en.ts` обязан их повторить; текст в шаблонах — только через `t()`.
+- `main.ts`, `App.vue`, `router.ts` — вход; `app/` — оболочка (сайдбар, «С чего начать»), сессия, тема, список страниц.
+- `lib/` — без компонентов: `api/` (клиент и типы из `docs/openapi.json`; `schema.d.ts` генерируется и коммитится), `money/` (суммы в `bigint`, без float), `dates.ts`, `search.ts`, `i18n/` (`ru.ts` задаёт ключи, `en.ts` обязан их повторить; текст в шаблонах — только через `t()`).
+- `ui/` — кит на Reka (`/ui` в разработке показывает его), `confirm.ts`, `notice.ts`; `ui/styles/tokens.css` — цвета, шрифт, размеры, цвет в компоненте — только через эти переменные. Глобальные классы — с префиксом `ui-`.
+- Фичи — папкой: `transactions/`, `composer/` (поле на главной), `accounts/`, `people/`, `recurring/`, `report/`, `category/`, `rates/`, `command/` (⌘K), `period/`, `settings/`, `welcome/`, `activity/`, `workspace/`. Внутри — компоненты и чистая логика с тестами рядом.
+- `pages/` — страницы маршрутов: собирают фичи.
+- `data.ts` — данные workspace и действия над ними.
 
 Тесты (`*.test.ts`) исключены из `tsconfig.json`, чтобы типы bun не смешивались с браузерными.

@@ -1,6 +1,6 @@
-import { isOpenOwn } from "@/accounts";
-import { parseAmount } from "@/money";
-import type { Account, Category } from "@/api/types";
+import { isOpenOwn } from "@/accounts/own";
+import { parseAmount } from "@/lib/money";
+import type { Account, Category } from "@/lib/api/types";
 import type { PostInput } from "@/data";
 import * as debt from "./kinds/debt";
 import * as expense from "./kinds/expense";

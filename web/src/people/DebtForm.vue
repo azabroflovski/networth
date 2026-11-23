@@ -2,16 +2,16 @@
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { exponentOf, store } from "@/data";
-import { t } from "@/i18n";
-import { failedToSave } from "@/notice";
+import { t } from "@/lib/i18n";
+import { failedToSave } from "@/ui/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiSegmented from "@/ui/UiSegmented.vue";
 import { type DebtValues, newPersonName, type Way } from "./debt";
-import { isOwn } from "@/accounts";
-import { currencyOptions as currencyList } from "@/currencyChoice";
+import { isOwn } from "@/accounts/own";
+import { currencyOptions as currencyList } from "@/rates/choice";
 
 // A debt that is there already, before any operation: the person's account
 // opens with it as its opening balance, and no account of mine moves. Money

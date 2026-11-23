@@ -13,7 +13,7 @@ import {
   ComboboxViewport,
 } from "reka-ui";
 import { computed, ref } from "vue";
-import { t } from "@/i18n";
+import { t } from "@/lib/i18n";
 import type { Option } from "./UiCombobox.vue";
 
 // What an operation is, in one field: the target (a category, or an account

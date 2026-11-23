@@ -1,7 +1,7 @@
-import type { DuePayment, IncomeExpenseReport, NetWorthReport } from "@/api/types";
+import type { DuePayment, IncomeExpenseReport, NetWorthReport } from "@/lib/api/types";
 import { aheadOfMonth } from "@/category/story";
-import { monthRange, shiftMonth } from "@/dates";
-import { isZero, toDecimal, toMinor } from "@/money";
+import { monthRange, shiftMonth } from "@/lib/dates";
+import { isZero, toDecimal, toMinor } from "@/lib/money";
 
 type Range = { from: string; to: string };
 type Categories = IncomeExpenseReport["currencies"][number]["expense"]["categories"];

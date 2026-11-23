@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { locale } from "@/i18n";
+import { locale } from "@/lib/i18n";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiBadge from "@/ui/UiBadge.vue";

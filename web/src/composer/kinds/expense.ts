@@ -1,8 +1,8 @@
-import { isOpenOwn, leftAfter } from "@/accounts";
-import type { Account } from "@/api/types";
+import { isOpenOwn, leftAfter } from "@/accounts/own";
+import type { Account } from "@/lib/api/types";
 import type { PostInput } from "@/data";
-import { parseAmount } from "@/money";
-import { normalize } from "@/search";
+import { parseAmount } from "@/lib/money";
+import { normalize } from "@/lib/search";
 import type { AccountChoice, Changes, Context, Hints, Missing } from "../draft";
 import { incomeWord, type Written } from "../text";
 

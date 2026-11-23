@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { formatDay, localDate } from "@/dates";
-import { locale, t } from "@/i18n";
-import { failedToSave } from "@/notice";
-import { workspace } from "@/session";
+import { formatDay, localDate } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
+import { failedToSave } from "@/ui/notice";
+import { workspace } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiTextField from "@/ui/UiTextField.vue";
-import { cancelDeletion, scheduleDeletion } from "@/workspaces";
+import { cancelDeletion, scheduleDeletion } from "@/workspace/workspaces";
 
 const confirm = ref("");
 const scheduled = computed(() => workspace.value?.deletion_scheduled_at ?? null);

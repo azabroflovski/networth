@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { currencyOptions } from "@/currencyChoice";
+import { currencyOptions } from "@/rates/choice";
 import { refresh } from "@/data";
-import { timeZoneOptions } from "@/dates";
-import { t } from "@/i18n";
-import { failedToSave } from "@/notice";
-import { workspace } from "@/session";
+import { timeZoneOptions } from "@/lib/dates";
+import { t } from "@/lib/i18n";
+import { failedToSave } from "@/ui/notice";
+import { workspace } from "@/app/session";
 import DangerZone from "@/settings/DangerZone.vue";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
-import { updateWorkspace } from "@/workspaces";
+import { updateWorkspace } from "@/workspace/workspaces";
 
 const owner = computed(() => workspace.value?.role === "owner");
 const zones = timeZoneOptions();

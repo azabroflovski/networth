@@ -1,6 +1,6 @@
-import { isOpenOwn } from "@/accounts";
+import { isOpenOwn } from "@/accounts/own";
 import type { PostInput } from "@/data";
-import { parseAmount } from "@/money";
+import { parseAmount } from "@/lib/money";
 import type { Changes, Context, Hints, Missing } from "../draft";
 import type { Written } from "../text";
 import { pick } from "./transfer";

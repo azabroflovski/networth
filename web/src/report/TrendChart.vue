@@ -2,9 +2,9 @@
 import { computed, ref } from "vue";
 import ChartTip from "@/chart/ChartTip.vue";
 import { useWidth } from "@/chart/useWidth";
-import { formatDate, formatMonthShort } from "@/dates";
-import { locale } from "@/i18n";
-import { money } from "@/money/show";
+import { formatDate, formatMonthShort } from "@/lib/dates";
+import { locale } from "@/lib/i18n";
+import { money } from "@/lib/money/show";
 import UiMoney from "@/ui/UiMoney.vue";
 
 // Net worth in one currency, month by month: a 2px line on hairline guides,

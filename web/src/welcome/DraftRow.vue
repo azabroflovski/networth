@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PhPencilSimple, PhTrash } from "@phosphor-icons/vue";
-import { t } from "@/i18n";
+import { t } from "@/lib/i18n";
 import UiMenu from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Entry, Transaction } from "@/api/types";
+import type { Entry, Transaction } from "@/lib/api/types";
 import { inputOf } from "./draft";
 import { draftOfForm, emptyForm, formOfTransaction, rateOf, remainder } from "./form";
 

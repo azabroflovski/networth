@@ -2,11 +2,11 @@
 import { PhEye, PhEyeSlash } from "@phosphor-icons/vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ApiError } from "@/api/client";
-import { errorText, locale, t } from "@/i18n";
-import type { Provider } from "@/api/types";
-import { providerLook } from "@/providers";
-import { login, providerSignInUrl, providers, sendCode, signInWithCode } from "@/session";
+import { ApiError } from "@/lib/api/client";
+import { errorText, locale, t } from "@/lib/i18n";
+import type { Provider } from "@/lib/api/types";
+import { providerLook } from "@/app/providers";
+import { login, providerSignInUrl, providers, sendCode, signInWithCode } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 

@@ -3,9 +3,9 @@ import { PhArchive, PhArrowCounterClockwise, PhTrash } from "@phosphor-icons/vue
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { ask } from "@/confirm";
-import type { Account, AccountActivity, AccountRemoval } from "@/api/types";
-import RemoveAccountDialog from "@/RemoveAccountDialog.vue";
+import { ask } from "@/ui/confirm";
+import type { Account, AccountActivity, AccountRemoval } from "@/lib/api/types";
+import RemoveAccountDialog from "@/accounts/RemoveAccountDialog.vue";
 import {
   accountActivity,
   loadMoreTransactions,
@@ -16,12 +16,12 @@ import {
   deleteAccount,
   updateAccount,
 } from "@/data";
-import { t } from "@/i18n";
-import { isZero, negate } from "@/money";
-import { usePeriod } from "@/period";
-import { failedToLoad, failedToSave } from "@/notice";
+import { t } from "@/lib/i18n";
+import { isZero, negate } from "@/lib/money";
+import { usePeriod } from "@/period/period";
+import { failedToLoad, failedToSave } from "@/ui/notice";
 import UiAddButton from "@/ui/UiAddButton.vue";
-import NotFoundPlace from "@/NotFoundPlace.vue";
+import NotFoundPlace from "@/app/NotFoundPlace.vue";
 import EmptyMonth from "@/transactions/EmptyMonth.vue";
 import NothingFound from "@/transactions/NothingFound.vue";
 import EntryForm from "@/transactions/EntryForm.vue";
@@ -31,7 +31,7 @@ import { useFilters } from "@/transactions/filters";
 import TransactionTable from "@/transactions/TransactionTable.vue";
 import { LIABILITY_TYPES } from "@/transactions/rows";
 import DueLine from "@/recurring/DueLine.vue";
-import BalanceForm from "@/BalanceForm.vue";
+import BalanceForm from "@/accounts/BalanceForm.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import { type MenuItem } from "@/ui/UiMenu.vue";

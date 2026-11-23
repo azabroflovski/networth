@@ -2,17 +2,17 @@
 import { PhArrowLeft, PhArrowRight } from "@phosphor-icons/vue";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ask } from "@/confirm";
+import { ask } from "@/ui/confirm";
 import { loadCurrencies, loadWorkspace } from "@/data";
-import { timeZoneOptions } from "@/dates";
-import { locale, t } from "@/i18n";
-import { failedToSave } from "@/notice";
-import { session } from "@/session";
+import { timeZoneOptions } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
+import { failedToSave } from "@/ui/notice";
+import { session } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import AccountsStep from "@/welcome/AccountsStep.vue";
 import { type Draft, newDraft, request } from "@/welcome/draft";
 import PrepareStep from "@/welcome/PrepareStep.vue";
-import { createWorkspace } from "@/workspaces";
+import { createWorkspace } from "@/workspace/workspaces";
 
 // Making a workspace: what it is, then the accounts it starts with; it is
 // created with them at once, and the rest (payments, debts) is done in the

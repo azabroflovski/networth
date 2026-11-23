@@ -2,9 +2,9 @@
 import { computed, ref } from "vue";
 import { PhClock } from "@phosphor-icons/vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
-import type { DuePayment } from "@/api/types";
-import { daysBetween, localDate } from "@/dates";
-import { locale, t } from "@/i18n";
+import type { DuePayment } from "@/lib/api/types";
+import { daysBetween, localDate } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
 import { payableNow } from "./due";
 import DuePay from "./DuePay.vue";
 import { dueTitle } from "./targets";

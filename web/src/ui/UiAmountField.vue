@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { locale, t } from "@/i18n";
-import { caretAfter, formatInput, groupTyped, keptBefore, parseAmount } from "@/money";
+import { locale, t } from "@/lib/i18n";
+import { caretAfter, formatInput, groupTyped, keptBefore, parseAmount } from "@/lib/money";
 
 // With a currency its code stays in the field, after the number.
 const props = defineProps<{

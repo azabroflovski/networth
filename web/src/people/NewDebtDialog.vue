@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { Person } from "@/api/types";
+import type { Person } from "@/lib/api/types";
 import { createAccount, createPerson, store } from "@/data";
-import { t } from "@/i18n";
+import { t } from "@/lib/i18n";
 import DebtForm from "@/people/DebtForm.vue";
 import { type DebtValues, newPersonName, signedDebt } from "@/people/debt";
 import UiDialog from "@/ui/UiDialog.vue";

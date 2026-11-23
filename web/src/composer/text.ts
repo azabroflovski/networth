@@ -1,5 +1,5 @@
-import { caretAfter, groupTyped, keptBefore } from "@/money";
-import { normalize, startsWith, words } from "@/search";
+import { caretAfter, groupTyped, keptBefore } from "@/lib/money";
+import { normalize, startsWith, words } from "@/lib/search";
 
 // The language of the field: what a typed line says, read without guessing.
 // "кофе 30000", "обед 12 eur", "такси 500 нал". Guesses (which account,

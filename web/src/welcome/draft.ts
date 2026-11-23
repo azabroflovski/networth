@@ -1,7 +1,7 @@
-import type { AccountValues } from "@/accountKinds";
-import type { NewWorkspace } from "@/api/types";
-import type { Locale } from "@/i18n";
-import { localCurrency } from "@/money";
+import type { AccountValues } from "@/accounts/kinds";
+import type { NewWorkspace } from "@/lib/api/types";
+import type { Locale } from "@/lib/i18n";
+import { localCurrency } from "@/lib/money";
 
 // The welcome screen fills a draft: the workspace and the accounts it starts
 // with (any, or none), each from the app's own form. Nothing is made until it

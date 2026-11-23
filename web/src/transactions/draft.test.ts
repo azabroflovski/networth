@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Entry, Transaction } from "@/api/types";
+import type { Entry, Transaction } from "@/lib/api/types";
 import { draftOf, emptyDraft, inputOf, withPersonAccount } from "./draft";
 
 const entry = (

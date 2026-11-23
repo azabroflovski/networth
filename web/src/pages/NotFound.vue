@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { t } from "@/i18n";
-import NotFoundPlace from "@/NotFoundPlace.vue";
+import { t } from "@/lib/i18n";
+import NotFoundPlace from "@/app/NotFoundPlace.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 </script>
 

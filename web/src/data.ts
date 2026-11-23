@@ -1,5 +1,5 @@
 import { computed, reactive } from "vue";
-import { ApiError, api, query } from "@/api/client";
+import { ApiError, api, query } from "@/lib/api/client";
 import type {
   Account,
   AccountActivity,
@@ -27,11 +27,11 @@ import type {
   Total,
   Transaction,
   TransactionTotals,
-} from "@/api/types";
-import { localDate, monthRange, shiftDays } from "@/dates";
-import { setCurrencies } from "@/money";
-import { rememberAccounts } from "@/recentAccounts";
-import { session } from "@/session";
+} from "@/lib/api/types";
+import { localDate, monthRange, shiftDays } from "@/lib/dates";
+import { setCurrencies } from "@/lib/money";
+import { rememberAccounts } from "@/accounts/recent";
+import { session } from "@/app/session";
 
 export type Line = { amount: string; category_id: string | null };
 export type PostInput = { occurred_on?: string; description: string | null; tag_ids?: string[] } & (
@@ -94,7 +94,7 @@ export function markFresh(ids: string[], ms = 2000) {
 export const transactions = computed(() => store.transactions);
 export const netWorth = computed(() => store.netWorth);
 
-export { exponentOf } from "@/money";
+export { exponentOf } from "@/lib/money";
 
 const ws = () => {
   if (!session.workspaceId) throw new Error("no workspace selected");

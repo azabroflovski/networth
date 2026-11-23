@@ -1,11 +1,11 @@
 import { computed } from "vue";
-import type { Account, Category } from "@/api/types";
-import { moneyExact } from "@/money/show";
+import type { Account, Category } from "@/lib/api/types";
+import { moneyExact } from "@/lib/money/show";
 import { store } from "@/data";
-import { recentAccounts } from "@/recentAccounts";
+import { recentAccounts } from "@/accounts/recent";
 import { accountLabelAmong } from "./accountLabel";
 import type { Option } from "@/ui/UiCombobox.vue";
-import { isOpenOwn } from "@/accounts";
+import { isOpenOwn } from "@/accounts/own";
 
 export function categoryName(id: string | null): string | null {
   return store.categories.find((c) => c.id === id)?.name ?? null;

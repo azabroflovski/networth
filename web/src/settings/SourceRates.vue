@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import type { RateSource, SourceRates } from "@/api/types";
+import type { RateSource, SourceRates } from "@/lib/api/types";
 import { rateSources, sourceRates, store } from "@/data";
-import { formatDay } from "@/dates";
-import { locale, t } from "@/i18n";
-import { when } from "@/jobs";
-import { failedToLoad } from "@/notice";
+import { formatDay } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
+import { when } from "@/workspace/jobs";
+import { failedToLoad } from "@/ui/notice";
 import { formatRate } from "@/rates/format";
 import UiSelect from "@/ui/UiSelect.vue";
 import UiTextField from "@/ui/UiTextField.vue";

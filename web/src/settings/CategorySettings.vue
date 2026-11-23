@@ -2,10 +2,10 @@
 import { PhPlus } from "@phosphor-icons/vue";
 import { computed, nextTick, ref } from "vue";
 import { useRouter } from "vue-router";
-import type { Category } from "@/api/types";
+import type { Category } from "@/lib/api/types";
 import { createCategory, store, updateCategory } from "@/data";
-import { t } from "@/i18n";
-import { failedToSave } from "@/notice";
+import { t } from "@/lib/i18n";
+import { failedToSave } from "@/ui/notice";
 import UiButton from "@/ui/UiButton.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiTabs from "@/ui/UiTabs.vue";

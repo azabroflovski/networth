@@ -1,5 +1,5 @@
-import type { Transaction } from "@/api/types";
-import { isZero, toDecimal, toMinor } from "@/money";
+import type { Transaction } from "@/lib/api/types";
+import { isZero, toDecimal, toMinor } from "@/lib/money";
 import { type Draft, type Line } from "./draft";
 import { formOf, sides } from "./rows";
 

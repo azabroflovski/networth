@@ -2,9 +2,9 @@
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 import { RouterLink, useRouter } from "vue-router";
-import { t } from "@/i18n";
-import { exponentOf } from "@/money";
-import { money } from "@/money/show";
+import { t } from "@/lib/i18n";
+import { exponentOf } from "@/lib/money";
+import { money } from "@/lib/money/show";
 import type { useLimitEditor } from "@/category/limit";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";

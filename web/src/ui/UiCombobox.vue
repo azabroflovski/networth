@@ -12,7 +12,7 @@ import {
   ComboboxRoot,
   ComboboxViewport,
 } from "reka-ui";
-import { t } from "@/i18n";
+import { t } from "@/lib/i18n";
 
 // `chip`: how a chosen option reads where it is shown alone (UiLabelField,
 // UiInlineCombobox).

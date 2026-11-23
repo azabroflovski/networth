@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import type { Invitation } from "@/api/types";
-import { timeZoneOptions } from "@/dates";
-import { LANGUAGES, type Locale, locale, t } from "@/i18n";
-import { failedToSave } from "@/notice";
-import { session, setLanguage } from "@/session";
+import type { Invitation } from "@/lib/api/types";
+import { timeZoneOptions } from "@/lib/dates";
+import { LANGUAGES, type Locale, locale, t } from "@/lib/i18n";
+import { failedToSave } from "@/ui/notice";
+import { session, setLanguage } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";
 import UiSelect from "@/ui/UiSelect.vue";
 import UiTextField from "@/ui/UiTextField.vue";
-import { acceptInvitation, myInvitations } from "@/workspaces";
+import { acceptInvitation, myInvitations } from "@/workspace/workspaces";
 import type { Draft } from "./draft";
 
 // The workspace being made, said in the title and in a line of what it is.

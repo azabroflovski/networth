@@ -1,8 +1,8 @@
-import type { Transaction } from "@/api/types";
+import type { Transaction } from "@/lib/api/types";
 import { createRecurring } from "@/data";
-import { ask } from "@/confirm";
-import { t } from "@/i18n";
-import { failedToSave, showInfo } from "@/notice";
+import { ask } from "@/ui/confirm";
+import { t } from "@/lib/i18n";
+import { failedToSave, showInfo } from "@/ui/notice";
 import { SYSTEM_ACCOUNT_TYPES } from "@/transactions/rows";
 
 // "Repeat every month" turns a paid operation into a recurring one; the

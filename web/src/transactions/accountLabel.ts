@@ -1,5 +1,5 @@
-import type { Account } from "@/api/types";
-import { isOpenOwn } from "@/accounts";
+import type { Account } from "@/lib/api/types";
+import { isOpenOwn } from "@/accounts/own";
 
 type Named = Pick<Account, "id" | "name" | "currency">;
 

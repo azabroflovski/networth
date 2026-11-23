@@ -1,4 +1,4 @@
-import { negate } from "@/money";
+import { negate } from "@/lib/money";
 
 // A debt there is already, as its form gives it: who (a person's id, or
 // "new:<name>" for one not added yet), which way, how much.

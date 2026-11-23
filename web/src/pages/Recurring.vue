@@ -4,10 +4,10 @@ import { payableNow } from "@/recurring/due";
 import { PhCheck, PhLightning, PhPause, PhPlay, PhTrash } from "@phosphor-icons/vue";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import type { Recurring } from "@/api/types";
-import { ask } from "@/confirm";
-import type { RecurringCosts } from "@/api/types";
-import { mostAccountsFirst } from "@/currencyChoice";
+import type { Recurring } from "@/lib/api/types";
+import { ask } from "@/ui/confirm";
+import type { RecurringCosts } from "@/lib/api/types";
+import { mostAccountsFirst } from "@/rates/choice";
 import {
   deleteRecurring,
   recurringCosts,
@@ -16,13 +16,13 @@ import {
   unskipRecurring,
   updateRecurring,
 } from "@/data";
-import { formatDay, localDate } from "@/dates";
-import { locale, t } from "@/i18n";
-import { retryText, useJob, when } from "@/jobs";
-import { moneyExact } from "@/money/show";
-import { exponentOf } from "@/money";
+import { formatDay, localDate } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
+import { retryText, useJob, when } from "@/workspace/jobs";
+import { moneyExact } from "@/lib/money/show";
+import { exponentOf } from "@/lib/money";
 import { shareOfIncome } from "@/recurring/costs";
-import { failedToSave } from "@/notice";
+import { failedToSave } from "@/ui/notice";
 import { accountOptions, categoryName } from "@/transactions/options";
 import DuePay from "@/recurring/DuePay.vue";
 import NewRecurringDialog from "@/recurring/NewRecurringDialog.vue";
@@ -37,7 +37,7 @@ import UiInlineText from "@/ui/UiInlineText.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiNote from "@/ui/UiNote.vue";
 import UiMoney from "@/ui/UiMoney.vue";
-import Estimate from "@/Estimate.vue";
+import Estimate from "@/rates/Estimate.vue";
 import UiLead from "@/ui/UiLead.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Account } from "@/api/types";
+import type { Account } from "@/lib/api/types";
 import { accountLabelAmong } from "./accountLabel";
 
 const account = (id: string, name: string, currency: string, extra: Partial<Account> = {}) =>

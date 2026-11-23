@@ -1,8 +1,8 @@
-import { isOpenOwn } from "@/accounts";
-import type { Suggestion } from "@/api/types";
+import { isOpenOwn } from "@/accounts/own";
+import type { Suggestion } from "@/lib/api/types";
 import { exponentOf, store, suggestEntry } from "@/data";
-import { localDate } from "@/dates";
-import { session } from "@/session";
+import { localDate } from "@/lib/dates";
+import { session } from "@/app/session";
 import type { Context, Hints } from "./draft";
 import type { Known } from "./text";
 

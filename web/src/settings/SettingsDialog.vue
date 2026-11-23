@@ -22,8 +22,8 @@ import {
 } from "reka-ui";
 import { type Component, computed, ref } from "vue";
 import { type LocationQueryRaw, useRoute, useRouter } from "vue-router";
-import { t } from "@/i18n";
-import { workspace } from "@/session";
+import { t } from "@/lib/i18n";
+import { workspace } from "@/app/session";
 import ActivitySettings from "./ActivitySettings.vue";
 import CategorySettings from "./CategorySettings.vue";
 import MemberSettings from "./MemberSettings.vue";

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import type { Rate, Rates } from "@/api/types";
+import type { Rate, Rates } from "@/lib/api/types";
 import { clearRate, currencyRates, refresh, setRate } from "@/data";
-import { locale, t } from "@/i18n";
-import { retryText, useJob, when } from "@/jobs";
-import { failedToLoad, failedToSave } from "@/notice";
+import { locale, t } from "@/lib/i18n";
+import { retryText, useJob, when } from "@/workspace/jobs";
+import { failedToLoad, failedToSave } from "@/ui/notice";
 import { rateSource } from "@/rates/describe";
 import { formatRate } from "@/rates/format";
-import { session } from "@/session";
+import { session } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import SourceRates from "./SourceRates.vue";

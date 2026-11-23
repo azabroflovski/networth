@@ -1,6 +1,6 @@
-import type { Rate } from "@/api/types";
-import { formatDay } from "@/dates";
-import { t } from "@/i18n";
+import type { Rate } from "@/lib/api/types";
+import { formatDay } from "@/lib/dates";
+import { t } from "@/lib/i18n";
 import { formatRate } from "./format";
 
 // Where a rate comes from, with its day: "Европейский центральный банк, 18 ноября", "свой, с 12 ноября".

@@ -11,7 +11,7 @@
     "lint": "oxlint",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "api:types": "openapi-typescript ../docs/openapi.json -o src/api/schema.d.ts",
+    "api:types": "openapi-typescript ../docs/openapi.json -o src/lib/api/schema.d.ts",
     "test": "bun test"
   },
   "dependencies": {

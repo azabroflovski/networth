@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import type { Session } from "@/api/types";
-import { ask } from "@/confirm";
-import { locale, t } from "@/i18n";
-import { failedToSave } from "@/notice";
-import { endOtherSessions, endSession, listSessions } from "@/session";
+import type { Session } from "@/lib/api/types";
+import { ask } from "@/ui/confirm";
+import { locale, t } from "@/lib/i18n";
+import { failedToSave } from "@/ui/notice";
+import { endOtherSessions, endSession, listSessions } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import { describeDevice } from "./device";
 import UiBadge from "@/ui/UiBadge.vue";

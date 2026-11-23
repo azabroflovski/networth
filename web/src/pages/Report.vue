@@ -2,10 +2,10 @@
 import { PhPlus } from "@phosphor-icons/vue";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import type { BudgetReport, IncomeExpenseReport, NetWorthReport } from "@/api/types";
-import CurrencyMenu from "@/CurrencyMenu.vue";
-import PeriodSwitch from "@/PeriodSwitch.vue";
-import { mostAccountsFirst, useMoneyView } from "@/currencyChoice";
+import type { BudgetReport, IncomeExpenseReport, NetWorthReport } from "@/lib/api/types";
+import CurrencyMenu from "@/rates/CurrencyMenu.vue";
+import PeriodSwitch from "@/period/PeriodSwitch.vue";
+import { mostAccountsFirst, useMoneyView } from "@/rates/choice";
 import {
   budgetReport,
   exponentOf,
@@ -25,15 +25,15 @@ import {
   localDate,
   monthRange,
   shiftDays,
-} from "@/dates";
-import { locale, t } from "@/i18n";
-import { isZero, negate, sumDecimals } from "@/money";
-import { money } from "@/money/show";
-import { failedToLoad } from "@/notice";
+} from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
+import { isZero, negate, sumDecimals } from "@/lib/money";
+import { money } from "@/lib/money/show";
+import { failedToLoad } from "@/ui/notice";
 import EmptyMonth from "@/transactions/EmptyMonth.vue";
 import { useLimitEditor } from "@/category/limit";
 import { monthElapsed } from "@/category/story";
-import { usePeriod, wholeMonth } from "@/period";
+import { usePeriod, wholeMonth } from "@/period/period";
 import CategoryTable from "@/report/CategoryTable.vue";
 import {
   ahead,
@@ -48,9 +48,9 @@ import {
   series,
 } from "@/report/summary";
 import TrendChart from "@/report/TrendChart.vue";
-import { isOpenOwn } from "@/accounts";
-import { newAccountDialog } from "@/NewAccountDialog.vue";
-import { session } from "@/session";
+import { isOpenOwn } from "@/accounts/own";
+import { newAccountDialog } from "@/accounts/NewAccountDialog.vue";
+import { session } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiLink from "@/ui/UiLink.vue";
 import UiCallout from "@/ui/UiCallout.vue";

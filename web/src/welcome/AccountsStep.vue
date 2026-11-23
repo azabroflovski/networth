@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { PhPlus } from "@phosphor-icons/vue";
 import { ref } from "vue";
-import AccountForm from "@/AccountForm.vue";
-import type { AccountValues } from "@/accountKinds";
-import { ApiError } from "@/api/client";
-import { t } from "@/i18n";
+import AccountForm from "@/accounts/AccountForm.vue";
+import type { AccountValues } from "@/accounts/kinds";
+import { ApiError } from "@/lib/api/client";
+import { t } from "@/lib/i18n";
 import UiButton from "@/ui/UiButton.vue";
 import { type AccountLine, type Draft, put, taken, valuesOf } from "./draft";
 import DraftRow from "./DraftRow.vue";

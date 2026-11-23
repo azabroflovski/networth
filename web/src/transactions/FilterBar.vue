@@ -2,8 +2,8 @@
 import { PhFunnelSimple, PhMagnifyingGlass, PhX } from "@phosphor-icons/vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { store } from "@/data";
-import { t } from "@/i18n";
-import PeriodSwitch from "@/PeriodSwitch.vue";
+import { t } from "@/lib/i18n";
+import PeriodSwitch from "@/period/PeriodSwitch.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import { accountOptions, categoryOptions } from "./options";
 import { type FilterKey, SORTS, TYPES, useFilters } from "./filters";

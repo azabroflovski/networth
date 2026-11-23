@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { ApiError } from "@/api/client";
-import type { Identity, Provider } from "@/api/types";
-import { ask } from "@/confirm";
-import { formatDate, localDate } from "@/dates";
-import { errorText, locale, t } from "@/i18n";
-import { failedToSave, showInfo } from "@/notice";
-import { providerLook } from "@/providers";
+import { ApiError } from "@/lib/api/client";
+import type { Identity, Provider } from "@/lib/api/types";
+import { ask } from "@/ui/confirm";
+import { formatDate, localDate } from "@/lib/dates";
+import { errorText, locale, t } from "@/lib/i18n";
+import { failedToSave, showInfo } from "@/ui/notice";
+import { providerLook } from "@/app/providers";
 import {
   identities,
   providerLinkUrl,
@@ -17,7 +17,7 @@ import {
   setPassword,
   unlinkIdentity,
   updateProfile,
-} from "@/session";
+} from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiTextField from "@/ui/UiTextField.vue";

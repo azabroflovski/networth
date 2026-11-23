@@ -1,4 +1,4 @@
-import type { Recurring } from "@/api/types";
+import type { Recurring } from "@/lib/api/types";
 
 export type Unit = Recurring["unit"];
 

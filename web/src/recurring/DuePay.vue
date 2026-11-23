@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import type { DuePayment } from "@/api/types";
+import type { DuePayment } from "@/lib/api/types";
 import { exponentOf, payRecurring, remove, skipRecurring, store, unskipRecurring } from "@/data";
-import { daysBetween, localDate } from "@/dates";
-import { locale, t } from "@/i18n";
-import { failedToSave, showInfo } from "@/notice";
+import { daysBetween, localDate } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
+import { failedToSave, showInfo } from "@/ui/notice";
 import { categoryName } from "@/transactions/options";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";

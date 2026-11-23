@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { store } from "@/data";
-import { t } from "@/i18n";
+import { t } from "@/lib/i18n";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 
 // The person money went to or came from; marked while there is none.

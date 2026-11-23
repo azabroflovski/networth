@@ -1,10 +1,10 @@
 import { computed, ref, watch } from "vue";
-import type { DuePayment } from "@/api/types";
+import type { DuePayment } from "@/lib/api/types";
 import { payRecurring, personAccount, post, remove, skipRecurring, unskipRecurring } from "@/data";
-import { t } from "@/i18n";
-import { typedAmount } from "@/money";
-import { failedToSave, showInfo } from "@/notice";
-import { noteUse } from "@/palette";
+import { t } from "@/lib/i18n";
+import { typedAmount } from "@/lib/money";
+import { failedToSave, showInfo } from "@/ui/notice";
+import { noteUse } from "@/command/palette";
 import { dueTitle } from "@/recurring/targets";
 import {
   type Changes,

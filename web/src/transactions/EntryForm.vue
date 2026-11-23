@@ -2,9 +2,9 @@
 import { PhPlus, PhX } from "@phosphor-icons/vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { onBeforeRouteLeave } from "vue-router";
-import type { Transaction } from "@/api/types";
-import { ApiError } from "@/api/client";
-import { ask } from "@/confirm";
+import type { Transaction } from "@/lib/api/types";
+import { ApiError } from "@/lib/api/client";
+import { ask } from "@/ui/confirm";
 import {
   createCategory,
   createPerson,
@@ -15,11 +15,11 @@ import {
   store,
   update,
 } from "@/data";
-import { formatDay, localDate } from "@/dates";
-import { errorText, example, locale, t } from "@/i18n";
-import { isZero, sumDecimals, toDecimal, toMinor } from "@/money";
+import { formatDay, localDate } from "@/lib/dates";
+import { errorText, example, locale, t } from "@/lib/i18n";
+import { isZero, sumDecimals, toDecimal, toMinor } from "@/lib/money";
 import { formatRate } from "@/rates/format";
-import { failedToSave, showInfo } from "@/notice";
+import { failedToSave, showInfo } from "@/ui/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";

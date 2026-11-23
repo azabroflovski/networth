@@ -1,5 +1,5 @@
-import type { Transaction, TransactionDebt } from "@/api/types";
-import { isZero, sumDecimals } from "@/money";
+import type { Transaction, TransactionDebt } from "@/lib/api/types";
+import { isZero, sumDecimals } from "@/lib/money";
 import { SYSTEM_ACCOUNT_TYPES } from "@/transactions/rows";
 
 // The person's balance is plus when they owe me, so money given to them adds.

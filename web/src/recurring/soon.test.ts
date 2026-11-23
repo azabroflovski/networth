@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { DuePayment, Recurring } from "@/api/types";
-import { shiftDays } from "@/dates";
+import type { DuePayment, Recurring } from "@/lib/api/types";
+import { shiftDays } from "@/lib/dates";
 import { soonSpent, upcoming } from "./soon";
 
 const TODAY = "2026-11-23";

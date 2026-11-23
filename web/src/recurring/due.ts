@@ -1,6 +1,6 @@
-import type { DuePayment } from "@/api/types";
+import type { DuePayment } from "@/lib/api/types";
 import { store } from "@/data";
-import { localDate } from "@/dates";
+import { localDate } from "@/lib/dates";
 
 // Payments whose day has come (today or earlier), oldest first.
 export const dueNow = (): DuePayment[] =>

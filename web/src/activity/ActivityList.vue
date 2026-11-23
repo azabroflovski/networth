@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { ActivityEvent } from "@/api/types";
-import { formatDay, localDate, shiftDays } from "@/dates";
-import { locale, t } from "@/i18n";
+import type { ActivityEvent } from "@/lib/api/types";
+import { formatDay, localDate, shiftDays } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
 import { eventDetails, eventTime, eventTitle } from "./describe";
 
 // Events by the day they happened, newest first: when, who, what. `plain`:

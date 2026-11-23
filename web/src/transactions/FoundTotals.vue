@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import Estimate from "@/Estimate.vue";
-import type { TransactionTotals } from "@/api/types";
+import Estimate from "@/rates/Estimate.vue";
+import type { TransactionTotals } from "@/lib/api/types";
 import { store, transactionTotals, type Range } from "@/data";
-import { t } from "@/i18n";
-import { isZero } from "@/money";
-import { failedToLoad } from "@/notice";
+import { t } from "@/lib/i18n";
+import { isZero } from "@/lib/money";
+import { failedToLoad } from "@/ui/notice";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiNote from "@/ui/UiNote.vue";
 

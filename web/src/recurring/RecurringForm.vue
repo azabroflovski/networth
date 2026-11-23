@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { exponentOf, type NewRecurring, store } from "@/data";
-import { localDate } from "@/dates";
-import { example, t } from "@/i18n";
-import { failedToSave } from "@/notice";
+import { localDate } from "@/lib/dates";
+import { example, t } from "@/lib/i18n";
+import { failedToSave } from "@/ui/notice";
 import { accountOptions } from "@/transactions/options";
-import { recentAccounts } from "@/recentAccounts";
+import { recentAccounts } from "@/accounts/recent";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";

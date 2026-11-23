@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import ActivityList from "@/activity/ActivityList.vue";
-import type { ActivityEvent } from "@/api/types";
+import type { ActivityEvent } from "@/lib/api/types";
 import { activityLog } from "@/data";
-import { t } from "@/i18n";
-import { failedToLoad } from "@/notice";
+import { t } from "@/lib/i18n";
+import { failedToLoad } from "@/ui/notice";
 import UiDialog from "@/ui/UiDialog.vue";
 
 // What happened to one operation, from the activity log: who wrote it, who

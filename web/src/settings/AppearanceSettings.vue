@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { LANGUAGES, type Locale, locale, t } from "@/i18n";
-import { MONEY_FORMATS, type MoneyFormat } from "@/money";
-import { money, moneyFormat } from "@/money/show";
-import { setLanguage, setMoneyFormat } from "@/session";
-import { DENSITIES, type Density, THEMES, type Theme, density, theme } from "@/theme";
+import { LANGUAGES, type Locale, locale, t } from "@/lib/i18n";
+import { MONEY_FORMATS, type MoneyFormat } from "@/lib/money";
+import { money, moneyFormat } from "@/lib/money/show";
+import { setLanguage, setMoneyFormat } from "@/app/session";
+import { DENSITIES, type Density, THEMES, type Theme, density, theme } from "@/app/theme";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 
 // The theme and the density are this device's, kept in the browser; the

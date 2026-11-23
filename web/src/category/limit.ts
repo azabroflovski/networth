@@ -1,9 +1,9 @@
 import { nextTick, ref } from "vue";
-import { ask } from "@/confirm";
+import { ask } from "@/ui/confirm";
 import { setBudget } from "@/data";
-import { t } from "@/i18n";
-import { isZero } from "@/money";
-import { failedToSave } from "@/notice";
+import { t } from "@/lib/i18n";
+import { isZero } from "@/lib/money";
+import { failedToSave } from "@/ui/notice";
 
 type Target = { id: string; name: string; limit?: string | null };
 

@@ -1,14 +1,14 @@
 import { createApp } from "vue";
 import App from "./App.vue";
 import { router } from "./router";
-import { startDensity, startTheme } from "./theme";
+import { startDensity, startTheme } from "@/app/theme";
 import { tip } from "./ui/tooltip";
 import "@fontsource/onest/400.css";
 import "@fontsource/onest/500.css";
 import "@fontsource/onest/600.css";
-import "./styles/tokens.css";
-import "./styles/base.css";
-import "./styles/calendar.css";
+import "@/ui/styles/tokens.css";
+import "@/ui/styles/base.css";
+import "@/ui/styles/calendar.css";
 
 startTheme();
 startDensity();

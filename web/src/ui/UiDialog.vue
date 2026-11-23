@@ -8,7 +8,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui";
-import { t } from "@/i18n";
+import { t } from "@/lib/i18n";
 import UiButton from "./UiButton.vue";
 
 // over: a dialog that can open on top of another one (a confirmation);

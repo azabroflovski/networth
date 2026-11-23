@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { createTag, deleteTag, renameTag, store } from "@/data";
-import { t } from "@/i18n";
-import { failedToSave } from "@/notice";
+import { t } from "@/lib/i18n";
+import { failedToSave } from "@/ui/notice";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
 

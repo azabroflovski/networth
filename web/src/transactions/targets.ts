@@ -1,9 +1,9 @@
 import { createCategory, createPerson, createTag, personAccount, store } from "@/data";
-import { t } from "@/i18n";
+import { t } from "@/lib/i18n";
 import { actionOf } from "@/people/history";
 import type { Option } from "@/ui/UiCombobox.vue";
 import { type Draft, type Target, withPersonAccount } from "./draft";
-import { isOwn } from "@/accounts";
+import { isOwn } from "@/accounts/own";
 import { accountLabel } from "./options";
 
 // The "category or to" choice of an operation, shared by the entry form and

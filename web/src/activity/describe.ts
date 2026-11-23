@@ -1,8 +1,8 @@
-import type { ActivityEvent } from "@/api/types";
+import type { ActivityEvent } from "@/lib/api/types";
 import { store } from "@/data";
-import { formatDay } from "@/dates";
-import { has, locale, t } from "@/i18n";
-import { moneyExact } from "@/money/show";
+import { formatDay } from "@/lib/dates";
+import { has, locale, t } from "@/lib/i18n";
+import { moneyExact } from "@/lib/money/show";
 
 // An event of the activity log in words: what happened to what, and what
 // changed, as the journal and an operation's history say it.

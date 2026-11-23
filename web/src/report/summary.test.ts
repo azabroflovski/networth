@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { DuePayment, NetWorthReport } from "@/api/types";
+import type { DuePayment, NetWorthReport } from "@/lib/api/types";
 import {
   ahead,
   comparison,

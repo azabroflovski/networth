@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
-import { isOpenOwn } from "@/accounts";
-import { useCommand } from "@/command";
-import CommandResults from "@/CommandResults.vue";
-import type { DuePayment } from "@/api/types";
+import { isOpenOwn } from "@/accounts/own";
+import { useCommand } from "@/command/command";
+import CommandResults from "@/command/CommandResults.vue";
+import type { DuePayment } from "@/lib/api/types";
 import { store } from "@/data";
-import { example, t } from "@/i18n";
+import { example, t } from "@/lib/i18n";
 import { payableNow } from "@/recurring/due";
 import { dueTitle } from "@/recurring/targets";
 import UiMoney from "@/ui/UiMoney.vue";

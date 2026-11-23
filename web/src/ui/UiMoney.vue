@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { type MoneyFormat } from "@/money";
-import { moneyExact, moneyParts } from "@/money/show";
+import { type MoneyFormat } from "@/lib/money";
+import { moneyExact, moneyParts } from "@/lib/money/show";
 
 // An amount in the user's format ("57,2 млн UZS"), or as `format` says where
 // the exact one is the point (an operation, a field); a shortened one tells

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { store } from "@/data";
-import { t } from "@/i18n";
+import { t } from "@/lib/i18n";
 import UiButton from "@/ui/UiButton.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import { balanceLines, signed, whereText } from "./describe";

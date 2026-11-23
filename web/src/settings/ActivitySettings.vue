@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import ActivityList from "@/activity/ActivityList.vue";
-import type { ActivityEvent } from "@/api/types";
+import type { ActivityEvent } from "@/lib/api/types";
 import { activityLog } from "@/data";
-import { t } from "@/i18n";
-import { failedToLoad } from "@/notice";
-import { session } from "@/session";
+import { t } from "@/lib/i18n";
+import { failedToLoad } from "@/ui/notice";
+import { session } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
 

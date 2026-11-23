@@ -1,5 +1,5 @@
-import type { Entry, Transaction } from "@/api/types";
-import { isZero, negate, sumDecimals } from "@/money";
+import type { Entry, Transaction } from "@/lib/api/types";
+import { isZero, negate, sumDecimals } from "@/lib/money";
 
 export const SYSTEM_ACCOUNT_TYPES = new Set([
   "expense",

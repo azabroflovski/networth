@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { type Kind, KINDS } from "@/composer/draft";
-import { t } from "@/i18n";
+import { t } from "@/lib/i18n";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 
 // The kind of the draft, changed from a menu; fixed while `disabled`.

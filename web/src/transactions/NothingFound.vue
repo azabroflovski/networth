@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { t } from "@/i18n";
+import { t } from "@/lib/i18n";
 import UiEmpty from "@/ui/UiEmpty.vue";
 
 // Nothing in the period: in a month, the way on is to look through all time.

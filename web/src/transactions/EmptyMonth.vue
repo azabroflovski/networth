@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { latest } from "@/data";
-import { formatDay, monthRange } from "@/dates";
-import { locale, t } from "@/i18n";
-import { usePeriod } from "@/period";
+import { formatDay, monthRange } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
+import { usePeriod } from "@/period/period";
 import UiEmpty from "@/ui/UiEmpty.vue";
 
 // An empty period says where the history is: the latest operation before it,

@@ -1,4 +1,4 @@
-import { matches } from "@/search";
+import { matches } from "@/lib/search";
 
 // What the field offers first for its text, above what the ⌘K engine
 // finds: paying a payment due whose name has the words typed, and records

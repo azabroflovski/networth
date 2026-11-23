@@ -2,9 +2,9 @@
 import { computed, ref } from "vue";
 import ChartTip from "@/chart/ChartTip.vue";
 import { useWidth } from "@/chart/useWidth";
-import { formatMonthShort, formatMonthYear } from "@/dates";
-import { locale, t } from "@/i18n";
-import { money } from "@/money/show";
+import { formatMonthShort, formatMonthYear } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
+import { money } from "@/lib/money/show";
 import UiMoney from "@/ui/UiMoney.vue";
 import type { Month } from "./story";
 

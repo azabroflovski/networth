@@ -1,4 +1,4 @@
-import type { Transaction } from "@/api/types";
+import type { Transaction } from "@/lib/api/types";
 import type { PostInput } from "@/data";
 import { formOf, sides } from "./rows";
 

@@ -1,6 +1,6 @@
-import type { DuePayment } from "@/api/types";
-import { shiftDays } from "@/dates";
-import { sumDecimals } from "@/money";
+import type { DuePayment } from "@/lib/api/types";
+import { shiftDays } from "@/lib/dates";
+import { sumDecimals } from "@/lib/money";
 
 // How far ahead "soon" looks: a week, the payments one can still plan for.
 export const SOON_DAYS = 7;

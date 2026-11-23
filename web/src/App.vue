@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { PhList, PhMagnifyingGlass, PhWarningCircle, PhX } from "@phosphor-icons/vue";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import { failedToLoad, notice, noticeAction, noticeKind, runNoticeAction } from "@/notice";
+import { failedToLoad, notice, noticeAction, noticeKind, runNoticeAction } from "@/ui/notice";
 import { useRoute } from "vue-router";
-import { t } from "./i18n";
-import AppSidebar from "./AppSidebar.vue";
-import CommandPalette from "./CommandPalette.vue";
-import ConfirmDialog from "./ConfirmDialog.vue";
+import { t } from "@/lib/i18n";
+import AppSidebar from "@/app/AppSidebar.vue";
+import CommandPalette from "@/command/CommandPalette.vue";
+import ConfirmDialog from "@/ui/ConfirmDialog.vue";
 import SettingsDialog from "./settings/SettingsDialog.vue";
 import UiLoading from "./ui/UiLoading.vue";
 import { loadWorkspace, store } from "./data";
-import { palette } from "./palette";
-import { session, workspace } from "./session";
+import { palette } from "@/command/palette";
+import { session, workspace } from "@/app/session";
 
 const route = useRoute();
 const ready = computed(() => store.loaded === session.workspaceId);

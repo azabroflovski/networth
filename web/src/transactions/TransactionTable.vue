@@ -12,20 +12,20 @@ import {
   PhTrash,
 } from "@phosphor-icons/vue";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
-import type { Total, Transaction } from "@/api/types";
-import Estimate from "@/Estimate.vue";
-import { formatDay, localDate, shiftDays } from "@/dates";
-import { locale, t } from "@/i18n";
-import { isZero, negate, sumDecimals, toDecimal, toMinor } from "@/money";
-import { moneyExact } from "@/money/show";
+import type { Total, Transaction } from "@/lib/api/types";
+import Estimate from "@/rates/Estimate.vue";
+import { formatDay, localDate, shiftDays } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
+import { isZero, negate, sumDecimals, toDecimal, toMinor } from "@/lib/money";
+import { moneyExact } from "@/lib/money/show";
 import { authorOf, estimates, exponentOf, remove, store, update } from "@/data";
-import { failedToSave } from "@/notice";
+import { failedToSave } from "@/ui/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiLoading from "@/ui/UiLoading.vue";
 import UiMoney from "@/ui/UiMoney.vue";
-import { mainCurrency } from "@/currencyChoice";
+import { mainCurrency } from "@/rates/choice";
 import UiDatePicker from "@/ui/UiDatePicker.vue";
 import UiTagPicker from "@/ui/UiTagPicker.vue";
 import UiTextField from "@/ui/UiTextField.vue";
@@ -39,7 +39,7 @@ import { copyLink } from "./link";
 import { repeat, repeatable } from "@/recurring/repeat";
 import { draftOfForm, type EntryForm as FormValues, formOfTransaction } from "./form";
 import { accountById, currencyOf, materialize, newTag } from "./targets";
-import { usePeriod } from "@/period";
+import { usePeriod } from "@/period/period";
 
 // `byAmount`: the rows come sorted by the server, grouped by currency
 // instead of by day.

@@ -20,8 +20,8 @@ import {
   PopoverTrigger,
 } from "reka-ui";
 import { computed } from "vue";
-import { formatMonth, localDate, shiftDays } from "@/dates";
-import { locale, t } from "@/i18n";
+import { formatMonth, localDate, shiftDays } from "@/lib/dates";
+import { locale, t } from "@/lib/i18n";
 
 // `icon` shows a calendar icon instead of the date (the date is its title).
 // icon: the trigger is the calendar alone; withIcon: the calendar before the date.
