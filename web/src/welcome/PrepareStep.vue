@@ -6,6 +6,9 @@ import { LANGUAGES, type Locale, locale, t } from "@/lib/i18n";
 import { failedToSave } from "@/ui/notice";
 import { session, setLanguage } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
+import UiField from "@/ui/UiField.vue";
+import UiFieldRow from "@/ui/UiFieldRow.vue";
+import UiForm from "@/ui/UiForm.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";
 import UiSelect from "@/ui/UiSelect.vue";
 import UiTextField from "@/ui/UiTextField.vue";
@@ -60,33 +63,29 @@ async function join(id: string) {
       <UiButton @click="join(inv.id)">{{ t("workspace.accept") }}</UiButton>
     </div>
 
-    <form class="fields" @submit.prevent="emit('next')">
-      <label class="field name">
-        <span class="caption">{{ t("welcome.name") }}</span>
+    <UiForm class="fields" @submit="emit('next')">
+      <UiField class="name" :label="t('welcome.name')">
         <UiTextField v-model="name" />
-      </label>
+      </UiField>
 
-      <div class="row">
-        <label class="field">
-          <span class="caption">{{ t("welcome.language") }}</span>
+      <UiFieldRow columns="160px 260px" :hint="t('welcome.guessed_hint')">
+        <UiField as="div" :label="t('welcome.language')">
           <UiSelect
             :model-value="locale"
             :options="languages"
             @update:model-value="(l) => setLanguage(l as Locale)"
           />
-        </label>
-        <div class="field">
-          <span class="caption">{{ t("welcome.timezone") }}</span>
+        </UiField>
+        <UiField as="div" :label="t('welcome.timezone')">
           <UiCombobox
             :model-value="draft.timezone"
             :options="zones"
             @update:model-value="(zone) => zone && (draft.timezone = zone)"
           />
-        </div>
-      </div>
-      <p class="hint">{{ t("welcome.guessed_hint") }}</p>
+        </UiField>
+      </UiFieldRow>
       <button type="submit" hidden />
-    </form>
+    </UiForm>
   </section>
 </template>
 
@@ -111,39 +110,9 @@ async function join(id: string) {
   border-radius: var(--radius);
 }
 .fields {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
   margin-top: var(--space-3);
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
 }
 .name {
   max-width: 360px;
-}
-.row {
-  display: grid;
-  grid-template-columns: 160px 260px;
-  gap: var(--space-3);
-}
-.caption,
-.hint {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.hint {
-  margin: 0;
-}
-.row + .hint {
-  margin-top: calc(-1 * var(--space-2));
-}
-@media (max-width: 560px) {
-  .row {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 </style>

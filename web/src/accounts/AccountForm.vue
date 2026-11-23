@@ -10,6 +10,10 @@ import UiAmountField from "@/ui/UiAmountField.vue";
 import UiBadge from "@/ui/UiBadge.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";
+import UiField from "@/ui/UiField.vue";
+import UiFieldGroup from "@/ui/UiFieldGroup.vue";
+import UiFieldRow from "@/ui/UiFieldRow.vue";
+import UiForm from "@/ui/UiForm.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 import { isOwn } from "./own";
 import { currencyOptions as currencyList } from "@/rates/choice";
@@ -45,7 +49,7 @@ const currency = ref("");
 const opening = ref<string | null>(props.initial?.opening_balance ?? null);
 const saving = ref(false);
 const tried = ref(false);
-const nameField = ref<HTMLElement>();
+const nameField = ref<{ $el: HTMLElement }>();
 
 const owed = computed(() => isOwed(type.value));
 const balanceCaption = computed(() =>
@@ -66,7 +70,7 @@ const usedCurrency = computed(() => {
 currency.value = props.initial?.currency ?? usedCurrency.value;
 
 function focusName() {
-  nameField.value?.querySelector("input")?.focus();
+  nameField.value?.$el.querySelector("input")?.focus();
 }
 onMounted(focusName);
 
@@ -95,11 +99,9 @@ async function submit() {
 </script>
 
 <template>
-  <!-- Two groups, told apart by air: what it is (its kind and name), how much. -->
-  <form class="form" @submit.prevent="submit">
-    <div class="group">
-      <div class="field">
-        <span class="caption">{{ t("account.type_question") }}</span>
+  <UiForm @submit="submit">
+    <UiFieldGroup>
+      <UiField as="div" :label="t('account.type_question')">
         <div class="types" role="radiogroup">
           <template v-for="group in groups" :key="group.key">
             <button
@@ -120,65 +122,43 @@ async function submit() {
             </button>
           </template>
         </div>
-      </div>
-
-      <label ref="nameField" class="field">
-        <span class="caption">{{ t("account.name") }}</span>
+      </UiField>
+      <UiField ref="nameField" :label="t('account.name')">
         <UiTextField
           v-model="name"
           :invalid="tried && !name.trim()"
           :placeholder="t('account.name_placeholder', { example: nameExamples[type] })"
         />
-      </label>
-    </div>
+      </UiField>
+    </UiFieldGroup>
 
-    <div class="group">
-      <div class="balance">
-        <label class="field amount">
-          <span class="caption">{{ balanceCaption }}</span>
-          <UiAmountField
-            v-model="opening"
-            :exponent="exponentOf(currency)"
-            :currency="currency"
-            placeholder="0"
-          />
-        </label>
-        <label class="field">
-          <span class="caption">{{ t("account.currency") }}</span>
-          <UiCombobox v-model="currency" :options="currencyOptions" />
-        </label>
-      </div>
-      <p class="hint">{{ owed ? t("account.debt_hint") : t("account.money_hint") }}</p>
-    </div>
+    <UiFieldRow
+      columns="minmax(0, 1fr) 110px"
+      :hint="owed ? t('account.debt_hint') : t('account.money_hint')"
+    >
+      <UiField class="amount" :label="balanceCaption">
+        <UiAmountField
+          v-model="opening"
+          :exponent="exponentOf(currency)"
+          :currency="currency"
+          placeholder="0"
+        />
+      </UiField>
+      <UiField :label="t('account.currency')">
+        <UiCombobox v-model="currency" :options="currencyOptions" />
+      </UiField>
+    </UiFieldRow>
 
-    <div class="actions">
+    <template #actions>
       <UiButton v-if="cancel" @click="emit('cancel')">{{ cancel }}</UiButton>
       <UiButton type="submit" :variant="embedded ? 'default' : 'primary'" :disabled="saving">
         {{ action ?? t("account.create") }}
       </UiButton>
-    </div>
-  </form>
+    </template>
+  </UiForm>
 </template>
 
 <style scoped>
-.form {
-  display: grid;
-  gap: var(--space-5);
-}
-.group {
-  display: grid;
-  gap: var(--space-3);
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.caption {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
 .types {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -220,24 +200,8 @@ async function submit() {
 .type.on svg {
   color: var(--accent);
 }
-.balance {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px;
-  gap: var(--space-3);
-  align-items: end;
-}
 .amount :deep(.amount) {
   font-size: var(--text-lg);
   font-weight: 600;
-}
-.hint {
-  margin: calc(var(--space-1) - var(--space-3)) 0 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
 }
 </style>

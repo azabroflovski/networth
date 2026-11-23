@@ -8,6 +8,7 @@ import type { Provider } from "@/lib/api/types";
 import { providerLook } from "@/app/providers";
 import { login, providerSignInUrl, providers, sendCode, signInWithCode } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
+import UiField from "@/ui/UiField.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 
 // Signing in, and up, on one page: the email, then the code sent to it; a
@@ -171,20 +172,20 @@ function signInWith(provider: Provider) {
         <h1>{{ heading }}</h1>
 
         <template v-if="step === 'email'">
-          <label class="field">
-            <span class="caption">{{ t("auth.email") }}</span>
+          <UiField
+            :label="t('auth.email')"
+            :error="fieldErrors.email"
+            :hint="withPassword ? undefined : t('auth.invited_hint')"
+          >
             <UiTextField
               v-model="email"
               type="email"
               autocomplete="email"
               :invalid="!!fieldErrors.email"
             />
-            <small v-if="fieldErrors.email" class="bad">{{ fieldErrors.email }}</small>
-            <small v-else-if="!withPassword" class="hint">{{ t("auth.invited_hint") }}</small>
-          </label>
+          </UiField>
 
-          <label v-if="withPassword" class="field">
-            <span class="caption">{{ t("auth.password") }}</span>
+          <UiField v-if="withPassword" :label="t('auth.password')">
             <span class="secret">
               <UiTextField
                 v-model="password"
@@ -202,13 +203,12 @@ function signInWith(provider: Provider) {
                 <PhEye v-else />
               </button>
             </span>
-          </label>
+          </UiField>
         </template>
 
         <template v-else-if="step === 'code'">
           <p class="text">{{ t("auth.code_sent", { email: email.trim() }) }}</p>
-          <label class="field">
-            <span class="caption">{{ t("auth.code") }}</span>
+          <UiField :label="t('auth.code')" :error="fieldErrors.code" :hint="t('auth.code_hint')">
             <UiTextField
               v-model="code"
               class="code"
@@ -217,18 +217,14 @@ function signInWith(provider: Provider) {
               maxlength="6"
               :invalid="!!fieldErrors.code"
             />
-            <small v-if="fieldErrors.code" class="bad">{{ fieldErrors.code }}</small>
-            <small v-else class="hint">{{ t("auth.code_hint") }}</small>
-          </label>
+          </UiField>
         </template>
 
         <template v-else>
           <p class="text">{{ t("auth.name_text", { email: email.trim() }) }}</p>
-          <label class="field">
-            <span class="caption">{{ t("auth.name") }}</span>
+          <UiField :label="t('auth.name')" :error="fieldErrors.name">
             <UiTextField v-model="name" autocomplete="name" :invalid="!!fieldErrors.name" />
-            <small v-if="fieldErrors.name" class="bad">{{ fieldErrors.name }}</small>
-          </label>
+          </UiField>
         </template>
 
         <p v-if="error" class="bad attempt" role="alert">{{ error }}</p>
@@ -313,16 +309,6 @@ h1 {
 .text {
   margin: calc(-1 * var(--space-2)) 0 0;
   color: var(--muted);
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-.caption,
-.hint {
-  color: var(--muted);
-  font-size: var(--text-sm);
 }
 .bad {
   color: var(--danger);

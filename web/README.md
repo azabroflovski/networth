@@ -25,4 +25,6 @@ bun run dev          # http://localhost:5173, /api проксируется на
 - Фичи — папкой: `transactions/`, `composer/` (поле на главной), `accounts/`, `people/`, `recurring/`, `report/`, `category/`, `rates/`, `command/` (⌘K), `period/`, `settings/`, `welcome/`, `activity/`. Внутри — компоненты и чистая логика с тестами рядом.
 - `pages/` — страницы маршрутов: собирают фичи.
 
+`vue-tsc` проверяет и шаблоны: компонент без импорта — ошибка сборки (`checkUnknownComponents`).
+
 Тесты (`*.test.ts`) исключены из `tsconfig.json`, чтобы типы bun не смешивались с браузерными.

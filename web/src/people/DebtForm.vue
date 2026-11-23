@@ -8,6 +8,10 @@ import { failedToSave } from "@/ui/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
+import UiField from "@/ui/UiField.vue";
+import UiFieldGroup from "@/ui/UiFieldGroup.vue";
+import UiFieldRow from "@/ui/UiFieldRow.vue";
+import UiForm from "@/ui/UiForm.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiSegmented from "@/ui/UiSegmented.vue";
 import { type DebtValues, newPersonName, type Way } from "./debt";
@@ -88,26 +92,26 @@ async function submit() {
 </script>
 
 <template>
-  <form class="form" @submit.prevent="submit">
-    <div class="field">
-      <span class="caption">
-        {{ t("debt.who") }}
-        <template v-if="newName"> · {{ t("debt.new_person") }}</template>
-      </span>
-      <UiCombobox
-        v-model="person"
-        v-model:search="search"
-        :options="personChoices()"
-        :invalid="tried && !person"
-        :placeholder="t('entry.person_placeholder')"
-      />
-    </div>
+  <UiForm @submit="submit">
+    <UiFieldGroup>
+      <UiField as="div">
+        <template #label>
+          {{ t("debt.who") }}
+          <template v-if="newName"> · {{ t("debt.new_person") }}</template>
+        </template>
+        <UiCombobox
+          v-model="person"
+          v-model:search="search"
+          :options="personChoices()"
+          :invalid="tried && !person"
+          :placeholder="t('entry.person_placeholder')"
+        />
+      </UiField>
+      <UiSegmented v-model="way" :options="ways" class="ways" />
+    </UiFieldGroup>
 
-    <UiSegmented v-model="way" :options="ways" class="ways" />
-
-    <div class="balance">
-      <label class="field amount">
-        <span class="caption">{{ t("entry.amount") }}</span>
+    <UiFieldRow columns="minmax(0, 1fr) 110px" :hint="existing ? undefined : t('debt.new_hint')">
+      <UiField class="amount" :label="t('entry.amount')">
         <UiAmountField
           v-model="amount"
           :exponent="exponentOf(currency)"
@@ -115,81 +119,50 @@ async function submit() {
           :invalid="tried && !amount"
           placeholder="0"
         />
-      </label>
-      <label class="field">
-        <span class="caption">{{ t("account.currency") }}</span>
+      </UiField>
+      <UiField as="div" :label="t('account.currency')">
         <UiCombobox v-model="currency" :options="currencyOptions" />
-      </label>
-    </div>
+      </UiField>
+      <template v-if="existing" #hint>
+        <span class="exists">
+          {{ t("debt.exists", { currency }) }}
+          <UiMoney
+            format="full"
+            :value="existing.balance"
+            :currency="existing.currency"
+            sign="always"
+          />.
+          <RouterLink
+            :to="{ name: 'person', params: { id: existing.person_id } }"
+            @click="emit('cancel')"
+            >{{ t("debt.open_person") }}</RouterLink
+          >
+        </span>
+      </template>
+    </UiFieldRow>
 
-    <p v-if="existing" class="hint warn">
-      {{ t("debt.exists", { currency }) }}
-      <UiMoney
-        format="full"
-        :value="existing.balance"
-        :currency="existing.currency"
-        sign="always"
-      />.
-      <RouterLink
-        :to="{ name: 'person', params: { id: existing.person_id } }"
-        @click="emit('cancel')"
-        >{{ t("debt.open_person") }}</RouterLink
-      >
-    </p>
-    <p v-else class="hint">{{ t("debt.new_hint") }}</p>
-
-    <div class="actions">
+    <template #actions>
       <UiButton v-if="cancel" @click="emit('cancel')">{{ cancel }}</UiButton>
       <UiButton type="submit" variant="primary" :disabled="!!existing || saving">
         {{ t("debt.add") }}
       </UiButton>
-    </div>
-  </form>
+    </template>
+  </UiForm>
 </template>
 
 <style scoped>
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.caption {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
 .ways {
-  align-self: flex-start;
-}
-.balance {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px;
-  gap: var(--space-3);
-  align-items: end;
+  justify-self: start;
 }
 .amount :deep(.amount) {
   font-size: var(--text-lg);
   font-weight: 600;
 }
-.hint {
-  margin: calc(-1 * var(--space-2)) 0 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.hint.warn {
+/* Such a debt is already kept: said in the text's colour, with a way to it. */
+.exists {
   color: var(--fg);
 }
-.hint a {
+.exists a {
   color: var(--accent);
-}
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
 }
 </style>

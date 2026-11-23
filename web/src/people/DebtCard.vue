@@ -14,6 +14,8 @@ import { isOpenOwn } from "@/accounts/own";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";
+import UiField from "@/ui/UiField.vue";
+import UiFieldRow from "@/ui/UiFieldRow.vue";
 import UiDayMenu from "@/ui/UiDayMenu.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 
@@ -84,27 +86,23 @@ onMounted(async () => {
 <template>
   <form ref="card" class="debt-card" @submit.prevent="save">
     <p class="debt-title">{{ t(`entry.${action}`) }}</p>
-    <div class="debt-fields">
-      <label class="debt-field">
-        <span class="debt-label">{{ t("entry.amount") }}</span>
+    <UiFieldRow columns="minmax(0, 1fr) minmax(0, 1.3fr)">
+      <UiField :label="t('entry.amount')">
         <UiAmountField
           v-model="amount"
           :exponent="exponentOf(accountCurrency ?? '')"
           :currency="accountCurrency"
           placeholder="0"
         />
-      </label>
-      <div class="debt-field">
-        <span class="debt-label">
-          {{ t(direction === "to" ? "entry.from_account" : "entry.to_account") }}
-        </span>
+      </UiField>
+      <UiField as="div" :label="t(direction === 'to' ? 'entry.from_account' : 'entry.to_account')">
         <UiCombobox
           v-model="accountId"
           :options="accountOptions"
           :placeholder="t('entry.account')"
         />
-      </div>
-    </div>
+      </UiField>
+    </UiFieldRow>
     <UiTextField
       v-model="description"
       maxlength="500"
@@ -145,22 +143,6 @@ onMounted(async () => {
 }
 .debt-title {
   font-weight: 500;
-}
-/* Entering a move: captions over the fields, the amount and the account
-   side by side, as in the transaction form. */
-.debt-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  gap: var(--space-3);
-}
-.debt-field {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.debt-label {
-  color: var(--muted);
-  font-size: var(--text-sm);
 }
 .debt-foot {
   display: flex;

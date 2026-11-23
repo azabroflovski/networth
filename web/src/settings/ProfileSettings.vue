@@ -19,6 +19,9 @@ import {
   updateProfile,
 } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
+import UiField from "@/ui/UiField.vue";
+import UiFieldGroup from "@/ui/UiFieldGroup.vue";
+import UiForm from "@/ui/UiForm.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 
@@ -150,39 +153,38 @@ async function submit() {
       </span>
     </li>
     <li v-if="editing" class="panel">
-      <form class="password" autocomplete="off" @submit.prevent="submit">
-        <label v-if="session.user?.has_password">
-          <span>{{ t("profile.current") }}</span>
-          <UiTextField
-            v-model="current"
-            type="password"
-            autocomplete="current-password"
-            :invalid="!!errors.current_password"
-          />
-          <small v-if="errors.current_password" class="bad">{{ errors.current_password }}</small>
-        </label>
-        <label>
-          <span>{{ t("profile.new") }}</span>
-          <UiTextField
-            v-model="password"
-            type="password"
-            autocomplete="new-password"
-            :invalid="!!errors.password"
-          />
-          <small v-if="errors.password" class="bad">{{ errors.password }}</small>
-        </label>
-        <label>
-          <span>{{ t("profile.repeat") }}</span>
-          <UiTextField
-            v-model="repeat"
-            type="password"
-            autocomplete="new-password"
-            :invalid="!!errors.repeat"
-          />
-          <small v-if="errors.repeat" class="bad">{{ errors.repeat }}</small>
-        </label>
-        <p class="hint">{{ t("profile.hint") }}</p>
-        <span class="form-actions">
+      <UiForm class="password" autocomplete="off" @submit="submit">
+        <UiFieldGroup>
+          <UiField
+            v-if="session.user?.has_password"
+            :label="t('profile.current')"
+            :error="errors.current_password"
+          >
+            <UiTextField
+              v-model="current"
+              type="password"
+              autocomplete="current-password"
+              :invalid="!!errors.current_password"
+            />
+          </UiField>
+          <UiField :label="t('profile.new')" :error="errors.password" :hint="t('profile.hint')">
+            <UiTextField
+              v-model="password"
+              type="password"
+              autocomplete="new-password"
+              :invalid="!!errors.password"
+            />
+          </UiField>
+          <UiField :label="t('profile.repeat')" :error="errors.repeat">
+            <UiTextField
+              v-model="repeat"
+              type="password"
+              autocomplete="new-password"
+              :invalid="!!errors.repeat"
+            />
+          </UiField>
+        </UiFieldGroup>
+        <template #actions>
           <UiButton @click="editing = false">{{ t("edit.cancel") }}</UiButton>
           <UiButton
             type="submit"
@@ -191,8 +193,8 @@ async function submit() {
           >
             {{ session.user?.has_password ? t("profile.change") : t("profile.set") }}
           </UiButton>
-        </span>
-      </form>
+        </template>
+      </UiForm>
     </li>
 
     <li v-for="p in shown" :key="p.key">
@@ -225,7 +227,6 @@ async function submit() {
 }
 dt,
 label > span,
-.hint,
 .what small {
   color: var(--muted);
 }
@@ -271,33 +272,11 @@ h2 {
   gap: var(--space-2);
 }
 .actions,
-.form-actions {
-  display: flex;
-  gap: var(--space-2);
-}
 .ways > li.panel {
   display: block;
   padding: var(--space-3) 0 var(--space-4);
 }
 .password {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
   max-width: 360px;
-}
-label {
-  display: grid;
-  gap: var(--space-1);
-}
-label > span {
-  font-size: var(--text-sm);
-}
-.bad {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-.hint {
-  margin: 0;
-  font-size: var(--text-sm);
 }
 </style>

@@ -20,6 +20,8 @@ import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";
 import UiDatePicker from "@/ui/UiDatePicker.vue";
+import UiField from "@/ui/UiField.vue";
+import UiFieldRow from "@/ui/UiFieldRow.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiTagPicker from "@/ui/UiTagPicker.vue";
@@ -476,9 +478,8 @@ defineExpose({ open: show, isOpen: open });
       </button>
     </div>
 
-    <div class="main">
-      <label class="cell amount-main">
-        <span class="caption">{{ form.split ? t("entry.total") : t("entry.amount") }}</span>
+    <UiFieldRow columns="var(--amount-w) minmax(0, 1fr) minmax(0, 1fr)">
+      <UiField class="amount-main" :label="form.split ? t('entry.total') : t('entry.amount')">
         <UiAmountField
           v-model="form.amount"
           :exponent="exponent"
@@ -486,32 +487,32 @@ defineExpose({ open: show, isOpen: open });
           :invalid="missing(form.amount)"
           placeholder="0"
         />
-      </label>
+      </UiField>
 
-      <div class="cell">
-        <span class="caption">{{ accountCaption }}</span>
+      <UiField as="div" :label="accountCaption">
         <UiCombobox
           v-model="form.accountId"
           :options="accountOptions"
           :invalid="missing(form.accountId)"
           :placeholder="t('entry.account')"
         />
-      </div>
+      </UiField>
 
-      <div v-if="form.kind === 'transfer'" class="cell">
-        <span class="caption">{{ t("entry.to_account") }}</span>
+      <UiField v-if="form.kind === 'transfer'" as="div" :label="t('entry.to_account')">
         <UiCombobox
           v-model="form.toAccountId"
           :options="toAccountChoices"
           :invalid="missing(form.toAccountId)"
           :placeholder="t('entry.account')"
         />
-      </div>
+      </UiField>
 
-      <div v-else-if="form.kind === 'debt'" class="cell">
-        <UiMenu :items="debtWays" trigger="text" caret class="way">
-          {{ debtCaption(form.direction) }}
-        </UiMenu>
+      <UiField v-else-if="form.kind === 'debt'" as="div" class="debt">
+        <template #label>
+          <UiMenu :items="debtWays" trigger="text" caret class="way">
+            {{ debtCaption(form.direction) }}
+          </UiMenu>
+        </template>
         <UiCombobox
           v-model="person"
           v-model:search="personSearch"
@@ -519,10 +520,9 @@ defineExpose({ open: show, isOpen: open });
           :invalid="missing(form.personId)"
           :placeholder="t('entry.person_placeholder')"
         />
-      </div>
+      </UiField>
 
-      <div v-else-if="!form.split" class="cell">
-        <span class="caption">{{ t("entry.category") }}</span>
+      <UiField v-else-if="!form.split" as="div" :label="t('entry.category')">
         <UiCombobox
           v-model="category"
           v-model:search="categorySearch"
@@ -530,13 +530,12 @@ defineExpose({ open: show, isOpen: open });
           :placeholder="t('entry.category_placeholder')"
           :none="t('transaction.no_category')"
         />
-      </div>
-      <span v-else class="caption split-note">{{ t("entry.split_below") }}</span>
-    </div>
+      </UiField>
+      <span v-else class="note split-note">{{ t("entry.split_below") }}</span>
+    </UiFieldRow>
 
-    <div v-if="isExchange" class="main">
-      <label class="cell">
-        <span class="caption">{{ t("entry.to_amount") }}</span>
+    <UiFieldRow v-if="isExchange" columns="var(--amount-w) minmax(0, 1fr) minmax(0, 1fr)">
+      <UiField :label="t('entry.to_amount')">
         <UiAmountField
           v-model="form.toAmount"
           :exponent="toCurrency ? exponentOf(toCurrency) : 2"
@@ -544,9 +543,9 @@ defineExpose({ open: show, isOpen: open });
           :invalid="missing(form.toAmount)"
           placeholder="0"
         />
-      </label>
-      <span class="caption rate">{{ rate }}</span>
-    </div>
+      </UiField>
+      <span class="note rate">{{ rate }}</span>
+    </UiFieldRow>
 
     <div v-if="form.split" class="split">
       <div v-for="(line, i) in form.lines" :key="i" class="split-line">
@@ -705,19 +704,7 @@ defineExpose({ open: show, isOpen: open });
   color: var(--fg);
   font-weight: 500;
 }
-.main {
-  display: grid;
-  grid-template-columns: var(--amount-w) minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: end;
-}
-.cell {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.caption {
+.note {
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -735,7 +722,7 @@ defineExpose({ open: show, isOpen: open });
 }
 /* The way money went is the caption itself, a menu of both ways. The
    trigger renders inside UiMenu, out of this component's scope. */
-.cell :deep(.way) {
+.debt :deep(.way) {
   align-self: flex-start;
   font-size: var(--text-sm);
   line-height: 1.4;
@@ -884,9 +871,6 @@ defineExpose({ open: show, isOpen: open });
 }
 /* Narrow screens: one field under another. */
 @media (max-width: 640px) {
-  .main {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .split {
     padding-left: 0;
   }

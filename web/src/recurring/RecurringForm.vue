@@ -10,7 +10,12 @@ import { accountOptions } from "@/transactions/options";
 import { recentAccounts } from "@/accounts/recent";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
+import UiCheckbox from "@/ui/UiCheckbox.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";
+import UiField from "@/ui/UiField.vue";
+import UiFieldGroup from "@/ui/UiFieldGroup.vue";
+import UiFieldRow from "@/ui/UiFieldRow.vue";
+import UiForm from "@/ui/UiForm.vue";
 import UiDatePicker from "@/ui/UiDatePicker.vue";
 import UiSelect from "@/ui/UiSelect.vue";
 import UiTextField from "@/ui/UiTextField.vue";
@@ -88,25 +93,18 @@ onMounted(() => (nameField.value?.$el as HTMLInputElement | undefined)?.focus())
 </script>
 
 <template>
-  <!-- Three groups, told apart by air rather than headings: what it is,
-       how much and from where, when. -->
-  <form class="form" @submit.prevent="submit">
-    <div class="group">
-      <label class="field">
-        <span class="label">{{ t("recurring.field.name") }}</span>
-        <UiTextField
-          id="recurring-name"
-          ref="nameField"
-          v-model="form.description"
-          :placeholder="t('recurring.name_placeholder', { example: nameExample })"
-        />
-      </label>
-    </div>
+  <UiForm @submit="submit">
+    <UiField :label="t('recurring.field.name')">
+      <UiTextField
+        ref="nameField"
+        v-model="form.description"
+        :placeholder="t('recurring.name_placeholder', { example: nameExample })"
+      />
+    </UiField>
 
-    <div class="group">
-      <div class="pair" :class="{ single: form.varies }">
-        <div v-if="!form.varies" class="field">
-          <span class="label">{{ t("recurring.field.amount") }}</span>
+    <UiFieldGroup>
+      <UiFieldRow>
+        <UiField v-if="!form.varies" :label="t('recurring.field.amount')">
           <UiAmountField
             v-model="form.amount"
             :exponent="exponentOf(currency ?? '')"
@@ -114,9 +112,8 @@ onMounted(() => (nameField.value?.$el as HTMLInputElement | undefined)?.focus())
             placeholder="0"
             :invalid="tried && missingAmount"
           />
-        </div>
-        <div class="field">
-          <span class="label">{{ t("recurring.field.account") }}</span>
+        </UiField>
+        <UiField as="div" :label="t('recurring.field.account')">
           <UiCombobox
             v-model="form.accountId"
             :options="accountOptions"
@@ -125,108 +122,49 @@ onMounted(() => (nameField.value?.$el as HTMLInputElement | undefined)?.focus())
             "
             :invalid="tried && !form.accountId"
           />
-        </div>
-      </div>
-      <label class="check">
-        <input v-model="form.varies" type="checkbox" />
-        {{ t("recurring.field.varies") }}
-      </label>
-      <div class="field">
-        <span class="label">
-          {{ transfer ? t("recurring.field.to") : t("recurring.field.category") }}
-        </span>
+        </UiField>
+      </UiFieldRow>
+      <UiCheckbox v-model="form.varies">{{ t("recurring.field.varies") }}</UiCheckbox>
+      <UiField as="div" :label="transfer ? t('recurring.field.to') : t('recurring.field.category')">
         <UiCombobox
           v-model="form.target"
           :options="targetOptions(form.accountId)"
           :placeholder="t('transaction.no_category')"
         />
-      </div>
-    </div>
+      </UiField>
+    </UiFieldGroup>
 
-    <div class="group">
-      <div class="pair">
-        <div class="field">
-          <span class="label">{{ t("recurring.field.schedule") }}</span>
+    <UiFieldGroup>
+      <UiFieldRow>
+        <UiField as="div" :label="t('recurring.field.schedule')">
           <UiSelect v-model="form.schedule" :options="scheduleOptions()" />
-        </div>
-        <div class="field">
-          <span class="label">{{ t("recurring.field.first") }}</span>
+        </UiField>
+        <UiField as="div" :label="t('recurring.field.first')">
           <div class="inline"><UiDatePicker v-model="form.anchorOn" with-icon /></div>
-        </div>
-      </div>
-      <label v-if="!form.varies" class="check">
-        <input v-model="form.auto" type="checkbox" />
-        <span>
-          {{ t("recurring.field.auto") }}
-          <small>{{ t("recurring.field.auto_hint") }}</small>
-        </span>
-      </label>
-    </div>
+        </UiField>
+      </UiFieldRow>
+      <UiCheckbox v-if="!form.varies" v-model="form.auto" :hint="t('recurring.field.auto_hint')">
+        {{ t("recurring.field.auto") }}
+      </UiCheckbox>
+    </UiFieldGroup>
 
-    <div class="actions">
+    <template #actions>
       <UiButton v-if="cancel" @click="emit('cancel')">{{ cancel }}</UiButton>
       <UiButton type="submit" variant="primary" :disabled="saving">
         {{ t("recurring.save") }}
       </UiButton>
-    </div>
-  </form>
+    </template>
+  </UiForm>
 </template>
 
 <style scoped>
-/* Entering something new: captions over fields, related fields side by
-   side, more air between the groups than within them. */
-.form {
-  display: grid;
-  gap: var(--space-5);
-}
-.group {
-  display: grid;
-  gap: var(--space-3);
-}
-.pair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-3);
-}
-.pair.single {
-  grid-template-columns: minmax(0, 1fr);
-}
-.field {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.label {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
 .inline {
   display: flex;
   align-items: center;
   min-height: var(--control-h);
 }
-.check {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  cursor: pointer;
-}
-.check input {
-  margin: 3px 0 0;
-  accent-color: var(--accent);
-}
-.check small {
-  display: block;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
 /* In a form the date lines up with the text inside the fields, not past them. */
 .inline :deep(.date-trigger) {
   margin-left: 0;
-}
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
 }
 </style>
