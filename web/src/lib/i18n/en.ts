@@ -111,8 +111,8 @@ export const en: Messages = {
   "start.recurring_hint": "rent, phone, subscriptions",
   "start.debts": "Any debts?",
   "start.debts_hint": "who owes you, or whom you owe",
-  "start.share": "Invite family",
-  "start.share_hint": "keep the budget together",
+  "start.share": "Invite members",
+  "start.share_hint": "keep track together",
   "welcome.unsaved_title": "The account is not added",
   "welcome.unsaved_text":
     "An account is left in the form, not added. Create the workspace without it?",
@@ -120,7 +120,7 @@ export const en: Messages = {
   "welcome.back_to_form": "Back to the form",
   "welcome.title": "Creating your workspace",
   "welcome.what":
-    "Your accounts, transactions and categories live here. You can invite family and keep the budget together.",
+    "Your accounts, transactions and categories live here. You can invite others and keep track together.",
   "welcome.name": "Name",
   "welcome.guessed_hint":
     "Expense and income categories are made in this language. The time zone sets which day is today. All of it can be changed later in settings.",
