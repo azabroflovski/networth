@@ -244,7 +244,7 @@ const { editing, amount, save: saveLimit, onKey } = limit;
 </template>
 
 <style scoped>
-/* A value changed in place: a soft frame on hover. */
+/* A value changed in place: a soft fill on hover. */
 .editable {
   padding: 1px var(--space-1);
   border: 1px solid transparent;
@@ -255,7 +255,7 @@ const { editing, amount, save: saveLimit, onKey } = limit;
   cursor: pointer;
 }
 .editable:hover {
-  border-color: var(--rule-strong);
+  background: var(--field);
 }
 .story {
   display: flex;

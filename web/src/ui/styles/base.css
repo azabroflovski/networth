@@ -52,7 +52,7 @@ kbd {
 
 /* A choice that reads as text (UiSelect inline, UiInlineCombobox): the value
    with a chevron right after it, as wide as the word; its list opens wider
-   (UiSelect). Framed under the pointer, as UiInlineText. */
+   (UiSelect). Under the pointer, a soft fill, the field it opens into. */
 .ui-inline-choice {
   display: inline-flex;
   align-items: center;
@@ -81,7 +81,7 @@ kbd {
 }
 .ui-inline-choice:not([data-disabled], .disabled):hover,
 .ui-inline-choice[data-state="open"] {
-  border-color: var(--rule-strong);
+  background: var(--field);
 }
 .ui-inline-choice.disabled,
 .ui-inline-choice[data-disabled] {
@@ -99,6 +99,10 @@ kbd {
   margin: 0;
   padding: 0;
   border: 0;
+}
+.ui-inline-choice.bare:hover,
+.ui-inline-choice.bare[data-state="open"] {
+  background: none;
 }
 /* In a table's rows (quiet) every cell would carry one: the chevron shows
    only under the pointer. */

@@ -68,8 +68,8 @@ function finish(save: boolean) {
   font: inherit;
   line-height: inherit;
 }
-/* A value to change reads as text; under the pointer, a frame, like the
-   values of a draft. */
+/* A value to change reads as text; under the pointer, a soft fill: the
+   field it opens into. */
 .inline-text {
   border-radius: var(--radius);
   overflow: hidden;
@@ -79,7 +79,7 @@ function finish(save: boolean) {
   cursor: text;
 }
 .inline-text:not(.disabled):hover {
-  border-color: var(--rule-strong);
+  background: var(--field);
 }
 .inline-text.empty {
   color: var(--muted);

@@ -141,7 +141,7 @@ async function createTag() {
 }
 .tag-trigger:hover:not(:disabled),
 .tag-trigger[data-state="open"] {
-  border-color: var(--rule-strong);
+  background: var(--field);
   color: var(--fg);
 }
 .tag-trigger:disabled {

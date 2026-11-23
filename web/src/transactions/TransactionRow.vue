@@ -287,7 +287,7 @@ async function changeDate(date: string) {
   min-width: 0;
   padding: var(--space-1) 0;
 }
-/* The hover frame hugs the value, not the whole column, like the parts
+/* The hover fill hugs the value, not the whole column, like the parts
    of a draft in the home page's field. */
 .text {
   display: inline-block;
@@ -302,7 +302,7 @@ async function changeDate(date: string) {
   cursor: text;
 }
 .cell:not(.locked) .text:hover {
-  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  background: var(--field);
 }
 .target {
   display: inline-flex;
@@ -390,7 +390,7 @@ async function changeDate(date: string) {
   cursor: default;
 }
 .cell:not(.locked) .money-cell:hover {
-  box-shadow: inset 0 0 0 1px var(--rule-strong);
+  background: var(--field);
 }
 .money-cell.income {
   color: var(--income);

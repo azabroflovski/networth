@@ -162,7 +162,7 @@ function pick(date: string) {
 }
 .date-trigger:hover:not(:disabled),
 .date-trigger[data-state="open"] {
-  border-color: var(--rule-strong);
+  background: var(--field);
 }
 /* A soft chip without a frame: the day under a form's fields. */
 .date-trigger.chip {

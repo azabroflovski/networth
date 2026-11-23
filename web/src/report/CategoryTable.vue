@@ -218,7 +218,7 @@ function tone(c: Change) {
 .sort-out:hover {
   text-decoration: underline;
 }
-/* A limit changed in place: a soft frame on hover. */
+/* A limit changed in place: a soft fill on hover. */
 .editable {
   padding: 0 var(--space-1);
   margin: 0 calc(-1 * var(--space-1));
@@ -230,7 +230,7 @@ function tone(c: Change) {
   cursor: pointer;
 }
 .editable:hover {
-  border-color: var(--rule-strong);
+  background: var(--field);
 }
 .limit-field {
   display: inline-flex;
