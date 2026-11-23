@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
-import { exponentOf, store } from "@/data";
+import { exponentOf } from "@/lib/money";
+import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import { failedToSave } from "@/ui/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";

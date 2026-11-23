@@ -5,16 +5,12 @@ import { onBeforeRouteLeave } from "vue-router";
 import type { Transaction } from "@/lib/api/types";
 import { ApiError } from "@/lib/api/client";
 import { ask } from "@/ui/confirm";
-import {
-  createCategory,
-  createPerson,
-  exponentOf,
-  type PostInput,
-  post,
-  postMany,
-  store,
-  update,
-} from "@/data";
+import { createCategory } from "@/workspace/categories";
+import { createPerson } from "@/workspace/people";
+import { exponentOf } from "@/lib/money";
+import type { PostInput } from "@/workspace/transactions";
+import { post, postMany, update } from "@/workspace/transactions";
+import { store } from "@/workspace/store";
 import { formatDay, localDate } from "@/lib/dates";
 import { errorText, example, locale, t } from "@/lib/i18n";
 import { isZero, sumDecimals, toDecimal, toMinor } from "@/lib/money";

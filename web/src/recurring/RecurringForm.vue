@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { exponentOf, type NewRecurring, store } from "@/data";
+import { exponentOf } from "@/lib/money";
+import type { NewRecurring } from "@/workspace/recurring";
+import { store } from "@/workspace/store";
 import { localDate } from "@/lib/dates";
 import { example, t } from "@/lib/i18n";
 import { failedToSave } from "@/ui/notice";

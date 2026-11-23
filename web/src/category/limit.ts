@@ -1,6 +1,6 @@
 import { nextTick, ref } from "vue";
 import { ask } from "@/ui/confirm";
-import { setBudget } from "@/data";
+import { setBudget } from "@/workspace/categories";
 import { t } from "@/lib/i18n";
 import { isZero } from "@/lib/money";
 import { failedToSave } from "@/ui/notice";

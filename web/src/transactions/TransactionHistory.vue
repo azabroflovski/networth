@@ -2,7 +2,7 @@
 import { ref, watch } from "vue";
 import ActivityList from "@/activity/ActivityList.vue";
 import type { ActivityEvent } from "@/lib/api/types";
-import { activityLog } from "@/data";
+import { activityLog } from "@/workspace/activity";
 import { t } from "@/lib/i18n";
 import { failedToLoad } from "@/ui/notice";
 import UiDialog from "@/ui/UiDialog.vue";

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Person } from "@/lib/api/types";
-import { createAccount, createPerson, store } from "@/data";
+import { createAccount } from "@/workspace/accounts";
+import { createPerson } from "@/workspace/people";
+import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import DebtForm from "@/people/DebtForm.vue";
 import { type DebtValues, newPersonName, signedDebt } from "@/people/debt";

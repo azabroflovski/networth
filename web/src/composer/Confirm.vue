@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { store } from "@/data";
+import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import UiButton from "@/ui/UiButton.vue";
 import UiMoney from "@/ui/UiMoney.vue";

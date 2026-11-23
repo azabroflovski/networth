@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from "vue";
-import { exponentOf, personAccount, post, store } from "@/data";
+import { exponentOf } from "@/lib/money";
+import { personAccount } from "@/workspace/people";
+import { post } from "@/workspace/transactions";
+import { store } from "@/workspace/store";
 import { localDate } from "@/lib/dates";
 import { example, t } from "@/lib/i18n";
 import { failedToSave } from "@/ui/notice";

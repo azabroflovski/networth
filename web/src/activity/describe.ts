@@ -1,5 +1,5 @@
 import type { ActivityEvent } from "@/lib/api/types";
-import { store } from "@/data";
+import { store } from "@/workspace/store";
 import { formatDay } from "@/lib/dates";
 import { has, locale, t } from "@/lib/i18n";
 import { moneyExact } from "@/lib/money/show";

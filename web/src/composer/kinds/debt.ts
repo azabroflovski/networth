@@ -1,5 +1,5 @@
 import { isOpenOwn } from "@/accounts/own";
-import type { PostInput } from "@/data";
+import type { PostInput } from "@/workspace/transactions";
 import { parseAmount } from "@/lib/money";
 import type { Changes, Context, Hints, Missing } from "../draft";
 import type { Written } from "../text";

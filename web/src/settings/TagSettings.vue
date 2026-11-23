@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { createTag, deleteTag, renameTag, store } from "@/data";
+import { createTag, deleteTag, renameTag } from "@/workspace/tags";
+import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import { failedToSave } from "@/ui/notice";
 import UiInlineText from "@/ui/UiInlineText.vue";

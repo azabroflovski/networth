@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import {
-  getTransaction,
-  loadMoreTransactions,
-  loadTransactions,
-  markFresh,
-  store,
-  transactions,
-} from "@/data";
+import { getTransaction } from "@/workspace/transactions";
+import { loadMoreTransactions, loadTransactions } from "@/workspace/transactionList";
+import { markFresh, store, transactions } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import { usePeriod } from "@/period/period";
 import { failedToLoad, showInfo } from "@/ui/notice";

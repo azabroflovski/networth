@@ -7,7 +7,8 @@ import { type Hints, type Kind, type Reason, accountOf, draftFrom } from "@/comp
 import { fromWords } from "@/composer/kinds/expense";
 import { context, hintsFor, known } from "@/composer/sources";
 import { read } from "@/composer/text";
-import { findTransactions, store, transactionTotals } from "@/data";
+import { findTransactions, transactionTotals } from "@/workspace/transactions";
+import { store } from "@/workspace/store";
 import { formatDay, localDate, monthRange } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import { isZero, negate } from "@/lib/money";

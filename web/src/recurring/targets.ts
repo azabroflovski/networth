@@ -1,5 +1,5 @@
 import type { DuePayment, Recurring } from "@/lib/api/types";
-import { store } from "@/data";
+import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import { accountLabel, categoryName, categoryOptions } from "@/transactions/options";
 import type { Option } from "@/ui/UiCombobox.vue";

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import type { RateSource, SourceRates } from "@/lib/api/types";
-import { rateSources, sourceRates, store } from "@/data";
+import { rateSources, sourceRates } from "@/workspace/rates";
+import { store } from "@/workspace/store";
 import { formatDay } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import { when } from "@/workspace/jobs";

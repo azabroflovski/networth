@@ -1,5 +1,5 @@
 import type { Transaction } from "@/lib/api/types";
-import { createRecurring } from "@/data";
+import { createRecurring } from "@/workspace/recurring";
 import { ask } from "@/ui/confirm";
 import { t } from "@/lib/i18n";
 import { failedToSave, showInfo } from "@/ui/notice";

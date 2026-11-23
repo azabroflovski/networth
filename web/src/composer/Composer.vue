@@ -4,7 +4,7 @@ import { isOpenOwn } from "@/accounts/own";
 import { useCommand } from "@/command/command";
 import CommandResults from "@/command/CommandResults.vue";
 import type { DuePayment } from "@/lib/api/types";
-import { store } from "@/data";
+import { store } from "@/workspace/store";
 import { example, t } from "@/lib/i18n";
 import { payableNow } from "@/recurring/due";
 import { dueTitle } from "@/recurring/targets";

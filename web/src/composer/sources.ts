@@ -1,6 +1,8 @@
 import { isOpenOwn } from "@/accounts/own";
 import type { Suggestion } from "@/lib/api/types";
-import { exponentOf, store, suggestEntry } from "@/data";
+import { exponentOf } from "@/lib/money";
+import { store } from "@/workspace/store";
+import { suggestEntry } from "@/workspace/transactions";
 import { localDate } from "@/lib/dates";
 import { session } from "@/app/session";
 import type { Context, Hints } from "./draft";

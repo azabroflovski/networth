@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { store } from "@/data";
+import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import { isOpenOwn } from "@/accounts/own";

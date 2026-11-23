@@ -1,11 +1,21 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import { ApiError } from "@/lib/api/client";
+import { ApiError, api } from "@/lib/api/client";
 import type { JobStatus } from "@/lib/api/types";
-import { jobStatuses, requestJob } from "@/data";
 import { formatDay, localDate } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import { failedToLoad, failedToSave } from "@/ui/notice";
 import { session } from "@/app/session";
+import { ws } from "./path";
+
+// What the app does by itself for the workspace (exchange rates, automatic
+// payments), and asking for a run now: at most once every 10 minutes.
+export async function jobStatuses() {
+  return (await api<{ jobs: JobStatus[] }>("GET", `${ws()}/jobs`)).jobs;
+}
+
+export async function requestJob(kind: JobStatus["kind"]) {
+  return (await api<{ job: JobStatus }>("POST", `${ws()}/jobs/${kind}/run`)).job;
+}
 
 // What the app does by itself for the workspace, as one job shows where it
 // matters (rates under Currencies, automatic payments on their page): its

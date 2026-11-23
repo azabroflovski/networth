@@ -1,6 +1,6 @@
 import { isOpenOwn, leftAfter } from "@/accounts/own";
 import type { Account } from "@/lib/api/types";
-import type { PostInput } from "@/data";
+import type { PostInput } from "@/workspace/transactions";
 import { parseAmount } from "@/lib/money";
 import { normalize } from "@/lib/search";
 import type { AccountChoice, Changes, Context, Hints, Missing } from "../draft";

@@ -9,7 +9,7 @@ export const newAccountDialog = reactive({ open: false });
 import type { AccountValues } from "./kinds";
 import AccountForm from "./AccountForm.vue";
 import type { Account } from "@/lib/api/types";
-import { createAccount } from "@/data";
+import { createAccount } from "@/workspace/accounts";
 import { t } from "@/lib/i18n";
 import UiDialog from "@/ui/UiDialog.vue";
 

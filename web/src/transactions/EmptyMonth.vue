@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { latest } from "@/data";
+import { latest } from "@/workspace/transactionList";
 import { formatDay, monthRange } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import { usePeriod } from "@/period/period";

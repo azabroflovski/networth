@@ -1,4 +1,7 @@
-import { createCategory, createPerson, createTag, personAccount, store } from "@/data";
+import { createCategory } from "@/workspace/categories";
+import { createPerson, personAccount } from "@/workspace/people";
+import { createTag } from "@/workspace/tags";
+import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import { actionOf } from "@/people/history";
 import type { Option } from "@/ui/UiCombobox.vue";

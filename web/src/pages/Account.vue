@@ -8,14 +8,12 @@ import type { Account, AccountActivity, AccountRemoval } from "@/lib/api/types";
 import RemoveAccountDialog from "@/accounts/RemoveAccountDialog.vue";
 import {
   accountActivity,
-  loadMoreTransactions,
-  loadTransactions,
-  store,
-  transactions,
   accountRemoval,
   deleteAccount,
   updateAccount,
-} from "@/data";
+} from "@/workspace/accounts";
+import { loadMoreTransactions, loadTransactions } from "@/workspace/transactionList";
+import { store, transactions } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import { isZero, negate } from "@/lib/money";
 import { usePeriod } from "@/period/period";

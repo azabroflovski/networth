@@ -1,5 +1,5 @@
 import type { DuePayment } from "@/lib/api/types";
-import { store } from "@/data";
+import { store } from "@/workspace/store";
 import { localDate } from "@/lib/dates";
 
 // Payments whose day has come (today or earlier), oldest first.

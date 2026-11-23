@@ -3,7 +3,7 @@ import { PhArrowLeft, PhArrowRight } from "@phosphor-icons/vue";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ask } from "@/ui/confirm";
-import { loadCurrencies, loadWorkspace } from "@/data";
+import { loadCurrencies, loadWorkspace } from "@/workspace/load";
 import { timeZoneOptions } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import { failedToSave } from "@/ui/notice";

@@ -9,7 +9,8 @@ import CommandPalette from "@/command/CommandPalette.vue";
 import ConfirmDialog from "@/ui/ConfirmDialog.vue";
 import SettingsDialog from "./settings/SettingsDialog.vue";
 import UiLoading from "./ui/UiLoading.vue";
-import { loadWorkspace, store } from "./data";
+import { loadWorkspace } from "@/workspace/load";
+import { store } from "@/workspace/store";
 import { palette } from "@/command/palette";
 import { session, workspace } from "@/app/session";
 

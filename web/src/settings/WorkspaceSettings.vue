@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { currencyOptions } from "@/rates/choice";
-import { refresh } from "@/data";
+import { refresh } from "@/workspace/load";
 import { timeZoneOptions } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { failedToSave } from "@/ui/notice";

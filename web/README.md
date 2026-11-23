@@ -21,8 +21,8 @@ bun run dev          # http://localhost:5173, /api проксируется на
 - `main.ts`, `App.vue`, `router.ts` — вход; `app/` — оболочка (сайдбар, «С чего начать»), сессия, тема, список страниц.
 - `lib/` — без компонентов: `api/` (клиент и типы из `docs/openapi.json`; `schema.d.ts` генерируется и коммитится), `money/` (суммы в `bigint`, без float), `dates.ts`, `search.ts`, `i18n/` (`ru.ts` задаёт ключи, `en.ts` обязан их повторить; текст в шаблонах — только через `t()`).
 - `ui/` — кит на Reka (`/ui` в разработке показывает его), `confirm.ts`, `notice.ts`; `ui/styles/tokens.css` — цвета, шрифт, размеры, цвет в компоненте — только через эти переменные. Глобальные классы — с префиксом `ui-`.
-- Фичи — папкой: `transactions/`, `composer/` (поле на главной), `accounts/`, `people/`, `recurring/`, `report/`, `category/`, `rates/`, `command/` (⌘K), `period/`, `settings/`, `welcome/`, `activity/`, `workspace/`. Внутри — компоненты и чистая логика с тестами рядом.
+- `workspace/` — данные пространства: `store.ts` (что загружено), `load.ts` (загрузка и `refresh()` после записи), по модулю на ресурс API (`transactions.ts`, `accounts.ts`, `recurring.ts`, `reports.ts`, …). Запросы к API — только здесь; компоненты зовут эти функции.
+- Фичи — папкой: `transactions/`, `composer/` (поле на главной), `accounts/`, `people/`, `recurring/`, `report/`, `category/`, `rates/`, `command/` (⌘K), `period/`, `settings/`, `welcome/`, `activity/`. Внутри — компоненты и чистая логика с тестами рядом.
 - `pages/` — страницы маршрутов: собирают фичи.
-- `data.ts` — данные workspace и действия над ними.
 
 Тесты (`*.test.ts`) исключены из `tsconfig.json`, чтобы типы bun не смешивались с браузерными.

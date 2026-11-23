@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import type { Account } from "@/lib/api/types";
-import { exponentOf, setBalance } from "@/data";
+import { exponentOf } from "@/lib/money";
+import { setBalance } from "@/workspace/accounts";
 import { example, t } from "@/lib/i18n";
 import { negate, toDecimal, toMinor } from "@/lib/money";
 import { moneyExact } from "@/lib/money/show";

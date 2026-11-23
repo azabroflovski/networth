@@ -1,6 +1,6 @@
 import { type Ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { store } from "@/data";
+import { store } from "@/workspace/store";
 import { locale, t } from "@/lib/i18n";
 import type { Option } from "@/ui/UiCombobox.vue";
 

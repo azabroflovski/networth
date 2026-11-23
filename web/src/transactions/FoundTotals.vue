@@ -2,7 +2,9 @@
 import { ref, watch } from "vue";
 import Estimate from "@/rates/Estimate.vue";
 import type { TransactionTotals } from "@/lib/api/types";
-import { store, transactionTotals, type Range } from "@/data";
+import { store } from "@/workspace/store";
+import { transactionTotals } from "@/workspace/transactions";
+import type { Range } from "@/workspace/transactionList";
 import { t } from "@/lib/i18n";
 import { isZero } from "@/lib/money";
 import { failedToLoad } from "@/ui/notice";

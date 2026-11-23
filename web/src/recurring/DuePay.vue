@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { DuePayment } from "@/lib/api/types";
-import { exponentOf, payRecurring, remove, skipRecurring, store, unskipRecurring } from "@/data";
+import { exponentOf } from "@/lib/money";
+import { payRecurring, skipRecurring, unskipRecurring } from "@/workspace/recurring";
+import { remove } from "@/workspace/transactions";
+import { store } from "@/workspace/store";
 import { daysBetween, localDate } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import { failedToSave, showInfo } from "@/ui/notice";

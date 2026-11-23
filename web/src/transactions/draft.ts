@@ -1,5 +1,5 @@
 import type { Transaction } from "@/lib/api/types";
-import type { PostInput } from "@/data";
+import type { PostInput } from "@/workspace/transactions";
 import { formOf, sides } from "./rows";
 
 // "person" names a person rather than an account: the person's account in

@@ -1,7 +1,7 @@
 import { computed } from "vue";
 import type { Account, Category } from "@/lib/api/types";
 import { moneyExact } from "@/lib/money/show";
-import { store } from "@/data";
+import { store } from "@/workspace/store";
 import { recentAccounts } from "@/accounts/recent";
 import { accountLabelAmong } from "./accountLabel";
 import type { Option } from "@/ui/UiCombobox.vue";

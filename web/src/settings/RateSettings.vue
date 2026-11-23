@@ -2,7 +2,8 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import type { Rate, Rates } from "@/lib/api/types";
-import { clearRate, currencyRates, refresh, setRate } from "@/data";
+import { clearRate, currencyRates, setRate } from "@/workspace/rates";
+import { refresh } from "@/workspace/load";
 import { locale, t } from "@/lib/i18n";
 import { retryText, useJob, when } from "@/workspace/jobs";
 import { failedToLoad, failedToSave } from "@/ui/notice";

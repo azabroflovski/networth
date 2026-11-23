@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhFunnelSimple, PhMagnifyingGlass, PhX } from "@phosphor-icons/vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { store } from "@/data";
+import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import PeriodSwitch from "@/period/PeriodSwitch.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";

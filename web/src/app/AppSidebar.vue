@@ -12,7 +12,7 @@ import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import type { Account, Invitation } from "@/lib/api/types";
 import { mainCurrency } from "@/rates/choice";
-import { store } from "@/data";
+import { store } from "@/workspace/store";
 import { PAGES } from "./pages";
 import { dueNow } from "@/recurring/due";
 import { palette, paletteKeys } from "@/command/palette";

@@ -1,6 +1,8 @@
 import { computed, ref, watch } from "vue";
 import type { DuePayment } from "@/lib/api/types";
-import { payRecurring, personAccount, post, remove, skipRecurring, unskipRecurring } from "@/data";
+import { payRecurring, skipRecurring, unskipRecurring } from "@/workspace/recurring";
+import { personAccount } from "@/workspace/people";
+import { post, remove } from "@/workspace/transactions";
 import { t } from "@/lib/i18n";
 import { typedAmount } from "@/lib/money";
 import { failedToSave, showInfo } from "@/ui/notice";

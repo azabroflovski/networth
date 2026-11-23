@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { Account, AccountRemoval } from "@/lib/api/types";
-import { accountRemoval, deleteAccount, store, updateAccount } from "@/data";
+import { accountRemoval, deleteAccount, updateAccount } from "@/workspace/accounts";
+import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import { failedToSave } from "@/ui/notice";
 import UiBadge from "@/ui/UiBadge.vue";

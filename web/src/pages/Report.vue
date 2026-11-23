@@ -6,15 +6,10 @@ import type { BudgetReport, IncomeExpenseReport, NetWorthReport } from "@/lib/ap
 import CurrencyMenu from "@/rates/CurrencyMenu.vue";
 import PeriodSwitch from "@/period/PeriodSwitch.vue";
 import { mostAccountsFirst, useMoneyView } from "@/rates/choice";
-import {
-  budgetReport,
-  exponentOf,
-  incomeExpense,
-  netWorthHistory,
-  netWorthOn,
-  store,
-  transactionTotals,
-} from "@/data";
+import { budgetReport, incomeExpense, netWorthHistory, netWorthOn } from "@/workspace/reports";
+import { exponentOf } from "@/lib/money";
+import { store } from "@/workspace/store";
+import { transactionTotals } from "@/workspace/transactions";
 import {
   daysBetween,
   formatDay,
