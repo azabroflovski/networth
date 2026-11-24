@@ -45,6 +45,13 @@ const id = computed(() => String(route.params.id));
 const category = computed(() => store.categories.find((c) => c.id === id.value));
 const parent = computed(() => store.categories.find((c) => c.id === category.value?.parent_id));
 const spending = computed(() => category.value?.kind === "expense");
+const kindText = computed(() =>
+  parent.value
+    ? t("category.sub_of", { name: parent.value.name })
+    : spending.value
+      ? t("category.of_spending")
+      : t("category.of_income"),
+);
 
 const month = localDate().slice(0, 7);
 const thisMonth = monthRange(month);
@@ -129,14 +136,9 @@ const { editing, amount, save: saveLimit, onKey } = limit;
     <UiPageHeader>
       {{ category.name }}
       <template #subtitle>
-        {{
-          parent
-            ? t("category.sub_of", { name: parent.name })
-            : spending
-              ? t("category.of_spending")
-              : t("category.of_income")
+        {{ kindText }}{{ `, ${t("report.sums_in")} ` }}<ShownCurrency />{{
+          estimated ? ` ${t("report.by_rate")}` : ""
         }}
-        · {{ t("report.in_currency") }} <ShownCurrency />
       </template>
       <template #actions>
         <UiSettingsMenu v-if="spending" :items="settings" :label="t('category.settings')" />

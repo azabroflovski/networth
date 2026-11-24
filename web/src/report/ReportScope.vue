@@ -7,8 +7,8 @@ import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import type { ReportState } from "./useReport";
 
 // What the report counts, said in words under its title, each part a choice
-// as "Каждый месяц" on the recurring page: "Все счета в UZS", "Карта и Вклад
-// в USD". The accounts are ticked in their menu, which stays open; the
+// as "Каждый месяц" on the recurring page: "Собран по всем вашим счетам,
+// суммы в UZS", "Собран по счетам «Карта» и «Вклад», суммы в USD по курсу". The accounts are ticked in their menu, which stays open; the
 // currency is one of the workspace's (ShownCurrency).
 const props = defineProps<{ r: ReportState }>();
 const { accounts, accountIds, setAccounts } = props.r.scope;
@@ -22,8 +22,8 @@ const chosenAccounts = computed(() =>
 );
 const accountsText = computed(() => {
   const names = chosenAccounts.value.map(label);
-  if (!names.length) return t("report.all_accounts");
-  if (names.length === 1) return names[0]!;
+  if (!names.length) return t("report.all_your_accounts");
+  if (names.length === 1) return t("report.one_account", { name: names[0]! });
   if (names.length === 2) return t("report.accounts_two", { a: names[0]!, b: names[1]! });
   return t("report.accounts_more", { a: names[0]!, b: names[1]!, n: names.length - 2 });
 });
@@ -54,15 +54,18 @@ const many = computed(() => accounts.value.length > 1);
 </script>
 
 <template>
+  <!-- "Собран по всем вашим счетам, суммы в UZS"; "по курсу" when some of
+       it was estimated. The names stand in quotes after "счёту"/"счетам",
+       as written: nothing declines them. -->
   <p class="scope">
+    {{ t("report.here") }}
     <UiMenu v-if="many" :items="accountItems" :aria-label="t('report.which_accounts')">
       <template #trigger>
         <button type="button" class="part ui-action">{{ accountsText }}</button>
       </template>
     </UiMenu>
-    <template v-else>{{ accountsText }}</template>
-    {{ ` ${t("report.in_currency")} ` }}
-    <ShownCurrency />
+    <template v-else>{{ accountsText }}</template>{{ `, ${t("report.sums_in")} `
+    }}<ShownCurrency />{{ r.estimated.value ? ` ${t("report.by_rate")}` : "" }}
   </p>
 </template>
 
