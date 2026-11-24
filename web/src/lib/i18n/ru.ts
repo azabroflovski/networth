@@ -175,7 +175,7 @@ export const ru = {
   "auth.login_title": "Войдите или создайте аккаунт",
   "auth.terms": "Условия",
   "auth.privacy": "Конфиденциальность",
-  "app.name": "Нетворс",
+  "app.name": "networth",
   "auth.name": "Как вас зовут",
   "auth.email": "Почта",
   "auth.password": "Пароль",

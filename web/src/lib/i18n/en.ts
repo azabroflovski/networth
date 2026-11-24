@@ -178,7 +178,7 @@ export const en: Messages = {
   "auth.login_title": "Sign in or create an account",
   "auth.terms": "Terms",
   "auth.privacy": "Privacy",
-  "app.name": "Networth",
+  "app.name": "networth",
   "auth.name": "Your name",
   "auth.email": "Email",
   "auth.password": "Password",
