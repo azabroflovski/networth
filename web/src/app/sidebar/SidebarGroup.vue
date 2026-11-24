@@ -30,16 +30,14 @@ const emit = defineEmits<{ add: [] }>();
   align-items: center;
   margin-bottom: 2px;
 }
-/* A section's label, as labels over columns: small capitals set apart. */
+/* A section's label, as labels over columns: small and quiet. */
 .title {
   flex: 1;
   margin: 0;
   padding: 2px var(--space-2);
   color: var(--muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: 500;
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
 }
 .add {
   display: inline-grid;
