@@ -124,18 +124,21 @@ const missing = computed(() =>
   align-items: baseline;
   gap: 0 var(--space-2);
 }
+/* What it is made of opens on a click: "≈" says there is more to it, the
+   pointer finds it lit. */
 .figure {
-  padding: 0;
+  margin: 0 calc(-1 * var(--space-1));
+  padding: 0 var(--space-1);
   border: 0;
+  border-radius: var(--radius);
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
-  text-decoration: underline dotted var(--rule-strong);
-  text-underline-offset: 4px;
 }
-.figure:hover {
-  text-decoration-color: currentColor;
+.figure:hover,
+.figure[data-state="open"] {
+  background: var(--hover);
 }
 /* The currency code beside the figure, as a menu: quiet like a code. */
 .code {

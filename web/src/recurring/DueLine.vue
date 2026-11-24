@@ -87,21 +87,22 @@ const open = ref<string | null>(null);
 .due-line {
   color: var(--secondary);
 }
-/* A name is the way to pay it: plain text in the sentence, a quiet dotted
-   line under it, as the report's period menu. */
+/* A name is the way to pay it: a thin, pale line under it, darker under
+   the pointer; the sentence stays a sentence. */
 .due-name {
   padding: 0;
   border: 0;
   background: none;
   color: var(--fg);
   font: inherit;
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
+  font-weight: 500;
+  text-decoration: underline 1px var(--rule-strong);
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 .due-name:hover,
 .due-name[data-state="open"] {
-  text-decoration-style: solid;
+  text-decoration-color: currentColor;
 }
 .due-name.late {
   color: var(--danger);
