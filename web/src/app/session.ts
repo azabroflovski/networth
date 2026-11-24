@@ -4,7 +4,7 @@ import type { Identity, Provider, Session, User, Workspace } from "@/lib/api/typ
 import { type Locale, locale } from "@/lib/i18n";
 import type { MoneyFormat } from "@/lib/money";
 import { moneyFormat } from "@/lib/money/show";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 
 const storageKey = "workspace";
 

@@ -3,7 +3,7 @@ import { ref } from "vue";
 import { createTag, deleteTag, renameTag } from "@/workspace/tags";
 import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
 

@@ -7,7 +7,7 @@ import { ask } from "@/ui/confirm";
 import { loadCurrencies, loadWorkspace } from "@/workspace/load";
 import { timeZoneOptions } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import { session } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import AccountsStep from "@/welcome/AccountsStep.vue";

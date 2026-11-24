@@ -6,7 +6,7 @@ import { loadMoreTransactions, loadTransactions } from "@/workspace/transactionL
 import { markFresh, store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import { usePeriod } from "@/period/period";
-import { failedToLoad, showInfo } from "@/ui/notice";
+import { failedToLoad, showInfo } from "@/app/notice";
 import EmptyMonth from "@/transactions/EmptyMonth.vue";
 import NothingFound from "@/transactions/NothingFound.vue";
 import EntryForm from "@/transactions/EntryForm.vue";

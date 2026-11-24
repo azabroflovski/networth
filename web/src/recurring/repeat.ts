@@ -2,7 +2,7 @@ import type { Transaction } from "@/lib/api/types";
 import { createRecurring } from "@/workspace/recurring";
 import { ask } from "@/ui/confirm";
 import { t } from "@/lib/i18n";
-import { failedToSave, showInfo } from "@/ui/notice";
+import { failedToSave, showInfo } from "@/app/notice";
 import { SYSTEM_ACCOUNT_TYPES } from "@/transactions/rows";
 
 // "Repeat every month" turns a paid operation into a recurring one; the

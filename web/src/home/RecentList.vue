@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { dayText } from "@/composer/describe";
+import { dayText } from "@/lib/i18n/days";
 import type { Transaction } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
 import { mainCurrency } from "@/rates/choice";

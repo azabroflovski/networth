@@ -5,7 +5,7 @@ import { exponentOf, negate, toDecimal, toMinor } from "@/lib/money";
 import { setBalance } from "@/workspace/accounts";
 import { example, t } from "@/lib/i18n";
 import { moneyExact } from "@/lib/money/show";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import { categoryOptions } from "@/transactions/options";
 import { LIABILITY_TYPES } from "@/transactions/rows";
 import UiAmountField from "@/ui/UiAmountField.vue";

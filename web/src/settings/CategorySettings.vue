@@ -6,7 +6,7 @@ import type { Category } from "@/lib/api/types";
 import { createCategory, updateCategory } from "@/workspace/categories";
 import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import UiButton from "@/ui/UiButton.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiTabs from "@/ui/UiTabs.vue";

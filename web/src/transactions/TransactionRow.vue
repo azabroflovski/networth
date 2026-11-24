@@ -17,7 +17,7 @@ import { locale, t } from "@/lib/i18n";
 import { exponentOf } from "@/lib/money";
 import { mainCurrency } from "@/rates/choice";
 import { repeat, repeatable } from "@/recurring/repeat";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiDatePicker from "@/ui/UiDatePicker.vue";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
@@ -154,7 +154,8 @@ async function changeDate(date: string) {
 
     <span class="cell with-tags" :class="{ locked: !formEditable(tx) }">
       <UiInlineCombobox
-        class="quiet muted"
+        quiet
+        class="muted"
         searchable
         :editing="cells.isEditing(tx.id, 'other')"
         :value="cellValue(tx, 'other')"
@@ -181,7 +182,8 @@ async function changeDate(date: string) {
 
     <span v-if="!accountId" class="cell account-cell" :class="{ locked: !formEditable(tx) }">
       <UiInlineCombobox
-        class="quiet muted"
+        quiet
+        class="muted"
         searchable
         :editing="cells.isEditing(tx.id, 'account')"
         :value="cellValue(tx, 'account')"

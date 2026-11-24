@@ -6,7 +6,7 @@ import { store } from "@/workspace/store";
 import { formatDay } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import { when } from "@/workspace/jobs";
-import { failedToLoad } from "@/ui/notice";
+import { failedToLoad } from "@/app/notice";
 import { formatRate } from "@/rates/format";
 import UiSelect from "@/ui/UiSelect.vue";
 import UiTextField from "@/ui/UiTextField.vue";

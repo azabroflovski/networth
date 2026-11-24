@@ -13,5 +13,23 @@
         "allow": ["**/*.css"]
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/**", "!@/lib/**", "!@/ui/**"],
+                "message": "ui/ shows and behaves; it imports only lib/ and ui/, what to show comes through props."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

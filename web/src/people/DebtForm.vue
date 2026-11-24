@@ -4,7 +4,7 @@ import { RouterLink } from "vue-router";
 import { exponentOf } from "@/lib/money";
 import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiCombobox, { type Option } from "@/ui/UiCombobox.vue";

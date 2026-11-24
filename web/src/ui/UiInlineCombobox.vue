@@ -19,6 +19,9 @@ const props = defineProps<{
   none?: string;
   // The text of what holds it (a chip): no frame, width or padding of its own.
   bare?: boolean;
+  // In a table's rows, where every cell would carry one: the caret shows only
+  // under the pointer.
+  quiet?: boolean;
 }>();
 const emit = defineEmits<{ save: [value: string]; clear: [] }>();
 
@@ -62,7 +65,7 @@ function onOpen(open: boolean) {
   <UiSelect
     v-if="short"
     inline
-    :class="{ bare }"
+    :class="{ bare, quiet }"
     :model-value="value ?? undefined"
     :options="options"
     :placeholder="placeholder"
@@ -82,7 +85,7 @@ function onOpen(open: boolean) {
   <span
     v-else
     class="ui-inline-choice"
-    :class="{ disabled, bare, empty: !value }"
+    :class="{ disabled, bare, quiet, empty: !value }"
     tabindex="0"
     @click="start"
     @keydown.enter="start"

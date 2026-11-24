@@ -4,7 +4,7 @@ import { type AccountValues, isOwed, KIND_GROUPS as groups, type Kind } from "./
 import { exponentOf, localCurrency } from "@/lib/money";
 import { store } from "@/workspace/store";
 import { example, t } from "@/lib/i18n";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiBadge from "@/ui/UiBadge.vue";
 import UiButton from "@/ui/UiButton.vue";

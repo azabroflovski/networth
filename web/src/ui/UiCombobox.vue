@@ -14,8 +14,7 @@ import {
 } from "reka-ui";
 import { t } from "@/lib/i18n";
 
-// `chip`: how a chosen option reads where it is shown alone (UiLabelField,
-// UiInlineCombobox).
+// `chip`: how a chosen option reads where it is shown alone (UiInlineCombobox).
 export type Option = { value: string; label: string; group?: string; hint?: string; chip?: string };
 
 // `none` names a first option that takes the choice back (to null), offered

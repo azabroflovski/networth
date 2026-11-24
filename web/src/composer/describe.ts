@@ -2,7 +2,7 @@ import { leftAfter } from "@/accounts/own";
 import type { DuePayment, Transaction } from "@/lib/api/types";
 import { toRow } from "@/transactions/rows";
 import type { Item } from "@/command/command";
-import { formatDay, localDate, shiftDays } from "@/lib/dates";
+import { formatDay } from "@/lib/dates";
 import { dueTitle } from "@/recurring/targets";
 import { exponentOf, negate, toDecimal, toMinor, typedAmount } from "@/lib/money";
 import { store } from "@/workspace/store";
@@ -47,13 +47,6 @@ export function leftText(draft: Draft, accountId: string | null = accountOf(draf
   if (left === null) return "";
   const amount = money(toDecimal(left < 0n ? -left : left, exponent), account.currency);
   return t(left < 0n ? "palette.short" : "palette.left", { money: amount });
-}
-
-// A day as said near today: "сегодня", "вчера", else "16 ноября".
-export function dayText(date: string) {
-  if (date === localDate()) return t("date.today_short");
-  if (date === shiftDays(localDate(), -1)) return t("date.yesterday_short");
-  return formatDay(date, locale.value);
 }
 
 const accountName = (id: string | null) => store.accounts.find((a) => a.id === id)?.name ?? "";

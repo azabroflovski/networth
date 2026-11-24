@@ -3,7 +3,7 @@ import { onMounted, ref } from "vue";
 import type { Session } from "@/lib/api/types";
 import { ask } from "@/ui/confirm";
 import { locale, t } from "@/lib/i18n";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import { endOtherSessions, endSession, listSessions } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import { describeDevice } from "./device";

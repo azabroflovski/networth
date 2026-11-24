@@ -4,7 +4,7 @@ import { currencyOptions } from "@/rates/choice";
 import { refresh } from "@/workspace/load";
 import { timeZoneOptions } from "@/lib/dates";
 import { t } from "@/lib/i18n";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import { workspace } from "@/app/session";
 import DangerZone from "@/settings/DangerZone.vue";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";

@@ -6,7 +6,7 @@ import { clearRate, currencyRates, setRate } from "@/workspace/rates";
 import { refresh } from "@/workspace/load";
 import { locale, t } from "@/lib/i18n";
 import { retryText, useJob, when } from "@/workspace/jobs";
-import { failedToLoad, failedToSave } from "@/ui/notice";
+import { failedToLoad, failedToSave } from "@/app/notice";
 import { rateSource } from "@/rates/describe";
 import { formatRate } from "@/rates/format";
 import { session } from "@/app/session";

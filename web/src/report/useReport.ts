@@ -15,7 +15,7 @@ import { exponentOf, isZero, negate, sumDecimals } from "@/lib/money";
 import { money } from "@/lib/money/show";
 import { usePeriod, wholeMonth } from "@/period/period";
 import { mostAccountsFirst, useMoneyView } from "@/rates/choice";
-import { failedToLoad } from "@/ui/notice";
+import { failedToLoad } from "@/app/notice";
 import { budgetReport, incomeExpense, netWorthHistory, netWorthOn } from "@/workspace/reports";
 import { store } from "@/workspace/store";
 import { transactionTotals } from "@/workspace/transactions";

@@ -3,7 +3,7 @@ import { ask } from "@/ui/confirm";
 import { setBudget } from "@/workspace/categories";
 import { t } from "@/lib/i18n";
 import { isZero } from "@/lib/money";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 
 type Target = { id: string; name: string; limit?: string | null };
 

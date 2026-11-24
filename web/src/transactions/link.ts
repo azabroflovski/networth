@@ -1,6 +1,6 @@
 import type { Transaction } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
-import { showInfo } from "@/ui/notice";
+import { showInfo } from "@/app/notice";
 
 // A link to the operation for anyone in the workspace (?op=, the operations
 // page opens on its day).

@@ -1,6 +1,6 @@
 import { onUnmounted, ref } from "vue";
 import type { Transaction } from "@/lib/api/types";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import { remove } from "@/workspace/transactions";
 
 // A deleted row disappears at once; the deletion is sent only when the undo

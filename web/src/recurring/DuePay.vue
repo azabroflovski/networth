@@ -7,7 +7,7 @@ import { remove } from "@/workspace/transactions";
 import { store } from "@/workspace/store";
 import { daysBetween, localDate } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
-import { failedToSave, showInfo } from "@/ui/notice";
+import { failedToSave, showInfo } from "@/app/notice";
 import { categoryName } from "@/transactions/options";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";

@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import type { Invitation, Member } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
-import { failedToLoad, failedToSave } from "@/ui/notice";
+import { failedToLoad, failedToSave } from "@/app/notice";
 import { session, workspace } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";

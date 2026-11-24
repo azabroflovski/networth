@@ -5,7 +5,7 @@ import type { NewRecurring } from "@/workspace/recurring";
 import { store } from "@/workspace/store";
 import { localDate } from "@/lib/dates";
 import { example, t } from "@/lib/i18n";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import { accountOptions } from "@/transactions/options";
 import { recentAccounts } from "@/accounts/recent";
 import UiAmountField from "@/ui/UiAmountField.vue";

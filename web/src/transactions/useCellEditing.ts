@@ -4,7 +4,7 @@ import { t } from "@/lib/i18n";
 import { exponentOf, isZero, negate } from "@/lib/money";
 import { moneyExact } from "@/lib/money/show";
 import type { Option } from "@/ui/UiCombobox.vue";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import { store } from "@/workspace/store";
 import { update } from "@/workspace/transactions";
 import { type Draft, draftOf, emptyDraft, inputOf } from "./draft";

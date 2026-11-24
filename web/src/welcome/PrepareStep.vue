@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import type { Invitation } from "@/lib/api/types";
 import { timeZoneOptions } from "@/lib/dates";
 import { LANGUAGES, type Locale, locale, t } from "@/lib/i18n";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import { session, setLanguage } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiField from "@/ui/UiField.vue";

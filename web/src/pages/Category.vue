@@ -10,7 +10,7 @@ import { exponentOf, isZero, toMinor } from "@/lib/money";
 import { store } from "@/workspace/store";
 import { formatMonthSince, localDate, monthRange } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
-import { failedToLoad } from "@/ui/notice";
+import { failedToLoad } from "@/app/notice";
 import NotFoundPlace from "@/app/NotFoundPlace.vue";
 import { useLimitEditor } from "@/category/limit";
 import MonthBars from "@/category/MonthBars.vue";

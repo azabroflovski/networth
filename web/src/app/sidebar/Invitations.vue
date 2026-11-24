@@ -7,7 +7,7 @@ import type { Invitation } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
 import UiBadge from "@/ui/UiBadge.vue";
 import UiButton from "@/ui/UiButton.vue";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import { acceptInvitation, declineInvitation, myInvitations } from "@/workspace/workspaces";
 import { session } from "../session";
 

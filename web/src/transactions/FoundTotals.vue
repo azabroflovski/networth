@@ -7,7 +7,7 @@ import { transactionTotals } from "@/workspace/transactions";
 import type { Range } from "@/workspace/transactionList";
 import { t } from "@/lib/i18n";
 import { isZero } from "@/lib/money";
-import { failedToLoad } from "@/ui/notice";
+import { failedToLoad } from "@/app/notice";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiNote from "@/ui/UiNote.vue";
 

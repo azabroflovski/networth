@@ -12,7 +12,7 @@ import { ask } from "@/ui/confirm";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import UiTableHead from "@/ui/UiTableHead.vue";
 import UiTableRow from "@/ui/UiTableRow.vue";
 import { deleteRecurring, unskipRecurring, updateRecurring } from "@/workspace/recurring";
@@ -116,7 +116,7 @@ function plainAmount(item: Recurring) {
       </span>
       <span class="cell target">
         <UiInlineCombobox
-          class="quiet"
+          quiet
           :value="targetValue(item)"
           :options="targetOptions(item.account_id)"
           searchable
@@ -126,7 +126,7 @@ function plainAmount(item: Recurring) {
       </span>
       <span class="cell account">
         <UiInlineCombobox
-          class="quiet"
+          quiet
           :value="item.account_id"
           :options="accountOptions"
           searchable
@@ -144,7 +144,7 @@ function plainAmount(item: Recurring) {
       </span>
       <span class="cell schedule">
         <UiInlineCombobox
-          class="quiet"
+          quiet
           :value="`${item.unit}:${item.every}`"
           :options="scheduleOptions(`${item.unit}:${item.every}`)"
           @save="(value) => save(item, parseSchedule(value))"

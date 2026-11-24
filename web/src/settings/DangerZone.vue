@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { formatDay, localDate } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import { workspace } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiTextField from "@/ui/UiTextField.vue";

@@ -4,7 +4,7 @@ import ActivityList from "@/activity/ActivityList.vue";
 import type { ActivityEvent } from "@/lib/api/types";
 import { activityLog } from "@/workspace/activity";
 import { t } from "@/lib/i18n";
-import { failedToLoad } from "@/ui/notice";
+import { failedToLoad } from "@/app/notice";
 import { session } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";

@@ -4,7 +4,7 @@ import type { Account, AccountRemoval } from "@/lib/api/types";
 import { accountRemoval, deleteAccount, updateAccount } from "@/workspace/accounts";
 import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
-import { failedToSave } from "@/ui/notice";
+import { failedToSave } from "@/app/notice";
 import UiBadge from "@/ui/UiBadge.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiDialog from "@/ui/UiDialog.vue";

@@ -11,7 +11,7 @@ import { updatePerson } from "@/workspace/people";
 import { formatDay } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import { money } from "@/lib/money/show";
-import { failedToLoad, failedToSave } from "@/ui/notice";
+import { failedToLoad, failedToSave } from "@/app/notice";
 import { plain, stateOf } from "@/people/debt";
 import DebtHistory from "@/people/DebtHistory.vue";
 import DebtMoves from "@/people/DebtMoves.vue";

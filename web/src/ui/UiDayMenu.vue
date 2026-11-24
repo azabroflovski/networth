@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { dayText } from "@/composer/describe";
 import { localDate, shiftDays } from "@/lib/dates";
+import { dayText } from "@/lib/i18n/days";
 import { t } from "@/lib/i18n";
 import UiDatePicker from "./UiDatePicker.vue";
 import UiMenu, { type MenuItem } from "./UiMenu.vue";

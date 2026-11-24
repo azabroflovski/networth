@@ -6,7 +6,7 @@ import type { Identity, Provider } from "@/lib/api/types";
 import { ask } from "@/ui/confirm";
 import { formatDate, localDate } from "@/lib/dates";
 import { errorText, locale, t } from "@/lib/i18n";
-import { failedToSave, showInfo } from "@/ui/notice";
+import { failedToSave, showInfo } from "@/app/notice";
 import { providerLook } from "@/app/providers";
 import {
   identities,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhList, PhMagnifyingGlass, PhWarningCircle, PhX } from "@phosphor-icons/vue";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import { failedToLoad, notice, noticeAction, noticeKind, runNoticeAction } from "@/ui/notice";
+import { failedToLoad, notice, noticeAction, noticeKind, runNoticeAction } from "@/app/notice";
 import { useRoute } from "vue-router";
 import { t } from "@/lib/i18n";
 import AppSidebar from "@/app/AppSidebar.vue";

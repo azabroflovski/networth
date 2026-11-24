@@ -17,7 +17,7 @@ import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import { isZero, negate } from "@/lib/money";
 import { usePeriod } from "@/period/period";
-import { failedToLoad, failedToSave } from "@/ui/notice";
+import { failedToLoad, failedToSave } from "@/app/notice";
 import UiAddButton from "@/ui/UiAddButton.vue";
 import NotFoundPlace from "@/app/NotFoundPlace.vue";
 import EmptyMonth from "@/transactions/EmptyMonth.vue";

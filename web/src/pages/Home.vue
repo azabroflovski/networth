@@ -17,7 +17,7 @@ import Soon from "@/recurring/Soon.vue";
 import UiAddButton from "@/ui/UiAddButton.vue";
 import UiCallout from "@/ui/UiCallout.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
-import { failedToLoad } from "@/ui/notice";
+import { failedToLoad } from "@/app/notice";
 import { store } from "@/workspace/store";
 import { recentTransactions } from "@/workspace/transactions";
 

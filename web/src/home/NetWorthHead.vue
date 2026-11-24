@@ -7,7 +7,7 @@ import { locale, t } from "@/lib/i18n";
 import { isZero, negate, sumDecimals } from "@/lib/money";
 import { money } from "@/lib/money/show";
 import Estimate from "@/rates/Estimate.vue";
-import { failedToLoad } from "@/ui/notice";
+import { failedToLoad } from "@/app/notice";
 import UiMoney from "@/ui/UiMoney.vue";
 import { incomeExpense, netWorthOn, netWorthTotalIn } from "@/workspace/reports";
 import { store } from "@/workspace/store";

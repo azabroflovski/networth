@@ -5,7 +5,7 @@ import { personAccount } from "@/workspace/people";
 import { post, remove } from "@/workspace/transactions";
 import { t } from "@/lib/i18n";
 import { typedAmount } from "@/lib/money";
-import { failedToSave, showInfo } from "@/ui/notice";
+import { failedToSave, showInfo } from "@/app/notice";
 import { noteUse } from "@/command/palette";
 import { dueTitle } from "@/recurring/targets";
 import {

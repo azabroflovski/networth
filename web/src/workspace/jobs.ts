@@ -3,7 +3,7 @@ import { ApiError, api } from "@/lib/api/client";
 import type { JobStatus } from "@/lib/api/types";
 import { formatDay, localDate } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
-import { failedToLoad, failedToSave } from "@/ui/notice";
+import { failedToLoad, failedToSave } from "@/app/notice";
 import { session } from "@/app/session";
 import { ws } from "./path";
 
