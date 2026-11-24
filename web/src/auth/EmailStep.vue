@@ -4,11 +4,10 @@ import { ref } from "vue";
 import { t } from "@/lib/i18n";
 import UiButton from "@/ui/UiButton.vue";
 import UiField from "@/ui/UiField.vue";
-import UiLink from "@/ui/UiLink.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 
-// The first step: the email, and the way in by it, a code (the default) or
-// the password, switched by the caption's link.
+// The first step: the email, and the password when signing in by it (the
+// way in is switched under the button, by the page).
 defineProps<{ error?: string }>();
 const email = defineModel<string>("email", { required: true });
 const password = defineModel<string>("password", { required: true });
@@ -17,22 +16,17 @@ const visible = ref(false);
 </script>
 
 <template>
-  <div class="email">
-    <UiField :label="t('auth.email')" :error="error">
-      <UiTextField
-        v-model="email"
-        type="email"
-        autocomplete="email"
-        spellcheck="false"
-        :enterkeyhint="withPassword ? undefined : 'go'"
-        :placeholder="t('auth.email_placeholder')"
-        :invalid="!!error"
-      />
-    </UiField>
-    <UiLink class="other-way" @click="withPassword = !withPassword">
-      {{ withPassword ? t("auth.with_code") : t("auth.with_password") }}
-    </UiLink>
-  </div>
+  <UiField :label="t('auth.email')" :error="error">
+    <UiTextField
+      v-model="email"
+      type="email"
+      autocomplete="email"
+      spellcheck="false"
+      :enterkeyhint="withPassword ? undefined : 'go'"
+      :placeholder="t('auth.email_placeholder')"
+      :invalid="!!error"
+    />
+  </UiField>
 
   <UiField v-if="withPassword" :label="t('auth.password')">
     <span class="secret">
@@ -60,17 +54,6 @@ const visible = ref(false);
 </template>
 
 <style scoped>
-/* The other way in sits on the caption's line, at its end: outside the
-   <label>, which would else name the link instead of the field. */
-.email {
-  position: relative;
-}
-.other-way {
-  position: absolute;
-  top: 0;
-  right: 0;
-  font-size: var(--text-sm);
-}
 .secret {
   position: relative;
   display: block;

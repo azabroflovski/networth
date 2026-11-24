@@ -149,6 +149,8 @@ function submit() {
   return createAccount();
 }
 
+const year = new Date().getFullYear();
+
 const heading = computed(() =>
   step.value === "code"
     ? t("auth.code_title")
@@ -194,6 +196,12 @@ function signInWith(provider: Provider) {
           <template v-else>{{ t("auth.login") }}</template>
         </UiButton>
 
+        <!-- The other way in, quiet under the button: the code is the usual one. -->
+        <p v-if="step === 'email'" class="other-way">
+          <UiLink @click="withPassword = !withPassword">
+            {{ withPassword ? t("auth.with_code") : t("auth.with_password") }}
+          </UiLink>
+        </p>
         <p v-if="step === 'code'" class="links">
           <UiLink :disabled="wait > 0 || busy" @click="askCode">
             {{ wait > 0 ? t("auth.resend_in", { seconds: wait }) : t("auth.resend") }}
@@ -221,8 +229,12 @@ function signInWith(provider: Provider) {
       </template>
     </div>
 
-    <footer class="language">
+    <!-- The terms and privacy pages are to come: their links lead nowhere yet. -->
+    <footer class="foot">
       <UiSelect v-model="locale" inline :options="LANGUAGES" :aria-label="t('profile.language')" />
+      <a href="#" class="ui-quiet-line" @click.prevent>{{ t("auth.terms") }}</a>
+      <a href="#" class="ui-quiet-line" @click.prevent>{{ t("auth.privacy") }}</a>
+      <span>© {{ year }} {{ t("app.name") }}</span>
     </footer>
   </main>
 </template>
@@ -293,10 +305,28 @@ h1 {
   flex-direction: column;
   gap: var(--space-2);
 }
-/* At the foot of the screen, apart from the form: small and quiet. */
-.language {
+/* At the foot of the screen, apart from the form, small and quiet: the
+   language, the terms, the copyright. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
   padding-top: var(--space-6);
   color: var(--muted);
   font-size: var(--text-sm);
+}
+.other-way {
+  margin: 0;
+  font-size: var(--text-sm);
+  text-align: center;
+}
+/* On a phone near the top, after the rules above: the keyboard does not
+   cover the field. */
+@media (max-width: 599px) {
+  .column {
+    margin-top: 6vh;
+  }
 }
 </style>
