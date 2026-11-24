@@ -63,7 +63,7 @@ const missing = computed(() =>
 <template>
   <span class="estimate">
     <PopoverRoot>
-      <PopoverTrigger class="figure">
+      <PopoverTrigger class="figure ui-hover-fill">
         ≈
         <UiMoney :value="total.amount" :currency="total.currency" :code="!switching" />
       </PopoverTrigger>
@@ -104,7 +104,7 @@ const missing = computed(() =>
           </ul>
           <p v-if="missing && !total.parts?.length" class="ui-estimate-missing">{{ missing }}</p>
           <p v-if="footer" class="ui-estimate-quiet">{{ footer }}</p>
-          <RouterLink :to="{ query: { settings: 'rates' } }" class="ui-estimate-link">
+          <RouterLink :to="{ query: { settings: 'rates' } }" class="ui-estimate-link ui-quiet-line">
             {{ t("total.rates_link") }} →
           </RouterLink>
         </PopoverContent>
@@ -124,21 +124,10 @@ const missing = computed(() =>
   align-items: baseline;
   gap: 0 var(--space-2);
 }
-/* What it is made of opens on a click: "≈" says there is more to it, the
-   pointer finds it lit. */
+/* Its look is ui-hover-fill's: only the text is set here. */
 .figure {
-  margin: 0 calc(-1 * var(--space-1));
-  padding: 0 var(--space-1);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
   color: inherit;
   font: inherit;
-  cursor: pointer;
-}
-.figure:hover,
-.figure[data-state="open"] {
-  background: var(--hover);
 }
 /* The currency code beside the figure, as a menu: quiet like a code. */
 .code {
@@ -215,9 +204,5 @@ const missing = computed(() =>
 }
 .ui-estimate-link {
   color: var(--accent);
-  text-decoration: none;
-}
-.ui-estimate-link:hover {
-  text-decoration: underline;
 }
 </style>

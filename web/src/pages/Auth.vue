@@ -244,15 +244,24 @@ function signInWith(provider: Provider) {
 
         <p class="links">
           <template v-if="step === 'email'">
-            <button type="button" class="link" @click="withPassword = !withPassword">
+            <button
+              type="button"
+              class="link ui-action ui-quiet-line"
+              @click="withPassword = !withPassword"
+            >
               {{ withPassword ? t("auth.with_code") : t("auth.with_password") }}
             </button>
           </template>
           <template v-else-if="step === 'code'">
-            <button type="button" class="link" :disabled="wait > 0 || busy" @click="askCode">
+            <button
+              type="button"
+              class="link ui-action ui-quiet-line"
+              :disabled="wait > 0 || busy"
+              @click="askCode"
+            >
               {{ wait > 0 ? t("auth.resend_in", { seconds: wait }) : t("auth.resend") }}
             </button>
-            <button type="button" class="link" @click="step = 'email'">
+            <button type="button" class="link ui-action ui-quiet-line" @click="step = 'email'">
               {{ t("auth.other_email") }}
             </button>
           </template>
@@ -383,9 +392,6 @@ h1 {
 .link:disabled {
   color: var(--muted);
   cursor: default;
-}
-.link:not(:disabled):hover {
-  text-decoration: underline;
 }
 .or {
   display: flex;

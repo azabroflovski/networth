@@ -104,7 +104,7 @@ const share = computed(() => {
   <UiLead v-if="sides.length" class="story">
     <UiMenu :items="perMenu" :aria-label="t('recurring.per_label')">
       <template #trigger>
-        <button type="button" class="per">{{ t(`recurring.per.${per}`) }}</button>
+        <button type="button" class="per ui-action">{{ t(`recurring.per.${per}`) }}</button>
       </template>
     </UiMenu>
     <template v-for="(side, i) in sides" :key="side.key">
@@ -138,14 +138,9 @@ const share = computed(() => {
   font-size: var(--text-sm);
 }
 /* The period, as the first words: "Каждый месяц", the sentence's own text,
-   no caret; a dotted underline says it can be clicked, as on an estimate. */
+   no caret: its menu opens from it (ui-action). */
 .per {
   padding: 0;
-  text-decoration: underline dotted var(--rule-strong);
-  text-underline-offset: 4px;
-}
-.per:hover {
-  text-decoration-color: currentColor;
 }
 .amounts {
   color: var(--fg);

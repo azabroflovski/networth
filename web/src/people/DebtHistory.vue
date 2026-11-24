@@ -36,9 +36,11 @@ const shortSteps: Record<string, Parameters<typeof t>[0]> = {
   <h2 v-if="timeline.length" class="timeline-title">{{ t("transaction.history") }}</h2>
   <ol v-if="timeline.length" class="timeline">
     <li v-for="step in timeline" :key="`${step.tx.id}-${step.currency}`" class="step">
-      <RouterLink :to="{ name: 'transactions', query: { op: step.tx.id } }" class="date">{{
-        formatDay(step.tx.occurred_on, locale)
-      }}</RouterLink>
+      <RouterLink
+        :to="{ name: 'transactions', query: { op: step.tx.id } }"
+        class="date ui-quiet-line"
+        >{{ formatDay(step.tx.occurred_on, locale) }}</RouterLink
+      >
       <!-- One line: what happened, how much, from or to which account and
            what the user wrote about it. -->
       <span class="what">
@@ -94,7 +96,6 @@ const shortSteps: Record<string, Parameters<typeof t>[0]> = {
 .date {
   color: var(--muted);
   font-size: var(--text-sm);
-  text-decoration: none;
 }
 .what {
   display: flex;
@@ -163,6 +164,5 @@ const shortSteps: Record<string, Parameters<typeof t>[0]> = {
 }
 a.date:hover {
   color: var(--fg);
-  text-decoration: underline;
 }
 </style>

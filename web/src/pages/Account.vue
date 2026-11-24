@@ -166,7 +166,7 @@ const settingBalance = ref(false);
         <template v-if="account.person_id">
           ·
           <RouterLink
-            class="person-link"
+            class="person-link ui-quiet-line"
             :to="{ name: 'person', params: { id: account.person_id } }"
             >{{ t("person.all_debts") }}</RouterLink
           >
@@ -183,7 +183,7 @@ const settingBalance = ref(false);
            under it; the page beneath does not move. -->
       <PopoverRoot v-model:open="settingBalance">
         <PopoverTrigger
-          class="balance"
+          class="balance ui-hover-fill"
           :disabled="!!account.archived_at"
           v-tip="account.archived_at || settingBalance ? undefined : t('balance.title')"
         >
@@ -272,22 +272,12 @@ const settingBalance = ref(false);
 }
 .balance {
   display: block;
-  padding: 0;
-  border: 0;
-  background: none;
+  width: fit-content;
   color: inherit;
   font: inherit;
   font-size: var(--text-figure);
   letter-spacing: var(--tracking-tight);
   font-weight: 600;
-  cursor: pointer;
-}
-.balance:disabled {
-  cursor: default;
-}
-.balance:not(:disabled):hover {
-  text-decoration: underline dotted;
-  text-underline-offset: 6px;
 }
 .balance .negative {
   color: var(--danger);
@@ -311,6 +301,5 @@ const settingBalance = ref(false);
 }
 .person-link {
   color: var(--accent);
-  text-decoration: none;
 }
 </style>

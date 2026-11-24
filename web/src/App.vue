@@ -76,7 +76,12 @@ watch(
   <div v-if="notice" class="notice" role="alert">
     <PhWarningCircle v-if="noticeKind === 'error'" class="notice-icon" weight="fill" />
     <span class="notice-text">{{ notice }}</span>
-    <button v-if="noticeAction" type="button" class="notice-action" @click="runNoticeAction">
+    <button
+      v-if="noticeAction"
+      type="button"
+      class="notice-action ui-action"
+      @click="runNoticeAction"
+    >
       {{ noticeAction.label }}
     </button>
     <button type="button" class="notice-close" v-tip="t('dialog.close')" @click="notice = null">
@@ -202,7 +207,6 @@ watch(
 }
 .notice-action {
   font-weight: 600;
-  text-decoration: underline;
 }
 .notice-close {
   display: grid;

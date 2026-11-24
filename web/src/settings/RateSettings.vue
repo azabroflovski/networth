@@ -85,7 +85,10 @@ const status = computed(() => {
 
 <template>
   <template v-if="source !== null && rates">
-    <RouterLink :to="{ query: { ...route.query, source: undefined } }" class="link back">
+    <RouterLink
+      :to="{ query: { ...route.query, source: undefined } }"
+      class="link back ui-quiet-line"
+    >
       ← {{ t("rates.back") }}
     </RouterLink>
     <SourceRates v-model="source" :base="base" />
@@ -126,7 +129,7 @@ const status = computed(() => {
     </ul>
     <p v-else class="note">{{ t("rates.single") }}</p>
 
-    <RouterLink :to="{ query: { ...route.query, source: '' } }" class="link">
+    <RouterLink :to="{ query: { ...route.query, source: '' } }" class="link ui-quiet-line">
       {{ t("rates.all") }} →
     </RouterLink>
   </template>
@@ -196,9 +199,10 @@ const status = computed(() => {
 .list + .link {
   margin-top: var(--space-3);
 }
+/* A way on, as UiLink: in the accent, its line under the pointer. */
 .link {
   display: inline-block;
-  text-decoration: none;
+  color: var(--accent);
 }
 .back {
   margin-bottom: var(--space-3);

@@ -29,7 +29,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
     v-if="link"
     v-tip="t('action.key', { key: 'N' })"
     type="button"
-    class="add-link"
+    class="add-link ui-action ui-quiet-line"
     @click="emit('click')"
   >
     <PhPlus /> {{ label ?? t("action.add") }}
@@ -56,9 +56,6 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
   color: var(--accent);
   font: inherit;
   cursor: pointer;
-}
-.add-link:hover {
-  text-decoration: underline;
 }
 @container (max-width: 640px) {
   .collapse .label,

@@ -90,11 +90,11 @@ function tone(c: Change) {
     </UiTableHead>
     <UiTableRow v-for="row in rows" :key="row.id ?? 'none'" still class="row">
       <span class="name">
-        <RouterLink :to="link(row)">{{ row.name }}</RouterLink>
+        <RouterLink :to="link(row)" class="ui-quiet-line">{{ row.name }}</RouterLink>
         <span v-if="row.subs.length" class="subs">
           {{ row.subs.map((sub) => `${sub.name} ${short(sub.total)}`).join(" · ") }}
         </span>
-        <RouterLink v-else-if="!row.id" :to="link(row)" class="subs sort-out">
+        <RouterLink v-else-if="!row.id" :to="link(row)" class="subs sort-out ui-quiet-line">
           {{ t("report.sort_out_note") }} →
         </RouterLink>
       </span>
@@ -185,10 +185,6 @@ function tone(c: Change) {
 }
 .name a {
   color: var(--fg);
-  text-decoration: none;
-}
-.name a:hover {
-  text-decoration: underline;
 }
 .subs {
   display: block;
@@ -213,10 +209,6 @@ function tone(c: Change) {
 }
 .sort-out {
   color: var(--accent);
-  text-decoration: none;
-}
-.sort-out:hover {
-  text-decoration: underline;
 }
 /* A limit changed in place: a soft fill on hover. */
 .editable {

@@ -12,7 +12,10 @@ withDefaults(
 </script>
 
 <template>
-  <button :type="type" :class="['btn', variant, { icon }]">
+  <button
+    :type="type"
+    :class="['btn', variant, { icon, 'ui-action ui-quiet-line': variant === 'link' }]"
+  >
     <slot />
   </button>
 </template>
@@ -85,10 +88,8 @@ withDefaults(
 }
 .link:hover {
   background: none;
-  text-decoration: underline;
 }
 .link:disabled {
   opacity: 0.4;
-  text-decoration: none;
 }
 </style>

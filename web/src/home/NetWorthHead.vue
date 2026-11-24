@@ -124,7 +124,11 @@ const month = computed(() => {
       <Estimate :total="total" :options="totalCurrencies" :on="localDate()" @in="showIn" />
     </p>
     <template v-else-if="worth[0]">
-      <RouterLink v-tip="t('networth.subtitle')" :to="{ name: 'report' }" class="hello-worth">
+      <RouterLink
+        v-tip="t('networth.subtitle')"
+        :to="{ name: 'report' }"
+        class="hello-worth ui-hover-fill"
+      >
         <UiMoney :value="worth[0].net" :currency="worth[0].currency" />
       </RouterLink>
       <p v-if="worth.length > 1" class="hello-rest">
@@ -174,14 +178,13 @@ const month = computed(() => {
   font-weight: 400;
 }
 .hello-worth {
-  margin: 0;
+  margin-block: 0;
   color: var(--fg);
   font-size: var(--text-figure);
   letter-spacing: var(--tracking-tight);
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.2;
-  text-decoration: none;
 }
 .hello-worth :deep(.code) {
   font-size: 0.45em;

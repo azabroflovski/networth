@@ -120,6 +120,56 @@ kbd {
   display: block;
 }
 
+/* Text one can click: a link leads elsewhere (a solid line), an action
+   (ui-action) does something here, opens a menu or a card (dotted). The
+   line is thin and pale, darker under the pointer. In a sentence it is
+   always there; on a row's own name (ui-quiet-line) only under the pointer.
+   A figure takes a fill instead (ui-hover-fill). */
+a,
+.ui-action {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--link-line);
+  text-underline-offset: var(--link-offset);
+  cursor: pointer;
+}
+.ui-action {
+  text-decoration-style: dotted;
+}
+.ui-quiet-line {
+  text-decoration-color: transparent;
+}
+a:hover,
+.ui-action:hover,
+.ui-action[data-state="open"] {
+  text-decoration-color: currentColor;
+}
+.ui-action:disabled {
+  text-decoration-color: transparent;
+  cursor: default;
+}
+/* A figure one can click (a day's total, a balance, the net worth): no line
+   under the number, a soft fill around it under the pointer, set in its
+   margin so the number does not move. */
+.ui-hover-fill {
+  margin-inline: -0.2em;
+  padding-inline: 0.2em;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ui-hover-fill:hover,
+.ui-hover-fill[data-state="open"] {
+  background: var(--hover);
+}
+.ui-hover-fill:disabled {
+  background: none;
+  cursor: default;
+}
+
 /* v-tip: the hint under an icon button. */
 .ui-tooltip {
   position: fixed;

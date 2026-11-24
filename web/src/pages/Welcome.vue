@@ -91,7 +91,7 @@ const primary = () => (draft.step === "prepare" ? (draft.step = "accounts") : cr
     <AppLogo />
     <header class="head">
       <span>{{ t("welcome.step", { n: index + 1, total: steps.length }) }}</span>
-      <button v-if="another" type="button" class="link" @click="cancel">
+      <button v-if="another" type="button" class="link ui-action ui-quiet-line" @click="cancel">
         {{ t("edit.cancel") }}
       </button>
     </header>
@@ -145,7 +145,6 @@ const primary = () => (draft.step === "prepare" ? (draft.step = "accounts") : cr
 }
 .link:hover {
   color: var(--fg);
-  text-decoration: underline;
 }
 .bar {
   display: flex;

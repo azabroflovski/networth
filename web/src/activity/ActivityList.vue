@@ -40,7 +40,7 @@ const opens = (event: ActivityEvent) =>
         <RouterLink
           v-if="opens(event)"
           :to="{ name: 'transactions', query: { op: event.subject_id } }"
-          class="subject"
+          class="subject ui-quiet-line"
           >{{ eventTitle(event) }}</RouterLink
         >
         <span v-else>{{ eventTitle(event) }}</span>
@@ -89,12 +89,5 @@ h2 {
 }
 .detail {
   font-size: var(--text-sm);
-}
-.subject {
-  color: inherit;
-  text-decoration: none;
-}
-.subject:hover {
-  text-decoration: underline;
 }
 </style>

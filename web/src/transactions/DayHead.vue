@@ -37,7 +37,7 @@ function label() {
     <button
       v-else
       type="button"
-      class="day-link"
+      class="day-link ui-action ui-quiet-line"
       v-tip="t('period.show_day')"
       @click="setPeriod({ from: date, to: date })"
     >
@@ -96,7 +96,6 @@ function label() {
 }
 .day-link:hover {
   color: var(--fg);
-  text-decoration: underline;
 }
 .day-spent {
   display: flex;

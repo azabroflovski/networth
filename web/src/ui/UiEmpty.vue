@@ -12,7 +12,7 @@ const emit = defineEmits<{ action: [] }>();
 <template>
   <p v-if="line" class="ui-empty-line">
     {{ title }}
-    <button v-if="action" type="button" @click="emit('action')">
+    <button v-if="action" type="button" class="ui-action ui-quiet-line" @click="emit('action')">
       {{ action }} <PhArrowRight :size="12" />
     </button>
   </p>
@@ -59,8 +59,5 @@ p {
   color: var(--fg);
   font: inherit;
   cursor: pointer;
-}
-.ui-empty-line button:hover {
-  text-decoration: underline;
 }
 </style>

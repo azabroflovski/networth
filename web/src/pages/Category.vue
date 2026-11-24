@@ -278,10 +278,6 @@ const { editing, amount, save: saveLimit, onKey } = limit;
 .subs a {
   margin-right: var(--space-1);
   color: var(--fg);
-  text-decoration: none;
-}
-.subs a:hover {
-  text-decoration: underline;
 }
 .to-transactions {
   align-self: flex-start;

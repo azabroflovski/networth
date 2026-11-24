@@ -9,10 +9,10 @@ const emit = defineEmits<{ click: [] }>();
 </script>
 
 <template>
-  <RouterLink v-if="to" :to="to" class="ui-link">
+  <RouterLink v-if="to" :to="to" class="ui-link ui-quiet-line">
     <slot /><PhArrowRight v-if="arrow" :size="12" />
   </RouterLink>
-  <button v-else type="button" class="ui-link" @click="emit('click')">
+  <button v-else type="button" class="ui-link ui-action ui-quiet-line" @click="emit('click')">
     <slot /><PhArrowRight v-if="arrow" :size="12" />
   </button>
 </template>
@@ -27,10 +27,5 @@ const emit = defineEmits<{ click: [] }>();
   background: none;
   color: var(--accent);
   font: inherit;
-  text-decoration: none;
-  cursor: pointer;
-}
-.ui-link:hover {
-  text-decoration: underline;
 }
 </style>

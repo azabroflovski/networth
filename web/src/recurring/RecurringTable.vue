@@ -156,7 +156,7 @@ function plainAmount(item: Recurring) {
           :open="paying === item.id"
           @update:open="(now: boolean) => (paying = now ? item.id : null)"
         >
-          <PopoverTrigger class="late" v-tip="t('due.pay')">{{
+          <PopoverTrigger class="late ui-action ui-quiet-line" v-tip="t('due.pay')">{{
             formatDay(item.next_due_on, locale)
           }}</PopoverTrigger>
           <PopoverPortal>
@@ -192,10 +192,6 @@ function plainAmount(item: Recurring) {
   color: var(--danger);
   font: inherit;
   cursor: pointer;
-}
-.late:hover,
-.late[data-state="open"] {
-  text-decoration: underline;
 }
 .table {
   --cols: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 0.8fr) 130px 120px 150px 28px;
