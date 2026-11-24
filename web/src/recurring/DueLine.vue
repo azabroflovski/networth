@@ -11,7 +11,7 @@ import { dueTitle } from "./targets";
 import UiCallout from "@/ui/UiCallout.vue";
 
 // Payments due, said as a sentence set apart as something to do (UiCallout):
-// "Ждут оплаты интернет (уже 5 дней) и коммуналка", one sentence with no
+// "Ждут оплаты интернет и коммуналка", one sentence with no
 // full stop, as in every callout. Each name opens the paying card (DuePay) by it;
 // past three, the rest are counted, a way to the payments. On an account
 // page only its payments.
@@ -29,9 +29,11 @@ const due = computed(() =>
 const shown = computed(() => due.value.slice(0, SHOWN));
 const rest = computed(() => due.value.length - shown.value.length);
 
-// "уже 5 дней": what a late name alone does not say. The amount is not
-// said here: the card shows it on a click.
+// "уже 5 дней": what a late name alone does not say, said for a name alone
+// in the line; among several, the names stay a plain list, red when late,
+// the days in the card. The amount is not said here: the card shows it.
 function details(d: DuePayment) {
+  if (due.value.length > 1) return "";
   const days = daysBetween(d.due_on, localDate());
   if (days <= 0) return "";
   return t("due.late", {
@@ -56,7 +58,7 @@ const open = ref<string | null>(null);
 </script>
 
 <template>
-  <UiCallout v-if="due.length" :icon="PhClock" class="due-line">
+  <UiCallout v-if="due.length" :icon="PhClock" plain class="due-line">
     {{ t("due.waiting") }}
     <template v-for="(d, i) in shown" :key="d.recurring.id"
       >{{ before(i)
@@ -64,7 +66,7 @@ const open = ref<string | null>(null);
         :open="open === d.recurring.id"
         @update:open="(now: boolean) => (open = now ? d.recurring.id : null)"
       >
-        <PopoverTrigger class="due-name" :class="{ late: isLate(d) }">{{
+        <PopoverTrigger class="due-name ui-action" :class="{ late: isLate(d) }">{{
           dueTitle(d)
         }}</PopoverTrigger>
         <PopoverPortal>
@@ -87,8 +89,7 @@ const open = ref<string | null>(null);
 .due-line {
   color: var(--secondary);
 }
-/* A name is the way to pay it: a thin, pale line under it, darker under
-   the pointer; the sentence stays a sentence. */
+/* A name is the way to pay it: a card opens by it (ui-action). */
 .due-name {
   padding: 0;
   border: 0;
@@ -96,13 +97,6 @@ const open = ref<string | null>(null);
   color: var(--fg);
   font: inherit;
   font-weight: 500;
-  text-decoration: underline 1px var(--rule-strong);
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-.due-name:hover,
-.due-name[data-state="open"] {
-  text-decoration-color: currentColor;
 }
 .due-name.late {
   color: var(--danger);

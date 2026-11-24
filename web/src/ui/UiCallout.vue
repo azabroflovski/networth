@@ -10,9 +10,12 @@ import UiLink from "./UiLink.vue";
 // A light ground and a quiet icon, no frame: a sentence of the page set a
 // little apart. "problem", tinted red, for something that failed. `icon`
 // says what it is about when "i" says too little (a clock for payments).
+// `plain`: no ground, a line of the page's own text with its icon, for what
+// sits among other lines (payments due by the home page's field).
 withDefaults(
   defineProps<{
     tone?: "attention" | "problem";
+    plain?: boolean;
     icon?: Component;
     action?: string;
     to?: RouteLocationRaw;
@@ -23,7 +26,7 @@ const emit = defineEmits<{ act: [] }>();
 </script>
 
 <template>
-  <p class="ui-callout" :class="tone" :role="tone === 'problem' ? 'alert' : 'status'">
+  <p class="ui-callout" :class="[tone, { plain }]" :role="tone === 'problem' ? 'alert' : 'status'">
     <PhWarningCircle v-if="tone === 'problem'" class="icon" weight="fill" />
     <component :is="icon" v-else-if="icon" class="icon" />
     <PhInfo v-else class="icon" />
@@ -47,6 +50,10 @@ const emit = defineEmits<{ act: [] }>();
   border-radius: var(--radius-lg);
   background: var(--hover);
   line-height: 1.5;
+}
+.ui-callout.plain {
+  padding: 0;
+  background: none;
 }
 .ui-callout.problem {
   background: color-mix(in oklch, var(--danger) 8%, transparent);
