@@ -79,7 +79,8 @@ function finish(save: boolean) {
   cursor: text;
 }
 .inline-text:not(.disabled):hover {
-  background: var(--field);
+  background: var(--inline-hover);
+  box-shadow: var(--inline-hover-frame);
 }
 .inline-text.empty {
   color: var(--muted);

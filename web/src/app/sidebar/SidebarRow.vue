@@ -35,6 +35,10 @@ defineProps<{ to?: RouteLocationRaw; current?: boolean; muted?: boolean }>();
   text-align: left;
   text-decoration: none;
 }
+/* Apart a little: the lit one never touches the next. */
+.row + .row {
+  margin-top: 2px;
+}
 .row:hover,
 .row.current {
   background: var(--hover);

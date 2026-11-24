@@ -19,6 +19,10 @@
   --field: oklch(0% 0 0 / 0.04);
   --field-hover: oklch(0% 0 0 / 0.065);
   --field-focus: var(--field);
+  /* A value changed in place, under the pointer: the fill of the field it
+     opens into. A table's row, lit itself, makes it a framed window instead. */
+  --inline-hover: var(--field);
+  --inline-hover-frame: none;
   /* Focus is a ring set a little apart from what has it, not its frame:
      the same on fields (while typing) and on anything reached by keyboard. */
   --ring: color-mix(in oklch, var(--accent) 55%, transparent);

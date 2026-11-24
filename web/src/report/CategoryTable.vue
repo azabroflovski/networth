@@ -230,7 +230,8 @@ function tone(c: Change) {
   cursor: pointer;
 }
 .editable:hover {
-  background: var(--field);
+  background: var(--inline-hover);
+  box-shadow: var(--inline-hover-frame);
 }
 .limit-field {
   display: inline-flex;

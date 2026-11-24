@@ -76,6 +76,7 @@ const dueCount = computed(() => dueNow().length);
 .nav {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   margin-top: calc(-1 * var(--space-3));
 }
 .nav a,

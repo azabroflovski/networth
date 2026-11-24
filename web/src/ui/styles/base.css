@@ -80,7 +80,10 @@ kbd {
   flex: none;
   color: var(--muted);
 }
-.ui-inline-choice:not([data-disabled], .disabled):hover,
+.ui-inline-choice:not([data-disabled], .disabled):hover {
+  background: var(--inline-hover);
+  box-shadow: var(--inline-hover-frame);
+}
 .ui-inline-choice[data-state="open"] {
   background: var(--field);
 }
@@ -105,6 +108,7 @@ kbd {
 .ui-inline-choice.bare:hover,
 .ui-inline-choice.bare[data-state="open"] {
   background: none;
+  box-shadow: none;
 }
 /* In a table's rows (quiet) every cell would carry one: the chevron shows
    only under the pointer. */

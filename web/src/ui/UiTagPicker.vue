@@ -139,7 +139,11 @@ async function createTag() {
   font-size: var(--text-sm);
   cursor: pointer;
 }
-.tag-trigger:hover:not(:disabled),
+.tag-trigger:hover:not(:disabled) {
+  background: var(--inline-hover);
+  box-shadow: var(--inline-hover-frame);
+  color: var(--fg);
+}
 .tag-trigger[data-state="open"] {
   background: var(--field);
   color: var(--fg);

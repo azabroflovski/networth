@@ -5,7 +5,8 @@
 // in one of them goes under it and moves nothing else. The cell marked
 // `ui-row-actions` (an element holding the ⋯, not the menu itself) is always
 // there, faintly, so its column reads as one; clear on the row under the
-// pointer, and on a touch screen.
+// pointer, and on a touch screen. A value changed in place shows under the
+// pointer as a framed window: a fill would blur into the lit row.
 defineProps<{ still?: boolean }>();
 </script>
 
@@ -25,6 +26,8 @@ defineProps<{ still?: boolean }>();
   margin-inline: calc(-1 * var(--row-pad-x));
   padding: 0 var(--row-pad-x);
   border-radius: var(--radius-lg);
+  --inline-hover: var(--bg);
+  --inline-hover-frame: inset 0 0 0 1px var(--rule-strong);
 }
 .ui-table-row:not(.still):hover {
   background: var(--hover-soft);

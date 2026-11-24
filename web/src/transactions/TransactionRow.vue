@@ -314,8 +314,10 @@ async function changeDate(date: string) {
   border-radius: var(--radius);
   cursor: text;
 }
-.cell:not(.locked) .text:hover {
-  background: var(--field);
+.cell:not(.locked) .text:hover,
+.cell:not(.locked) .money-cell:hover {
+  background: var(--inline-hover);
+  box-shadow: var(--inline-hover-frame);
 }
 .target {
   display: inline-flex;
@@ -403,9 +405,6 @@ async function changeDate(date: string) {
 }
 .locked .money-cell {
   cursor: default;
-}
-.cell:not(.locked) .money-cell:hover {
-  background: var(--field);
 }
 .money-cell.income {
   color: var(--income);
