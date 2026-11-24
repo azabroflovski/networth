@@ -24,6 +24,8 @@ import UiFieldGroup from "@/ui/UiFieldGroup.vue";
 import UiForm from "@/ui/UiForm.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiTextField from "@/ui/UiTextField.vue";
+import UiList from "@/ui/UiList.vue";
+import UiListItem from "@/ui/UiListItem.vue";
 
 // The person and their ways in: a code to the email always; a password if
 // they set one; providers linked here (linking leaves for the provider and
@@ -128,15 +130,15 @@ async function submit() {
   </dl>
 
   <h2>{{ t("profile.ways") }}</h2>
-  <ul class="ways">
-    <li>
+  <UiList class="ways">
+    <UiListItem>
       <span class="what">
         {{ t("profile.way_code") }}
         <small>{{ t("profile.way_code_hint", { email: session.user?.email ?? "" }) }}</small>
       </span>
-    </li>
+    </UiListItem>
 
-    <li>
+    <UiListItem>
       <span class="what">
         {{ t("profile.password") }}
         <small>{{
@@ -151,8 +153,8 @@ async function submit() {
           {{ session.user?.has_password ? t("profile.change") : t("profile.set") }}
         </UiButton>
       </span>
-    </li>
-    <li v-if="editing" class="panel">
+    </UiListItem>
+    <UiListItem v-if="editing" class="panel">
       <UiForm class="password" autocomplete="off" @submit="submit">
         <UiFieldGroup>
           <UiField
@@ -195,9 +197,9 @@ async function submit() {
           </UiButton>
         </template>
       </UiForm>
-    </li>
+    </UiListItem>
 
-    <li v-for="p in shown" :key="p.key">
+    <UiListItem v-for="p in shown" :key="p.key">
       <span class="what">
         <span class="provider">
           <component :is="providerLook(p.key).icon" :size="16" />
@@ -213,8 +215,8 @@ async function submit() {
         </UiButton>
         <UiButton v-else @click="link(p.key)">{{ t("profile.link") }}</UiButton>
       </span>
-    </li>
-  </ul>
+    </UiListItem>
+  </UiList>
 </template>
 
 <style scoped>
@@ -242,21 +244,6 @@ h2 {
 }
 .ways {
   max-width: 640px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ways > li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 56px;
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--rule);
-}
-.ways > li:last-child {
-  border-bottom: 0;
 }
 .what {
   display: flex;
@@ -272,7 +259,7 @@ h2 {
   gap: var(--space-2);
 }
 .actions,
-.ways > li.panel {
+.panel {
   display: block;
   padding: var(--space-3) 0 var(--space-4);
 }

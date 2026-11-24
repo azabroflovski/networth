@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SettingsIntro from "./SettingsIntro.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 import UiButton from "@/ui/UiButton.vue";
 import { ref } from "vue";
@@ -8,6 +9,8 @@ import { t } from "@/lib/i18n";
 import { failedToSave } from "@/app/notice";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
+import UiList from "@/ui/UiList.vue";
+import UiListItem from "@/ui/UiListItem.vue";
 
 const name = ref("");
 
@@ -24,17 +27,17 @@ async function add() {
 </script>
 
 <template>
-  <p class="hint">{{ t("settings.tags_hint") }}</p>
-  <ul>
-    <li v-for="tag in store.tags" :key="tag.id">
+  <SettingsIntro>{{ t("settings.tags_hint") }}</SettingsIntro>
+  <UiList class="tags">
+    <UiListItem v-for="tag in store.tags" :key="tag.id">
       <UiInlineText :value="tag.name" @save="(n) => renameTag(tag.id, n).catch(failedToSave)" />
       <UiConfirm v-slot="{ armed, bind }" @confirm="deleteTag(tag.id).catch(failedToSave)">
         <UiButton variant="quiet" size="sm" class="delete" v-bind="bind">
           {{ armed ? t("settings.delete_tag_confirm") : t("edit.delete") }}
         </UiButton>
       </UiConfirm>
-    </li>
-    <li>
+    </UiListItem>
+    <UiListItem>
       <UiTextField
         v-model="name"
         size="sm"
@@ -42,30 +45,13 @@ async function add() {
         :placeholder="t('settings.new_tag')"
         @keydown.enter.prevent="add"
       />
-    </li>
-  </ul>
+    </UiListItem>
+  </UiList>
 </template>
 
 <style scoped>
-.hint {
-  margin: 0 0 var(--space-3);
-  color: var(--muted);
-}
-ul {
+.tags {
   max-width: 480px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 34px;
-  border-bottom: 1px solid var(--rule);
-}
-li:last-child {
-  border-bottom: 0;
 }
 /* Seen on its row's hover, or while asking. */
 .delete {

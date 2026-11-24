@@ -10,6 +10,8 @@ import { failedToLoad } from "@/app/notice";
 import { formatRate } from "@/rates/format";
 import UiSelect from "@/ui/UiSelect.vue";
 import UiTextField from "@/ui/UiTextField.vue";
+import UiList from "@/ui/UiList.vue";
+import UiListItem from "@/ui/UiListItem.vue";
 
 // Every rate a source has, as it gives them (against its own currency), to
 // look at: the workspace's currencies first, found by code or name. The
@@ -88,8 +90,8 @@ const rows = computed(() => {
       {{ t("rates.status.done", { when: when(rates.updated_at) }) }}
     </p>
 
-    <ul v-if="rates" class="list">
-      <li v-for="row in rows" :key="row.code" :class="{ yours: yours.has(row.code) }">
+    <UiList v-if="rates" class="list">
+      <UiListItem v-for="row in rows" :key="row.code" :class="{ yours: yours.has(row.code) }">
         <span class="rate"
           >1 {{ row.unit }} = {{ formatRate(row.rate, locale) }} {{ row.quote }}</span
         >
@@ -97,11 +99,11 @@ const rows = computed(() => {
           {{ row.name }}
           <template v-if="row.on !== rates.on">· {{ formatDay(row.on, locale) }}</template>
         </small>
-      </li>
-      <li v-if="!rows.length" class="empty">
+      </UiListItem>
+      <UiListItem v-if="!rows.length" class="empty">
         {{ rates.rates.length ? t("rates.nothing_found") : t("rates.source_empty") }}
-      </li>
-    </ul>
+      </UiListItem>
+    </UiList>
   </div>
 </template>
 
@@ -128,22 +130,6 @@ const rows = computed(() => {
 }
 .search {
   max-width: 240px;
-}
-.list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--rule);
-}
-.list li:last-child {
-  border-bottom: 0;
 }
 .rate {
   font-variant-numeric: tabular-nums;

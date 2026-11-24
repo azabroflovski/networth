@@ -12,6 +12,8 @@ import UiTextField from "@/ui/UiTextField.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiTabs from "@/ui/UiTabs.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
+import UiList from "@/ui/UiList.vue";
+import UiListItem from "@/ui/UiListItem.vue";
 
 const showArchived = ref(false);
 
@@ -71,9 +73,12 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
   </div>
   <div class="list">
     <div v-for="group in shown" :key="group.kind">
-      <ul>
+      <UiList>
         <!-- A new category goes in at the top, where the button is. -->
-        <li v-if="adding?.kind === group.kind && adding.parentId === null" class="new-category">
+        <UiListItem
+          v-if="adding?.kind === group.kind && adding.parentId === null"
+          class="new-category"
+        >
           <UiTextField
             v-model="name"
             size="sm"
@@ -83,9 +88,9 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
             @keydown.esc="adding = null"
             @blur="adding = null"
           />
-        </li>
+        </UiListItem>
         <template v-for="{ parent, children } in group.items" :key="parent.id">
-          <li :class="{ archived: parent.archived_at }">
+          <UiListItem :class="{ archived: parent.archived_at }">
             <UiInlineText
               :value="parent.name"
               @save="(n) => updateCategory(parent.id, { name: n }).catch(failedToSave)"
@@ -115,8 +120,8 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
                 </UiButton>
               </UiConfirm>
             </span>
-          </li>
-          <li
+          </UiListItem>
+          <UiListItem
             v-for="child in children"
             :key="child.id"
             class="child"
@@ -148,8 +153,8 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
                 </UiButton>
               </UiConfirm>
             </span>
-          </li>
-          <li v-if="adding?.parentId === parent.id" class="child new-category">
+          </UiListItem>
+          <UiListItem v-if="adding?.parentId === parent.id" class="child new-category">
             <UiTextField
               v-model="name"
               size="sm"
@@ -159,9 +164,9 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
               @keydown.esc="adding = null"
               @blur="adding = null"
             />
-          </li>
+          </UiListItem>
         </template>
-      </ul>
+      </UiList>
     </div>
   </div>
   <UiButton v-if="archivedCount" variant="quiet" @click="showArchived = !showArchived">
@@ -188,22 +193,6 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
 }
 .list {
   max-width: 560px;
-}
-ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 34px;
-  border-bottom: 1px solid var(--rule);
-}
-li:last-child {
-  border-bottom: 0;
 }
 li.child {
   padding-left: var(--space-5);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SettingsIntro from "./SettingsIntro.vue";
 import { onMounted, ref } from "vue";
 import type { Session } from "@/lib/api/types";
 import { ask } from "@/ui/confirm";
@@ -9,6 +10,8 @@ import UiButton from "@/ui/UiButton.vue";
 import { describeDevice } from "./device";
 import UiBadge from "@/ui/UiBadge.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
+import UiList from "@/ui/UiList.vue";
+import UiListItem from "@/ui/UiListItem.vue";
 
 // Signed-in devices: this one first, the others can be signed out.
 const sessions = ref<Session[]>([]);
@@ -43,9 +46,9 @@ async function endOthers() {
 </script>
 
 <template>
-  <p class="hint">{{ t("sessions.hint") }}</p>
-  <ul class="list">
-    <li v-for="s in sessions" :key="s.id">
+  <SettingsIntro>{{ t("sessions.hint") }}</SettingsIntro>
+  <UiList class="list">
+    <UiListItem v-for="s in sessions" :key="s.id">
       <span class="device">
         <span class="name">
           {{ describeDevice(s.user_agent) ?? t("sessions.unknown_device") }}
@@ -62,33 +65,16 @@ async function endOthers() {
           {{ armed ? t("sessions.sign_out_confirm") : t("sessions.sign_out") }}
         </button>
       </UiConfirm>
-    </li>
-  </ul>
+    </UiListItem>
+  </UiList>
   <UiButton v-if="sessions.length > 1" class="others" @click="endOthers">
     {{ t("sessions.sign_out_others") }}
   </UiButton>
 </template>
 
 <style scoped>
-.hint {
-  margin: 0 0 var(--space-3);
-  color: var(--muted);
-}
 .list {
-  margin: 0 0 var(--space-3);
-  padding: 0;
-  list-style: none;
-}
-.list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--rule);
-}
-.list li:last-child {
-  border-bottom: 0;
+  margin-bottom: var(--space-3);
 }
 .device {
   display: flex;

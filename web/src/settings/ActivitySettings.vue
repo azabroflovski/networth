@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SettingsIntro from "./SettingsIntro.vue";
 import { ref, watch } from "vue";
 import ActivityList from "@/activity/ActivityList.vue";
 import type { ActivityEvent } from "@/lib/api/types";
@@ -33,7 +34,7 @@ watch(
 </script>
 
 <template>
-  <p class="muted lead">{{ t("activity.subtitle") }}</p>
+  <SettingsIntro>{{ t("activity.subtitle") }}</SettingsIntro>
 
   <UiEmpty v-if="!loading && events.length === 0" line :title="t('activity.empty')" />
 
@@ -45,9 +46,6 @@ watch(
 </template>
 
 <style scoped>
-.lead {
-  margin: 0 0 var(--space-4);
-}
 .muted {
   color: var(--muted);
 }

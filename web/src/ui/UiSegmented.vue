@@ -39,9 +39,9 @@ button {
 button:hover {
   color: var(--fg);
 }
+/* Chosen by its ground, not its weight: the words keep their width. */
 button.on {
   background: var(--raised);
   color: var(--fg);
-  font-weight: 500;
 }
 </style>

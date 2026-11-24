@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import SettingsIntro from "./SettingsIntro.vue";
+import { PhPlus } from "@phosphor-icons/vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import type { Invitation, Member } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
@@ -17,11 +19,21 @@ import {
   revokeInvitation,
   setRole,
 } from "@/workspace/workspaces";
+import UiList from "@/ui/UiList.vue";
+import UiListItem from "@/ui/UiListItem.vue";
 
 const router = useRouter();
 const list = ref<Member[]>([]);
 const pending = ref<Invitation[]>([]);
 const email = ref("");
+const inviting = ref(false);
+const emailField = ref<InstanceType<typeof UiTextField>>();
+
+async function startInvite() {
+  inviting.value = true;
+  await nextTick();
+  emailField.value?.focus();
+}
 const owner = computed(() => workspace.value?.role === "owner");
 const roles = computed(() => [
   { value: "owner" as const, label: t("role.owner") },
@@ -66,6 +78,7 @@ async function sendInvite() {
   try {
     await invite(value);
     email.value = "";
+    inviting.value = false;
     await load();
   } catch (e) {
     failedToSave(e);
@@ -83,17 +96,11 @@ async function revoke(id: string) {
 </script>
 
 <template>
-  <template v-if="owner">
-    <form class="invite" @submit.prevent="sendInvite">
-      <UiTextField v-model="email" type="email" :placeholder="t('settings.invite_email')" />
-      <UiButton type="submit">{{ t("settings.invite") }}</UiButton>
-    </form>
-    <p class="hint">{{ t("settings.invite_hint") }}</p>
-  </template>
+  <SettingsIntro>{{ t("settings.members_intro") }}</SettingsIntro>
 
   <!-- One list of the workspace's people: who is in, then who is asked in. -->
-  <ul class="list">
-    <li v-for="m in list" :key="m.user_id">
+  <UiList class="list">
+    <UiListItem v-for="m in list" :key="m.user_id">
       <span class="who">
         {{ m.name }}
         <small>{{ m.email }}</small>
@@ -120,9 +127,9 @@ async function revoke(id: string) {
           }}
         </UiButton>
       </UiConfirm>
-    </li>
+    </UiListItem>
     <template v-if="owner">
-      <li v-for="inv in pending" :key="inv.id">
+      <UiListItem v-for="inv in pending" :key="inv.id">
         <span class="who">{{ inv.email }}</span>
         <span class="muted">{{ t("settings.waiting") }}</span>
         <UiConfirm v-slot="{ armed, bind }" @confirm="revoke(inv.id)">
@@ -130,28 +137,40 @@ async function revoke(id: string) {
             {{ armed ? t("settings.revoke_confirm") : t("settings.revoke") }}
           </UiButton>
         </UiConfirm>
-      </li>
+      </UiListItem>
     </template>
-  </ul>
+  </UiList>
+
+  <!-- The owner asks someone in: the field only once asked for. -->
+  <template v-if="owner">
+    <form v-if="inviting" class="invite" @submit.prevent="sendInvite">
+      <div class="invite-row">
+        <UiTextField
+          ref="emailField"
+          v-model="email"
+          type="email"
+          :placeholder="t('settings.invite_email')"
+          @keydown.esc="inviting = false"
+        />
+        <UiButton type="submit" variant="primary">{{ t("settings.invite") }}</UiButton>
+        <UiButton @click="inviting = false">{{ t("edit.cancel") }}</UiButton>
+      </div>
+      <p class="hint">{{ t("settings.invite_hint") }}</p>
+    </form>
+    <UiButton v-else class="invite-open" @click="startInvite">
+      <PhPlus /> {{ t("settings.invite") }}
+    </UiButton>
+  </template>
 </template>
 
 <style scoped>
 .list {
   max-width: 640px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
-.list li {
+/* Who, the role, the way out: in columns. */
+.list > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 140px 110px;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 44px;
-  border-bottom: 1px solid var(--rule);
-}
-.list li:last-child {
-  border-bottom: 0;
 }
 .who {
   display: flex;
@@ -168,13 +187,17 @@ async function revoke(id: string) {
 .remove {
   justify-self: end;
 }
-.invite {
+.invite,
+.invite-open {
+  margin-top: var(--space-4);
+}
+.invite-row {
   display: flex;
   gap: var(--space-2);
-  max-width: 480px;
+  max-width: 560px;
 }
 .hint {
-  margin: var(--space-2) 0 var(--space-5);
+  margin: var(--space-2) 0 0;
   color: var(--muted);
   font-size: var(--text-sm);
 }

@@ -39,10 +39,11 @@ button {
 button:hover {
   color: var(--fg);
 }
+/* The chosen one by its colour and line, not its weight: the words keep
+   their width, so the tabs do not shift. */
 button[aria-selected="true"] {
   border-bottom-color: var(--accent);
   color: var(--fg);
-  font-weight: 500;
 }
 .pills {
   flex-wrap: wrap;

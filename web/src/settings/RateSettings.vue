@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SettingsIntro from "./SettingsIntro.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import type { Rate, Rates } from "@/lib/api/types";
@@ -13,6 +14,8 @@ import { session } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import SourceRates from "./SourceRates.vue";
+import UiList from "@/ui/UiList.vue";
+import UiListItem from "@/ui/UiListItem.vue";
 
 // Exchange rates: when the sources' were updated, and updating them now;
 // each currency the workspace has accounts in against its base one, said
@@ -94,7 +97,7 @@ const status = computed(() => {
     <SourceRates v-model="source" :base="base" />
   </template>
   <template v-else-if="rates">
-    <p v-if="rates.currencies.length" class="lead">{{ t("rates.note") }}</p>
+    <SettingsIntro v-if="rates.currencies.length">{{ t("rates.note") }}</SettingsIntro>
     <p class="status">
       <span :class="{ bad: job?.failed && !job.running }">{{ status }}</span>
       <small v-if="wait && !job?.running">{{ t("jobs.wait", { n: wait }) }}</small>
@@ -103,8 +106,8 @@ const status = computed(() => {
       </UiButton>
     </p>
 
-    <ul v-if="rates.currencies.length" class="list">
-      <li v-for="row in rates.currencies" :key="row.currency">
+    <UiList v-if="rates.currencies.length" class="list">
+      <UiListItem v-for="row in rates.currencies" :key="row.currency">
         <span class="rate">
           1 {{ pairOf(row).unit }} =
           <UiInlineText
@@ -125,8 +128,8 @@ const status = computed(() => {
           </template>
         </small>
         <small v-else class="from missing">{{ t("rates.none") }}</small>
-      </li>
-    </ul>
+      </UiListItem>
+    </UiList>
     <p v-else class="note">{{ t("rates.single") }}</p>
 
     <RouterLink :to="{ query: { ...route.query, source: '' } }" class="link ui-quiet-line">
@@ -143,10 +146,6 @@ const status = computed(() => {
   min-height: var(--control-h);
   margin: 0 0 var(--space-2);
 }
-.lead {
-  max-width: 560px;
-  margin: 0 0 var(--space-2);
-}
 .status,
 .from,
 .note,
@@ -158,22 +157,10 @@ const status = computed(() => {
 .from.missing {
   color: var(--danger);
 }
-.list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.list li {
-  display: flex;
+/* A row wraps on a narrow screen: the rate goes under the currency. */
+.list > li {
   flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--rule);
-}
-.list li:last-child {
-  border-bottom: 0;
+  row-gap: var(--space-1);
 }
 .rate {
   display: flex;

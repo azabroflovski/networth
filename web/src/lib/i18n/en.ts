@@ -126,7 +126,7 @@ export const en: Messages = {
     "Expense and income categories are made in this language. The time zone sets which day is today. All of it can be changed later in settings.",
   "welcome.accounts_title": "Your accounts",
   "welcome.accounts_text":
-    "Cards, cash, deposits — say how much is on them now. You can skip this and add accounts later.",
+    "Say how much is on your cards, cash and deposits now. You can skip this and add accounts later.",
   "welcome.add_account": "Add an account",
   "welcome.more_account": "Another account",
   "welcome.add": "Add",
@@ -304,7 +304,7 @@ export const en: Messages = {
   "settings.show_archived": "Show archived ({count})",
   "settings.hide_archived": "Hide archived",
   "settings.tags_hint":
-    "A tag labels a whole transaction: “Vacation”, “Friends”. It doesn't affect amounts, so it can be deleted.",
+    "A tag marks a whole transaction, such as “Vacation” or “Friends”. It doesn't affect amounts, so it can be deleted.",
   "settings.new_tag": "New tag…",
   "settings.delete_tag_confirm": "Remove from all transactions?",
   "settings.confirm": "Sure?",
@@ -315,6 +315,7 @@ export const en: Messages = {
   "settings.revoke_confirm": "Revoke it?",
   "settings.invite_email": "email@example.com",
   "settings.invite": "Invite",
+  "settings.members_intro": "Who keeps this workspace with you.",
   "settings.invite_hint":
     "No emails are sent: the person sees the invitation after signing in with this email.",
   "settings.delete_hint":
@@ -432,7 +433,7 @@ export const en: Messages = {
   "profile.set": "Set password",
   "profile.ways": "Ways to sign in",
   "profile.way_code": "Code from email",
-  "profile.way_code_hint": "to {email} — always works",
+  "profile.way_code_hint": "to {email}, always works",
   "profile.password_set": "set",
   "profile.none": "not set",
   "profile.set_done": "The password is set. Other devices need to sign in again.",
@@ -502,7 +503,7 @@ export const en: Messages = {
   "recurring.name_placeholder": "E.g. {example}",
   "recurring.amount_varies": "varies",
   "recurring.and": "and",
-  "recurring.empty_title": "Subscriptions, rent, phone — everything paid on a schedule",
+  "recurring.empty_title": "Subscriptions, rent, phone and everything paid on a schedule",
   "recurring.empty_text":
     "On its date a payment shows up under “{due}” on the transactions page: marking it paid takes one click. If the amount is not known in advance, you will enter the exact one when it is due.",
   "recurring.group.expense": "Expense",
@@ -707,7 +708,7 @@ export const en: Messages = {
   "rates.nothing_found": "This source has no such currency.",
   "rates.source_empty": "This source's rates have not been loaded yet.",
   "rates.note":
-    "These rates are used to show how much you have in all in your base currency. Accounts and transactions stay in their own currencies.",
+    "Everything is converted to your base currency at these rates. Accounts and transactions stay in their own currencies.",
   "rates.single": "Rates will be needed once you have accounts in another currency.",
   "category.all_in_note":
     "All converted: spending and income at each transaction's day rate, net worth at the rate of its date.",
@@ -743,7 +744,7 @@ export const en: Messages = {
   "nav.report": "Report",
   "empty.report": "Your report will be here",
   "empty.report_text":
-    "How much you have, what came in and went out, and on what — once there are transactions.",
+    "How much you have, what came in and went out, and on what will show here once there are transactions.",
   "report.networth": "Net worth on {day}",
   "report.for_month": "in {month}",
   "report.since": "since {day}",
