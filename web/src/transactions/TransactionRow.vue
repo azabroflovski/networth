@@ -348,6 +348,10 @@ async function changeDate(date: string) {
   margin-left: calc(-1 * var(--space-1));
   font-size: var(--text-sm);
 }
+/* A flex box, so the value inside sits on the row's baseline like the rest. */
+.account-cell {
+  display: flex;
+}
 .with-day {
   display: flex;
   align-items: center;
@@ -447,6 +451,9 @@ async function changeDate(date: string) {
   .row > .balance-cell {
     grid-area: side;
     text-align: right;
+  }
+  .row > .account-cell {
+    justify-content: flex-end;
   }
   .row > .with-tags,
   .row > .account-cell,

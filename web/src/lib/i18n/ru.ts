@@ -644,6 +644,7 @@ export const ru = {
   "found.spent": "потрачено",
   "found.received": "пришло",
   "list.fee": "комиссия",
+  "list.split": "Разбита по категориям",
   "transaction.not_found": "Операция не найдена — возможно, её удалили.",
   "transaction.fact.from": "Откуда",
   "transaction.fact.to": "Куда",

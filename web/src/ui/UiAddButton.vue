@@ -9,7 +9,8 @@ import UiButton from "./UiButton.vue";
 // page has it in its empty place instead of the header. `link`: quiet, in
 // the accent, in a line of text (an account's period line), its key told on
 // hover rather than shown.
-defineProps<{ label?: string; link?: boolean }>();
+// `collapse`: in a page's header, only the + on a narrow screen.
+defineProps<{ label?: string; link?: boolean; collapse?: boolean }>();
 const emit = defineEmits<{ click: [] }>();
 
 function onKey(event: KeyboardEvent) {
@@ -33,8 +34,14 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
   >
     <PhPlus /> {{ label ?? t("action.add") }}
   </button>
-  <UiButton v-else variant="primary" @click="emit('click')">
-    <PhPlus /> {{ label ?? t("action.add") }} <kbd>N</kbd>
+  <UiButton
+    v-else
+    variant="primary"
+    :class="{ collapse }"
+    :aria-label="label ?? t('action.add')"
+    @click="emit('click')"
+  >
+    <PhPlus /> <span class="label">{{ label ?? t("action.add") }}</span> <kbd>N</kbd>
   </UiButton>
 </template>
 
@@ -52,5 +59,11 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 }
 .add-link:hover {
   text-decoration: underline;
+}
+@container (max-width: 640px) {
+  .collapse .label,
+  .collapse kbd {
+    display: none;
+  }
 }
 </style>

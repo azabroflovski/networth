@@ -647,6 +647,7 @@ export const en: Messages = {
   "found.spent": "spent",
   "found.received": "came in",
   "list.fee": "fee",
+  "list.split": "Split by category",
   "transaction.not_found": "Transaction not found — it may have been deleted.",
   "transaction.fact.from": "From",
   "transaction.fact.to": "To",

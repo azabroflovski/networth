@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhFunnelSimple, PhMagnifyingGlass, PhX } from "@phosphor-icons/vue";
+import { PhArrowsDownUp, PhFunnelSimple, PhMagnifyingGlass, PhX } from "@phosphor-icons/vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
@@ -167,8 +167,8 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
       >
         <PhMagnifyingGlass />
       </button>
-      <UiMenu :items="filterMenu" trigger="control">
-        <PhFunnelSimple /> {{ t("filter.title") }}
+      <UiMenu :items="filterMenu" trigger="control" :aria-label="t('filter.title')">
+        <PhFunnelSimple /> <span class="label">{{ t("filter.title") }}</span>
         <span v-if="setCount" class="count">{{ setCount }}</span>
       </UiMenu>
       <template v-for="menu in menus" :key="menu.key">
@@ -190,8 +190,8 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
       </template>
     </div>
     <span class="sort">
-      <UiMenu :items="sorts" align="end" trigger="control" caret>
-        {{ t(`sort.${sort}`) }}
+      <UiMenu :items="sorts" align="end" trigger="control" caret :aria-label="t(`sort.${sort}`)">
+        <PhArrowsDownUp class="sort-icon" /><span class="label">{{ t(`sort.${sort}`) }}</span>
       </UiMenu>
     </span>
   </div>
@@ -264,6 +264,19 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 }
 .sort {
   flex: none;
+}
+.sort-icon {
+  display: none;
+}
+/* Narrow: the filters and the order by their icons, so they stay on the
+   period's line. */
+@container (max-width: 640px) {
+  .label {
+    display: none;
+  }
+  .sort-icon {
+    display: block;
+  }
 }
 .count {
   color: var(--accent);

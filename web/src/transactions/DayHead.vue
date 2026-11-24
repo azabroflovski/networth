@@ -3,13 +3,13 @@ import type { Total } from "@/lib/api/types";
 import { formatDay, localDate, shiftDays } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import { usePeriod } from "@/period/period";
-import { mainCurrency } from "@/rates/choice";
 import Estimate from "@/rates/Estimate.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import type { Money } from "./rows";
 
 // The heading of a day in the list: the day (a way to show it alone), what
-// was spent on it, estimated in the base currency when spent in several.
+// was spent on it, always with its currency (days next to each other read
+// alike), estimated in the base currency when spent in several.
 // Sorted by amount, the list is grouped by currency instead: the heading is
 // the currency. `balance`: on an account, the name of the balance column,
 // said over the first day only (empty elsewhere, keeping the columns).
@@ -51,7 +51,7 @@ function label() {
           :key="s.currency"
           :value="s.amount"
           :currency="s.currency"
-          :code="s.currency !== mainCurrency"
+          code
         />
       </template>
     </span>
@@ -72,6 +72,8 @@ function label() {
   margin-inline: calc(-1 * var(--row-pad-x));
   padding: var(--space-2) var(--row-pad-x);
   background: var(--bg);
+  /* Stuck, the row scrolling under it is cut a little below the line. */
+  box-shadow: 0 3px 0 var(--bg);
   color: var(--muted);
   font-size: var(--text-sm);
 }

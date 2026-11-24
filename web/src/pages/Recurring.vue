@@ -51,7 +51,12 @@ const autopayText = computed(() => {
   <UiPageHeader>
     {{ t("nav.recurring") }}
     <template #actions>
-      <UiAddButton v-if="items.length" :label="t('empty.add_recurring')" @click="creating = true" />
+      <UiAddButton
+        v-if="items.length"
+        :label="t('empty.add_recurring')"
+        collapse
+        @click="creating = true"
+      />
     </template>
   </UiPageHeader>
 

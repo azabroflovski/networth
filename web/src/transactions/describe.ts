@@ -30,6 +30,7 @@ export function otherText(row: Row): string {
   const other = row.other;
   switch (other.kind) {
     case "categories":
+      if (row.lines.length) return t("list.split");
       return categoryNames(row) || t("transaction.no_category");
     case "account":
       return other.name;

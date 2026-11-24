@@ -89,6 +89,7 @@ const list = computed(() =>
       <UiAddButton
         v-if="store.hasTransactions !== false && !entry?.isOpen"
         :label="t('action.record')"
+        collapse
         @click="entry?.open()"
       />
     </template>
