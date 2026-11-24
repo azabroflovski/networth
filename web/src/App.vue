@@ -43,7 +43,7 @@ watch(
 </script>
 
 <template>
-  <RouterView v-if="route.meta.public || (route.meta.bare && session.user)" />
+  <RouterView v-if="route.meta.public || route.meta.open || (route.meta.bare && session.user)" />
   <div v-else-if="session.user" class="app">
     <header class="topbar">
       <button

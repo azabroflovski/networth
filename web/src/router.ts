@@ -9,6 +9,19 @@ const routes: RouteRecordRaw[] = [
     component: () => import("./pages/Auth.vue"),
     meta: { public: true },
   },
+  // Open to everyone, signed in or not.
+  {
+    path: "/terms",
+    name: "terms",
+    component: () => import("./pages/Terms.vue"),
+    meta: { open: true },
+  },
+  {
+    path: "/privacy",
+    name: "privacy",
+    component: () => import("./pages/Privacy.vue"),
+    meta: { open: true },
+  },
   // Signing up is signing in with a code: one page for both.
   { path: "/register", redirect: (to) => ({ name: "login", query: to.query }) },
   // The first workspace, or a new one (?new): made before anything else,
@@ -57,6 +70,7 @@ export const router = createRouter({ history: createWebHistory(), routes });
 
 router.beforeEach(async (to) => {
   if (!session.ready) await loadSession();
+  if (to.meta.open) return true;
   if (to.meta.public) return session.user ? { name: "home" } : true;
   if (!session.user)
     return { name: "login", query: to.fullPath === "/" ? {} : { next: to.fullPath } };

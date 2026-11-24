@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { ApiError } from "@/lib/api/client";
 import { errorText, LANGUAGES, locale, t } from "@/lib/i18n";
 import type { Provider } from "@/lib/api/types";
@@ -247,11 +247,12 @@ function signInWith(provider: Provider) {
       </template>
     </div>
 
-    <!-- The terms and privacy pages are to come: their links lead nowhere yet. -->
     <footer class="foot">
       <UiSelect v-model="locale" inline :options="LANGUAGES" :aria-label="t('profile.language')" />
-      <a href="#" class="ui-quiet-line" @click.prevent>{{ t("auth.terms") }}</a>
-      <a href="#" class="ui-quiet-line" @click.prevent>{{ t("auth.privacy") }}</a>
+      <RouterLink :to="{ name: 'terms' }" class="ui-quiet-line">{{ t("auth.terms") }}</RouterLink>
+      <RouterLink :to="{ name: 'privacy' }" class="ui-quiet-line">{{
+        t("auth.privacy")
+      }}</RouterLink>
       <span>© {{ year }} {{ t("app.name") }}</span>
     </footer>
   </main>
