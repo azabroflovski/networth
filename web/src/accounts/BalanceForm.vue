@@ -10,6 +10,7 @@ import { categoryOptions } from "@/transactions/options";
 import { LIABILITY_TYPES } from "@/transactions/rows";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
+import UiRadio from "@/ui/UiRadio.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 
@@ -111,23 +112,17 @@ onMounted(async () => {
       </p>
 
       <div class="balance-ways" role="radiogroup">
-        <label class="balance-way">
-          <input v-model="known" type="radio" :value="false" />
-          <span>{{ t("balance.unknown") }}</span>
-        </label>
-        <label class="balance-way">
-          <input v-model="known" type="radio" :value="true" />
-          <span class="balance-known">
-            {{ t(kind === "expense" ? "balance.was_expense" : "balance.was_income") }}
-            <UiCombobox
-              v-if="known"
-              v-model="categoryId"
-              default-open
-              :options="categoryOptions(kind)"
-              :placeholder="t('balance.category')"
-            />
-          </span>
-        </label>
+        <UiRadio v-model="known" :value="false">{{ t("balance.unknown") }}</UiRadio>
+        <UiRadio v-model="known" :value="true">
+          {{ t(kind === "expense" ? "balance.was_expense" : "balance.was_income") }}
+          <UiCombobox
+            v-if="known"
+            v-model="categoryId"
+            default-open
+            :options="categoryOptions(kind)"
+            :placeholder="t('balance.category')"
+          />
+        </UiRadio>
       </div>
 
       <UiTextField
@@ -198,21 +193,6 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-.balance-way {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-start;
-  cursor: pointer;
-}
-.balance-way input {
-  margin-top: 4px;
-}
-.balance-known {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-1);
 }
 .balance-save {
   align-self: flex-end;

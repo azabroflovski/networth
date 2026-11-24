@@ -11,6 +11,7 @@ import UiDialog from "@/ui/UiDialog.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";
 import { accountLabel } from "@/transactions/options";
+import UiRadio from "@/ui/UiRadio.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 
 // Removing an account with history: what becomes of its operations is the
@@ -98,63 +99,54 @@ async function apply() {
       </p>
 
       <div class="ways" role="radiogroup">
-        <label v-if="!archived" class="way" :class="{ on: way === 'archive' }">
-          <input v-model="way" type="radio" value="archive" />
-          <span class="way-body">
-            <span class="way-title">
-              {{ t("removal.archive") }}
-              <UiBadge variant="strong">{{ t("removal.recommended") }}</UiBadge>
-            </span>
-            <span class="way-text">{{ t("removal.archive_text") }}</span>
+        <UiRadio v-if="!archived" v-model="way" value="archive" card>
+          <span class="way-title">
+            {{ t("removal.archive") }}
+            <UiBadge variant="strong">{{ t("removal.recommended") }}</UiBadge>
           </span>
-        </label>
+          <span class="way-text">{{ t("removal.archive_text") }}</span>
+        </UiRadio>
 
-        <label class="way" :class="{ on: way === 'move', off: !targets.length }">
-          <input v-model="way" type="radio" value="move" :disabled="!targets.length" />
-          <span class="way-body">
-            <span class="way-title">{{ t("removal.move") }}</span>
-            <span class="way-text">
-              {{
-                targets.length
-                  ? t("removal.move_text")
-                  : t("removal.move_none", { currency: account.currency })
-              }}
+        <UiRadio v-model="way" value="move" :disabled="!targets.length" card>
+          <span class="way-title">{{ t("removal.move") }}</span>
+          <span class="way-text">
+            {{
+              targets.length
+                ? t("removal.move_text")
+                : t("removal.move_none", { currency: account.currency })
+            }}
+          </span>
+          <template v-if="way === 'move'">
+            <UiCombobox
+              v-model="target"
+              :options="targets"
+              :placeholder="t('removal.move_to')"
+              class="target"
+            />
+            <span v-if="target" class="way-text">
+              {{ t("removal.move_result", { name: targetName }) }}
+              <template v-if="between?.between">
+                {{ t("removal.move_between", { count: between.between }) }}
+              </template>
             </span>
-            <template v-if="way === 'move'">
-              <UiCombobox
-                v-model="target"
-                :options="targets"
-                :placeholder="t('removal.move_to')"
-                class="target"
-              />
-              <span v-if="target" class="way-text">
-                {{ t("removal.move_result", { name: targetName }) }}
-                <template v-if="between?.between">
-                  {{ t("removal.move_between", { count: between.between }) }}
-                </template>
-              </span>
-            </template>
-          </span>
-        </label>
+          </template>
+        </UiRadio>
 
-        <label class="way danger" :class="{ on: way === 'delete' }">
-          <input v-model="way" type="radio" value="delete" />
-          <span class="way-body">
-            <span class="way-title">{{ t("removal.delete") }}</span>
-            <span class="way-text">{{ t("removal.delete_text") }}</span>
-            <template v-if="way === 'delete'">
-              <span v-if="removal.affected.length" class="affected">
-                {{ t("removal.affected") }}
-                <span v-for="a in removal.affected" :key="a.account_id" class="affected-item">
-                  {{ a.name }}
-                  <UiMoney format="full" :value="a.change" :currency="a.currency" sign="always" />
-                </span>
+        <UiRadio v-model="way" value="delete" card danger>
+          <span class="way-title">{{ t("removal.delete") }}</span>
+          <span class="way-text">{{ t("removal.delete_text") }}</span>
+          <template v-if="way === 'delete'">
+            <span v-if="removal.affected.length" class="affected">
+              {{ t("removal.affected") }}
+              <span v-for="a in removal.affected" :key="a.account_id" class="affected-item">
+                {{ a.name }}
+                <UiMoney format="full" :value="a.change" :currency="a.currency" sign="always" />
               </span>
-              <span class="way-text">{{ t("removal.confirm", { name: account.name }) }}</span>
-              <UiTextField v-model="confirm" :placeholder="account.name" class="confirm" />
-            </template>
-          </span>
-        </label>
+            </span>
+            <span class="way-text">{{ t("removal.confirm", { name: account.name }) }}</span>
+            <UiTextField v-model="confirm" :placeholder="account.name" class="confirm" />
+          </template>
+        </UiRadio>
       </div>
 
       <div class="actions">
@@ -185,38 +177,6 @@ async function apply() {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-.way {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-  padding: var(--space-3);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-.way:hover {
-  border-color: var(--rule-strong);
-}
-.way.on {
-  border-color: var(--accent);
-}
-.way.danger.on {
-  border-color: var(--danger);
-}
-.way.off {
-  cursor: default;
-  opacity: 0.6;
-}
-.way input {
-  margin-top: 3px;
-}
-.way-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
 }
 .way-title {
   display: flex;

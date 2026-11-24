@@ -13,6 +13,7 @@ import { formatRate } from "@/rates/format";
 import { failedToSave, showInfo } from "@/app/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
+import UiTabs from "@/ui/UiTabs.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";
 import UiDatePicker from "@/ui/UiDatePicker.vue";
 import UiField from "@/ui/UiField.vue";
@@ -104,6 +105,14 @@ const accountCaption = computed(() => {
 
 // Kind tabs, also Alt+1…4 from anywhere in the form. The amount and the
 // description survive a change of mind.
+const kindTabs = computed(() =>
+  KINDS.map((kind, i) => ({
+    value: kind,
+    label: t(`type.${kind}`),
+    tip: `${t(`type.${kind}`)} · Alt+${i + 1}`,
+  })),
+);
+
 function setKind(kind: EntryKind) {
   if (form.value.kind === kind) return;
   form.value = {
@@ -345,20 +354,13 @@ defineExpose({ open: show, isOpen: open });
         <PhX />
       </UiButton>
     </header>
-    <div class="kinds" role="tablist">
-      <button
-        v-for="(kind, i) in KINDS"
-        :key="kind"
-        v-tip="`${t(`type.${kind}`)} · Alt+${i + 1}`"
-        type="button"
-        role="tab"
-        :aria-selected="form.kind === kind"
-        :class="{ on: form.kind === kind }"
-        @click="setKind(kind)"
-      >
-        {{ t(`type.${kind}`) }}
-      </button>
-    </div>
+    <UiTabs
+      pills
+      class="kinds"
+      :options="kindTabs"
+      :model-value="form.kind"
+      @update:model-value="setKind"
+    />
 
     <UiFieldRow columns="var(--amount-w) minmax(0, 1fr) minmax(0, 1fr)">
       <UiField class="amount-main" :label="form.split ? t('entry.total') : t('entry.amount')">
@@ -519,28 +521,9 @@ defineExpose({ open: show, isOpen: open });
   font-weight: 600;
 }
 /* The kind is a choice within the form, not a place: buttons, not tabs. */
+/* Their text in line with the fields'. */
 .kinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
   margin: 0 calc(-1 * var(--space-2));
-}
-.kinds button {
-  padding: var(--space-1) var(--space-3);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-.kinds button:hover {
-  color: var(--fg);
-}
-.kinds button.on {
-  background: var(--hover);
-  color: var(--fg);
-  font-weight: 500;
 }
 .note {
   color: var(--muted);

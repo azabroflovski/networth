@@ -1,11 +1,12 @@
 <script setup lang="ts" generic="T extends string">
-// Plain tabs on a rule: one of a few lists or forms at a time.
-defineProps<{ options: { value: T; label: string; tip?: string }[] }>();
+// Plain tabs on a rule: one of a few lists or forms at a time. pills: no
+// rule, the chosen one lit (a form's kinds over its fields).
+defineProps<{ options: { value: T; label: string; tip?: string }[]; pills?: boolean }>();
 const model = defineModel<T>({ required: true });
 </script>
 
 <template>
-  <div class="ui-tabs" role="tablist">
+  <div class="ui-tabs" :class="{ pills }" role="tablist">
     <button
       v-for="option in options"
       :key="option.value"
@@ -42,5 +43,18 @@ button[aria-selected="true"] {
   border-bottom-color: var(--accent);
   color: var(--fg);
   font-weight: 500;
+}
+.pills {
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.pills button {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+}
+.pills button[aria-selected="true"] {
+  background: var(--hover);
 }
 </style>
