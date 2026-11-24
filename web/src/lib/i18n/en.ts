@@ -317,7 +317,7 @@ export const en: Messages = {
   "settings.invite": "Invite",
   "settings.members_intro": "Who keeps this workspace with you.",
   "settings.invite_hint":
-    "No emails are sent: the person sees the invitation after signing in with this email.",
+    "The person will see the invitation after signing in to networth with this email",
   "settings.delete_hint":
     "All accounts, transactions and history of “{name}” are deleted. Deletion happens in 7 days and can be cancelled until then. Type the name to confirm.",
   "settings.delete_workspace": "Delete workspace",
