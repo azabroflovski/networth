@@ -62,13 +62,16 @@ function label() {
 <style scoped>
 /* Days are the only headings, as in the journal: no row of column titles
    competes with them. A day is underlined, inset like the rows: it parts
-   days, air parts rows. */
+   days, air parts rows. It stays at the top while its day is in view. */
 .day-head {
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   justify-content: space-between;
   margin-inline: calc(-1 * var(--row-pad-x));
-  padding: var(--space-5) var(--row-pad-x) var(--space-2);
+  padding: var(--space-2) var(--row-pad-x);
+  background: var(--bg);
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -112,6 +115,12 @@ function label() {
 }
 .day-balance {
   text-align: right;
+}
+/* Under the page's top bar, when there is one. */
+@media (max-width: 899px) {
+  .day-head {
+    top: 48px;
+  }
 }
 @container (max-width: 640px) {
   .day-head,

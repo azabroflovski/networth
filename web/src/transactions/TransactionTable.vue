@@ -49,6 +49,20 @@ const rows = computed(() => {
   );
 });
 
+// The rows by day (by currency when sorted by amount): each in its own block,
+// so that its heading sticks to the top only while the day is in view.
+const days = computed(() => {
+  const out: { key: string; row: (typeof rows.value)[number]["row"]; rows: typeof rows.value }[] =
+    [];
+  for (const r of rows.value) {
+    const last = out.at(-1);
+    if (last && !r.firstOfDay) last.rows.push(r);
+    else
+      out.push({ key: props.byAmount ? r.row.money.currency : r.row.date, row: r.row, rows: [r] });
+  }
+  return out;
+});
+
 const spent = computed(() => spentByDay(rows.value.map((r) => r.row)));
 
 // A day spent in several currencies says it in the base one, an estimate by
@@ -100,35 +114,36 @@ watch(
       <slot v-else name="empty">{{ t("list.empty") }}</slot>
     </div>
 
-    <template v-for="({ tx, row, balanceAfter, firstOfDay }, i) in rows" :key="tx.id">
+    <section v-for="(day, i) in days" :key="day.key" class="day">
       <DayHead
-        v-if="firstOfDay"
-        :date="row.date"
-        :currency="byAmount ? row.money.currency : undefined"
-        :spent="spent.get(row.date) ?? []"
-        :estimate="dayEstimate(row.date)"
+        :date="day.row.date"
+        :currency="byAmount ? day.row.money.currency : undefined"
+        :spent="spent.get(day.row.date) ?? []"
+        :estimate="dayEstimate(day.row.date)"
         :balance="
           accountId && balance && !byAmount ? (i === 0 ? t('list.balance') : '') : undefined
         "
       />
-      <EntryForm
-        v-if="cells.formEditing.value === tx.id"
-        :transaction="tx"
-        class="row-form"
-        @close="cells.formEditing.value = null"
-      />
-      <TransactionRow
-        v-else
-        :tx="tx"
-        :row="row"
-        :cells="cells"
-        :balance-after="balanceAfter"
-        :account-id="accountId"
-        :by-amount="byAmount"
-        @remove="removeRow(tx)"
-        @history="history = tx.id"
-      />
-    </template>
+      <template v-for="{ tx, row, balanceAfter } in day.rows" :key="tx.id">
+        <EntryForm
+          v-if="cells.formEditing.value === tx.id"
+          :transaction="tx"
+          class="row-form"
+          @close="cells.formEditing.value = null"
+        />
+        <TransactionRow
+          v-else
+          :tx="tx"
+          :row="row"
+          :cells="cells"
+          :balance-after="balanceAfter"
+          :account-id="accountId"
+          :by-amount="byAmount"
+          @remove="removeRow(tx)"
+          @history="history = tx.id"
+        />
+      </template>
+    </section>
   </div>
 
   <TransactionHistory :transaction-id="history" @close="history = null" />
@@ -146,8 +161,8 @@ watch(
 .table.with-balance {
   --cols: minmax(0, 1.7fr) minmax(0, 1fr) 150px 150px 28px;
 }
-.table > .day-head:first-child {
-  padding-top: 0;
+.day + .day {
+  margin-top: var(--space-4);
 }
 /* The form editing a row takes its place, with air around it. */
 .row-form {
