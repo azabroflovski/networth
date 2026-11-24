@@ -28,4 +28,7 @@ const emit = defineEmits<{ click: [] }>();
   color: var(--accent);
   font: inherit;
 }
+.ui-link:disabled {
+  color: var(--muted);
+}
 </style>

@@ -1,23 +1,26 @@
 <script setup lang="ts">
-import { PhEye, PhEyeSlash } from "@phosphor-icons/vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ApiError } from "@/lib/api/client";
-import { errorText, locale, t } from "@/lib/i18n";
+import { errorText, LANGUAGES, locale, t } from "@/lib/i18n";
 import type { Provider } from "@/lib/api/types";
 import { providerLook } from "@/app/providers";
 import { login, providerSignInUrl, providers, sendCode, signInWithCode } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
-import UiField from "@/ui/UiField.vue";
-import UiTextField from "@/ui/UiTextField.vue";
+import UiLink from "@/ui/UiLink.vue";
+import UiSelect from "@/ui/UiSelect.vue";
 import AppLogo from "@/app/AppLogo.vue";
+import CodeStep from "@/auth/CodeStep.vue";
+import EmailStep from "@/auth/EmailStep.vue";
+import NameStep from "@/auth/NameStep.vue";
 
 // Signing in, and up, on one page: the email, then the code sent to it; a
 // new email gives its name and becomes an account. A password, if one was
 // set in the app, signs in instead of the code. The providers that are on
-// (Google, …) sit below and leave for the provider. What
-// went wrong is said by its field, or once above the button (a provider's
-// failure comes back as ?auth_error).
+// (Google, …) sit below and leave for the provider; the language is chosen
+// at the foot. What went wrong is said by its field, or once above the button
+// (a provider's failure comes back as ?auth_error). The steps' fields are
+// their own components; what is sent and what comes back is here.
 const route = useRoute();
 const router = useRouter();
 
@@ -29,7 +32,6 @@ const email = ref("");
 const code = ref("");
 const name = ref("");
 const password = ref("");
-const visible = ref(false);
 const error = ref<string | null>(null);
 const fieldErrors = ref<Record<string, string>>({});
 const busy = ref(false);
@@ -164,78 +166,27 @@ function signInWith(provider: Provider) {
 
 <template>
   <main class="auth">
-    <button type="button" class="language" @click="locale = locale === 'ru' ? 'en' : 'ru'">
-      {{ t("locale.switch") }}
-    </button>
-
     <div class="column">
       <AppLogo class="logo" />
       <form ref="form" class="form" novalidate @submit.prevent="submit">
         <h1>{{ heading }}</h1>
 
-        <template v-if="step === 'email'">
-          <UiField :label="t('auth.email')" :error="fieldErrors.email">
-            <UiTextField
-              v-model="email"
-              type="email"
-              autocomplete="email"
-              :placeholder="t('auth.email_placeholder')"
-              :invalid="!!fieldErrors.email"
-            />
-          </UiField>
+        <EmailStep
+          v-if="step === 'email'"
+          v-model:email="email"
+          v-model:password="password"
+          v-model:with-password="withPassword"
+          :error="fieldErrors.email"
+        />
+        <CodeStep
+          v-else-if="step === 'code'"
+          v-model="code"
+          :email="email.trim()"
+          :error="fieldErrors.code"
+        />
+        <NameStep v-else v-model="name" :email="email.trim()" :error="fieldErrors.name" />
 
-          <UiField v-if="withPassword" :label="t('auth.password')">
-            <span class="secret">
-              <UiTextField
-                class="secret-input"
-                v-model="password"
-                :type="visible ? 'text' : 'password'"
-                autocomplete="current-password"
-                :placeholder="t('auth.password_placeholder')"
-              />
-              <UiButton
-                icon
-                size="sm"
-                class="eye"
-                :aria-label="visible ? t('auth.hide_password') : t('auth.show_password')"
-                v-tip="visible ? t('auth.hide_password') : t('auth.show_password')"
-                @click="visible = !visible"
-              >
-                <PhEyeSlash v-if="visible" />
-                <PhEye v-else />
-              </UiButton>
-            </span>
-          </UiField>
-        </template>
-
-        <template v-else-if="step === 'code'">
-          <p class="text">{{ t("auth.code_sent", { email: email.trim() }) }}</p>
-          <UiField :label="t('auth.code')" :error="fieldErrors.code" :hint="t('auth.code_hint')">
-            <UiTextField
-              v-model="code"
-              class="code"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              maxlength="6"
-              placeholder="000000"
-              :invalid="!!fieldErrors.code"
-            />
-          </UiField>
-        </template>
-
-        <template v-else>
-          <p class="text">{{ t("auth.name_text", { email: email.trim() }) }}</p>
-          <UiField :label="t('auth.name')" :error="fieldErrors.name">
-            <UiTextField
-              v-model="name"
-              autocomplete="name"
-              :placeholder="t('auth.name_placeholder')"
-              :invalid="!!fieldErrors.name"
-            />
-          </UiField>
-        </template>
-
-        <p v-if="error" class="bad attempt" role="alert">{{ error }}</p>
+        <p v-if="error" class="bad" role="alert">{{ error }}</p>
 
         <UiButton type="submit" variant="primary" class="submit" :disabled="busy">
           <template v-if="step === 'email' && !withPassword">{{ t("auth.get_code") }}</template>
@@ -243,29 +194,11 @@ function signInWith(provider: Provider) {
           <template v-else>{{ t("auth.login") }}</template>
         </UiButton>
 
-        <p class="links">
-          <template v-if="step === 'email'">
-            <button
-              type="button"
-              class="link ui-action ui-quiet-line"
-              @click="withPassword = !withPassword"
-            >
-              {{ withPassword ? t("auth.with_code") : t("auth.with_password") }}
-            </button>
-          </template>
-          <template v-else-if="step === 'code'">
-            <button
-              type="button"
-              class="link ui-action ui-quiet-line"
-              :disabled="wait > 0 || busy"
-              @click="askCode"
-            >
-              {{ wait > 0 ? t("auth.resend_in", { seconds: wait }) : t("auth.resend") }}
-            </button>
-            <button type="button" class="link ui-action ui-quiet-line" @click="step = 'email'">
-              {{ t("auth.other_email") }}
-            </button>
-          </template>
+        <p v-if="step === 'code'" class="links">
+          <UiLink :disabled="wait > 0 || busy" @click="askCode">
+            {{ wait > 0 ? t("auth.resend_in", { seconds: wait }) : t("auth.resend") }}
+          </UiLink>
+          <UiLink @click="step = 'email'">{{ t("auth.other_email") }}</UiLink>
         </p>
       </form>
 
@@ -287,33 +220,26 @@ function signInWith(provider: Provider) {
         </div>
       </template>
     </div>
+
+    <footer class="language">
+      <UiSelect v-model="locale" inline :options="LANGUAGES" :aria-label="t('profile.language')" />
+    </footer>
   </main>
 </template>
 
 <style scoped>
+/* One narrow column in the middle of the screen, on a phone near the top
+   so the keyboard does not cover the field; the language at the foot,
+   below the column however short the screen. */
 .auth {
-  position: relative;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   min-height: 100vh;
-  padding: 14vh var(--space-4) var(--space-6);
-}
-.language {
-  position: absolute;
-  top: var(--space-4);
-  right: var(--space-5);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-.language:hover {
-  color: var(--fg);
+  padding: var(--space-6) var(--space-4) var(--space-5);
 }
 .column {
+  margin-block: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -322,71 +248,32 @@ function signInWith(provider: Provider) {
 /* Over the heading, quiet: where one signs in, not a banner. */
 .logo {
   align-self: flex-start;
-  margin-bottom: var(--space-3);
 }
 .form {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
+/* The step's name, under the app's: a heading, not a second title. */
 h1 {
   margin: 0;
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: 600;
 }
-.text {
-  margin: calc(-1 * var(--space-2)) 0 0;
-  color: var(--muted);
-}
 .bad {
+  margin: 0;
   color: var(--danger);
   font-size: var(--text-sm);
-}
-.attempt {
-  margin: 0;
-}
-.code {
-  letter-spacing: 0.3em;
-  font-variant-numeric: tabular-nums;
-}
-.secret {
-  position: relative;
-  display: block;
-}
-.secret-input {
-  padding-right: 36px;
-}
-/* In the field, at its end: placed here, its look is UiButton's. */
-.eye {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  translate: 0 -50%;
 }
 .submit,
 .provider {
   justify-content: center;
 }
-.submit {
-  margin-top: var(--space-1);
-}
 .links {
   display: flex;
   justify-content: space-between;
   margin: 0;
-}
-.link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
   font-size: var(--text-sm);
-  cursor: pointer;
-}
-.link:disabled {
-  color: var(--muted);
-  cursor: default;
 }
 .or {
   display: flex;
@@ -405,5 +292,11 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+/* At the foot of the screen, apart from the form: small and quiet. */
+.language {
+  padding-top: var(--space-6);
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 </style>
