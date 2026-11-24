@@ -19,8 +19,8 @@ import { mainCurrency } from "@/rates/choice";
 import { repeat, repeatable } from "@/recurring/repeat";
 import { failedToSave } from "@/ui/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
-import UiCombobox from "@/ui/UiCombobox.vue";
 import UiDatePicker from "@/ui/UiDatePicker.vue";
+import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiTableRow from "@/ui/UiTableRow.vue";
@@ -152,55 +152,45 @@ async function changeDate(date: string) {
       </template>
     </span>
 
-    <span
-      class="cell with-tags"
-      :class="{ editing: cells.isEditing(tx.id, 'other'), locked: !formEditable(tx) }"
-      @click="cells.edit(tx, 'other')"
-    >
-      <UiCombobox
-        inline
-        v-if="cells.isEditing(tx.id, 'other')"
-        :model-value="cellValue(tx, 'other')"
+    <span class="cell with-tags" :class="{ locked: !formEditable(tx) }">
+      <UiInlineCombobox
+        class="quiet muted"
+        searchable
+        :editing="cells.isEditing(tx.id, 'other')"
+        :value="cellValue(tx, 'other')"
         :options="cellOptions(tx, 'other')"
         :none="takesNoCategory(tx) ? t('transaction.no_category') : undefined"
-        default-open
-        @update:model-value="(v: string | null) => cells.pickCell(tx, 'other', v)"
-        @update:open="(o: boolean) => !o && cells.cancel()"
-        @keydown="cells.onCellKey"
-      />
-      <span v-else class="text muted target">
-        <PhArrowUpRight v-if="otherArrow(row) === 'out'" :size="14" />
-        <PhArrowDownLeft v-else-if="otherArrow(row) === 'in'" :size="14" />
-        <PhArrowRight v-else-if="otherArrow(row) === 'move'" :size="14" />
+        :disabled="!formEditable(tx)"
+        @update:editing="(on: boolean) => (on ? cells.edit(tx, 'other') : cells.cancel())"
+        @save="(v: string) => cells.pickCell(tx, 'other', v)"
+        @clear="cells.pickCell(tx, 'other', null)"
+      >
+        <PhArrowUpRight v-if="otherArrow(row) === 'out'" :size="14" class="arrow" />
+        <PhArrowDownLeft v-else-if="otherArrow(row) === 'in'" :size="14" class="arrow" />
+        <PhArrowRight v-else-if="otherArrow(row) === 'move'" :size="14" class="arrow" />
         {{ otherText(row) }}
-      </span>
+      </UiInlineCombobox>
       <UiTagPicker
         :model-value="tx.tag_ids ?? []"
         :tags="store.tags"
         :create="newTag"
         class="row-tags"
-        @click.stop
         @close="saveTags"
       />
     </span>
 
-    <span
-      v-if="!accountId"
-      class="cell account-cell"
-      :class="{ editing: cells.isEditing(tx.id, 'account'), locked: !formEditable(tx) }"
-      @click="cells.edit(tx, 'account')"
-    >
-      <UiCombobox
-        inline
-        v-if="cells.isEditing(tx.id, 'account')"
-        :model-value="cellValue(tx, 'account')"
+    <span v-if="!accountId" class="cell account-cell" :class="{ locked: !formEditable(tx) }">
+      <UiInlineCombobox
+        class="quiet muted"
+        searchable
+        :editing="cells.isEditing(tx.id, 'account')"
+        :value="cellValue(tx, 'account')"
         :options="cellOptions(tx, 'account')"
-        default-open
-        @update:model-value="(v: string | null) => cells.pickCell(tx, 'account', v)"
-        @update:open="(o: boolean) => !o && cells.cancel()"
-        @keydown="cells.onCellKey"
-      />
-      <span v-else class="text muted">{{ row.account }}</span>
+        :disabled="!formEditable(tx)"
+        @update:editing="(on: boolean) => (on ? cells.edit(tx, 'account') : cells.cancel())"
+        @save="(v: string) => cells.pickCell(tx, 'account', v)"
+        >{{ row.account }}</UiInlineCombobox
+      >
     </span>
 
     <span
@@ -319,10 +309,9 @@ async function changeDate(date: string) {
   background: var(--inline-hover);
   box-shadow: var(--inline-hover-frame);
 }
-.target {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
+.arrow {
+  margin-right: var(--space-1);
+  vertical-align: -2px;
 }
 .with-tags {
   display: flex;
@@ -333,7 +322,7 @@ async function changeDate(date: string) {
   flex: 1;
   min-width: 0;
 }
-.with-tags > .text {
+.with-tags > .ui-inline-choice {
   flex: 0 1 auto;
 }
 .row-tags {
