@@ -24,7 +24,7 @@ import { type Component, computed, ref } from "vue";
 import { type LocationQueryRaw, useRoute, useRouter } from "vue-router";
 import { t } from "@/lib/i18n";
 import UiButton from "@/ui/UiButton.vue";
-import { workspace } from "@/app/session";
+import { session, workspace } from "@/app/session";
 import ActivitySettings from "./ActivitySettings.vue";
 import CategorySettings from "./CategorySettings.vue";
 import MemberSettings from "./MemberSettings.vue";
@@ -102,7 +102,11 @@ const go = (section: Section) => {
 const groups = computed(() => [
   { title: t("settings.group.account"), items: ACCOUNT_SECTIONS },
   {
-    title: t("settings.group.workspace", { name: workspace.value?.name ?? "" }),
+    // Named only among several: with one there is no other to tell it from.
+    title:
+      session.workspaces.length > 1
+        ? t("settings.group.workspace_named", { name: workspace.value?.name ?? "" })
+        : t("settings.group.workspace"),
     items: WORKSPACE_SECTIONS,
   },
 ]);
