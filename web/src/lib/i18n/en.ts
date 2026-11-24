@@ -197,6 +197,8 @@ export const en: Messages = {
   "auth.code_sent": "A code was sent to {email}.",
   "auth.code": "Code from the email",
   "auth.code_hint": "The code works for 10 minutes",
+  "auth.code_checking": "Checking the code…",
+  "auth.code_right": "The code is right",
   "auth.code_wrong": "Wrong code.",
   "auth.code_expired": "The code has expired. Send a new one.",
   "auth.name_title": "Create an account",

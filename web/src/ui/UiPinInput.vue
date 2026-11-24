@@ -5,9 +5,16 @@ import { computed } from "vue";
 // A code of `length` digits, a cell for each: typed one by one, pasted whole,
 // or offered by the phone from a message (one-time-code). The model is the
 // code as a string ("042917"); `complete` once every cell has its digit.
+// `state`: "checking", the cells locked while the code is checked; "right",
+// green once it is taken.
 const props = withDefaults(
-  defineProps<{ length?: number; invalid?: boolean; disabled?: boolean }>(),
-  { length: 6 },
+  defineProps<{
+    length?: number;
+    invalid?: boolean;
+    disabled?: boolean;
+    state?: "checking" | "right" | null;
+  }>(),
+  { length: 6, state: null },
 );
 const model = defineModel<string>({ default: "" });
 const emit = defineEmits<{ complete: [code: string] }>();
@@ -25,9 +32,10 @@ const digits = computed({
     v-model="digits"
     type="number"
     otp
-    :disabled="disabled"
+    :disabled="disabled || !!state"
     class="ui-pin"
     :data-invalid="invalid || undefined"
+    :data-state="state ?? undefined"
     @complete="(value: (number | undefined)[]) => emit('complete', value.join(''))"
   >
     <PinInputInput
@@ -69,5 +77,8 @@ const digits = computed({
 }
 .ui-pin[data-invalid] .ui-pin-cell {
   border-color: var(--danger);
+}
+.ui-pin[data-state="right"] .ui-pin-cell {
+  border-color: var(--income);
 }
 </style>

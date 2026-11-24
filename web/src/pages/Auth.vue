@@ -51,6 +51,7 @@ const providerError = (reason: string) =>
     ? t(`auth.provider_error.${reason}` as never)
     : t("auth.provider_error.failed");
 watch([step, withPassword], () => {
+  codeState.value = null;
   error.value = null;
   fieldErrors.value = {};
   focusFirst();
@@ -113,10 +114,21 @@ const askCode = () =>
   });
 
 // A new email is asked for its name; the code stays good meanwhile.
-const checkCode = () =>
-  attempt(
+// The code's own state: checked, then right for a moment, so the app does
+// not open out of nowhere; wrong, the cells are cleared for another try.
+const codeState = ref<"checking" | "right" | null>(null);
+const RIGHT_FOR = 600;
+const checkCode = async () => {
+  await attempt(
     async () => {
-      await signInWithCode(email.value.trim(), code.value.trim());
+      codeState.value = "checking";
+      try {
+        await signInWithCode(email.value.trim(), code.value.trim());
+      } finally {
+        codeState.value = null;
+      }
+      codeState.value = "right";
+      await new Promise((resolve) => setTimeout(resolve, RIGHT_FOR));
       await done();
     },
     (fields) => {
@@ -125,6 +137,11 @@ const checkCode = () =>
       return true;
     },
   );
+  if (fieldErrors.value.code) {
+    code.value = "";
+    focusFirst();
+  }
+};
 
 const createAccount = () =>
   attempt(async () => {
@@ -185,6 +202,7 @@ function signInWith(provider: Provider) {
           v-model="code"
           :email="email.trim()"
           :error="fieldErrors.code"
+          :state="codeState"
         />
         <NameStep v-else v-model="name" :email="email.trim()" :error="fieldErrors.name" />
 

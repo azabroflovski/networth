@@ -194,6 +194,8 @@ export const ru = {
   "auth.code_sent": "Код отправлен на {email}.",
   "auth.code": "Код из письма",
   "auth.code_hint": "Код действует 10 минут",
+  "auth.code_checking": "Проверка кода…",
+  "auth.code_right": "Код верный",
   "auth.code_wrong": "Неверный код.",
   "auth.code_expired": "Код устарел. Отправьте новый.",
   "auth.name_title": "Создать аккаунт",
