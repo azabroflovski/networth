@@ -150,7 +150,8 @@ defmodule Networth.Recurring do
       with {:ok, template} <- lock(scope, id),
            :ok <- check_version(template, params),
            merged = Map.merge(to_params(template), Map.drop(params, ["version"])),
-           {:ok, attrs} <- validate(scope, merged, keep(template)) do
+           {:ok, attrs} <- validate(scope, merged, keep(template)),
+           :ok <- check_anchor(template, attrs) do
         DB.query!(
           """
           UPDATE recurring SET type = $3, account_id = $4, to_account_id = $5, currency = $6,
@@ -492,6 +493,19 @@ defmodule Networth.Recurring do
   end
 
   # An edit may keep the archived accounts and category the template already has.
+  # The schedule moved to a new start goes on after the latest paid or
+  # skipped date: a start before it would bring back a date already done
+  # with (a second payment for the month); the payments made stay as they are.
+  defp check_anchor(%Template{anchor_on: same}, %{anchor_on: same}), do: :ok
+
+  defp check_anchor(%Template{last_due_on: %Date{} = last}, %{anchor_on: anchor}) do
+    if Date.after?(anchor, last),
+      do: :ok,
+      else: Params.invalid("anchor_on", :not_after_paid, %{last: last})
+  end
+
+  defp check_anchor(_template, _attrs), do: :ok
+
   defp keep(template),
     do: MapSet.new([template.account_id, template.to_account_id, template.category_id])
 

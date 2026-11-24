@@ -67,6 +67,10 @@ defmodule Networth.Web.ErrorMessages do
   def text(:already_linked, _), do: "is already the payment of a recurring operation"
   def text(:current_session, _), do: "is the session of this request; sign out instead"
   def text(:paid, _), do: "is paid; delete its transaction to take it back"
+
+  def text(:not_after_paid, %{last: last}),
+    do: "must be after the latest paid or skipped date (#{last})"
+
   def text(:not_last, _), do: "is not the latest marked date; take back the later one first"
   def text(:immutable, _), do: "cannot be changed"
   def text(:managed_by_person, _), do: "a debt account takes its person's name; rename the person"

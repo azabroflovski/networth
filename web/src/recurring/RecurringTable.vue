@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { PhCheck, PhLightning, PhPause, PhPlay, PhTrash } from "@phosphor-icons/vue";
+import {
+  PhCheck,
+  PhLightning,
+  PhPause,
+  PhPencilSimple,
+  PhPlay,
+  PhTrash,
+} from "@phosphor-icons/vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { computed, ref } from "vue";
 import type { Recurring } from "@/lib/api/types";
@@ -19,6 +26,7 @@ import { deleteRecurring, unskipRecurring, updateRecurring } from "@/workspace/r
 import { store } from "@/workspace/store";
 import { payableNow } from "./due";
 import DuePay from "./DuePay.vue";
+import RecurringDialog from "./RecurringDialog.vue";
 import { parseSchedule } from "./schedule";
 import { scheduleOptions, targetChanges, targetOptions, targetValue } from "./targets";
 
@@ -42,6 +50,8 @@ const title = (item: Recurring) => item.description ?? (targetText(item) || t(`t
 const waiting = computed(() => new Map(payableNow().map((d) => [d.recurring.id, d])));
 // The row whose paying card is open (from its date or its ⋯).
 const paying = ref<string | null>(null);
+// The one changed whole in the form, from its ⋯.
+const editing = ref<Recurring | null>(null);
 
 const save = (item: Recurring, changes: Parameters<typeof updateRecurring>[1]) =>
   updateRecurring(item, changes).catch(failedToSave);
@@ -50,6 +60,7 @@ const unskip = (item: Recurring) =>
   item.last_due_on && unskipRecurring(item, item.last_due_on).catch(failedToSave);
 
 const menu = (item: Recurring): MenuItem[] => [
+  { label: t("edit.open"), icon: PhPencilSimple, select: () => (editing.value = item) },
   ...(waiting.value.has(item.id)
     ? [
         { label: t("due.pay"), icon: PhCheck, select: () => (paying.value = item.id) },
@@ -181,6 +192,11 @@ function plainAmount(item: Recurring) {
       </span>
     </UiTableRow>
   </div>
+  <RecurringDialog
+    :open="editing !== null"
+    :recurring="editing"
+    @update:open="(now: boolean) => !now && (editing = null)"
+  />
 </template>
 
 <style scoped>

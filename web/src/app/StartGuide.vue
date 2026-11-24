@@ -8,7 +8,7 @@ import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import NewAccountDialog from "@/accounts/NewAccountDialog.vue";
 import NewDebtDialog from "@/people/NewDebtDialog.vue";
-import NewRecurringDialog from "@/recurring/NewRecurringDialog.vue";
+import RecurringDialog from "@/recurring/RecurringDialog.vue";
 import { session, workspace } from "./session";
 import UiButton from "@/ui/UiButton.vue";
 import { invitations, members } from "@/workspace/workspaces";
@@ -184,7 +184,7 @@ function close() {
   </PopoverRoot>
 
   <NewAccountDialog v-model:open="creatingAccount" />
-  <NewRecurringDialog v-model:open="creatingRecurring" />
+  <RecurringDialog v-model:open="creatingRecurring" />
   <NewDebtDialog v-model:open="creatingDebt" />
 </template>
 

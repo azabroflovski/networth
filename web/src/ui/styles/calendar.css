@@ -55,6 +55,12 @@
   background: var(--accent);
   color: var(--accent-fg);
 }
+.ui-calendar-day[data-disabled] {
+  background: none;
+  color: var(--muted);
+  opacity: 0.4;
+  cursor: default;
+}
 .ui-calendar-day[data-outside-view] {
   color: var(--muted);
   opacity: 0.5;

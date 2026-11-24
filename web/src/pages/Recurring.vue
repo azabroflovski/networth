@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { localDate } from "@/lib/dates";
 import { t } from "@/lib/i18n";
-import NewRecurringDialog from "@/recurring/NewRecurringDialog.vue";
+import RecurringDialog from "@/recurring/RecurringDialog.vue";
 import RecurringStory from "@/recurring/RecurringStory.vue";
 import RecurringTable from "@/recurring/RecurringTable.vue";
 import UiAddButton from "@/ui/UiAddButton.vue";
@@ -88,7 +88,7 @@ const autopayText = computed(() => {
   </UiCallout>
   <UiNote v-else-if="hasAuto && autopayText" class="autopay">{{ autopayText }}</UiNote>
 
-  <NewRecurringDialog v-model:open="creating" />
+  <RecurringDialog v-model:open="creating" />
 </template>
 
 <style scoped>

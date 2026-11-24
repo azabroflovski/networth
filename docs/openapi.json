@@ -3025,6 +3025,7 @@
     "/api/workspaces/{wid}/recurring/{id}": {
       "patch": {
         "summary": "Change a recurring transaction; a concurrent change is 409 stale",
+        "description": "A new anchor_on moves the schedule: it has to be after the latest paid or skipped date (`not_after_paid` otherwise), so a date done with does not come back due.",
         "tags": [
           "recurring"
         ],

@@ -245,6 +245,32 @@ defmodule Networth.RecurringTest do
                Recurring.update(scope, template.id, %{"version" => 1, "amount" => "1"})
     end
 
+    test "a new start comes after the latest paid date", %{scope: scope, card: card} do
+      template = netflix!(scope, card)
+      {:ok, _} = Recurring.pay(scope, template.id, %{"due_on" => "2026-01-31"})
+      {:ok, template} = Recurring.get(scope, template.id)
+
+      assert {:error, {:invalid, %{"anchor_on" => %{code: :not_after_paid}}}} =
+               Recurring.update(scope, template.id, %{
+                 "version" => template.version,
+                 "anchor_on" => "2026-01-20"
+               })
+
+      {:ok, moved} =
+        Recurring.update(scope, template.id, %{
+          "version" => template.version,
+          "anchor_on" => "2026-02-10"
+        })
+
+      assert due_on(scope, "2026-03-31") == ["2026-02-10", "2026-03-10"]
+
+      assert {:ok, _} =
+               Recurring.update(scope, template.id, %{
+                 "version" => moved.version,
+                 "amount" => "130000"
+               })
+    end
+
     test "deleting keeps the posted operations", %{scope: scope, card: card} do
       template = netflix!(scope, card)
       {:ok, tx} = Recurring.pay(scope, template.id, %{"due_on" => "2026-01-31"})

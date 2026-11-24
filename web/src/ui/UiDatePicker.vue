@@ -25,7 +25,9 @@ import { locale, t } from "@/lib/i18n";
 
 // icon: the trigger is the calendar alone (the date is its title); withIcon:
 // the calendar before the date; chip: a soft chip, under a form's fields.
+// min: no day before it is offered (the quick days included).
 const props = defineProps<{
+  min?: string;
   disabled?: boolean;
   icon?: boolean;
   withIcon?: boolean;
@@ -60,6 +62,15 @@ const calendarValue = computed({
   set: (value: DateValue | undefined) => value && pick(value.toString()),
 });
 
+const minValue = computed(() => (props.min ? (parseDate(props.min) as DateValue) : undefined));
+const quick = computed(() =>
+  [
+    { day: today(), label: t("date.today_short") },
+    { day: shiftDays(today(), -1), label: t("date.yesterday_short") },
+    { day: shiftDays(today(), -2), label: t("date.before_yesterday") },
+  ].filter((q) => !props.min || q.day >= props.min),
+);
+
 function pick(date: string) {
   model.value = date;
   open.value = false;
@@ -89,18 +100,15 @@ function pick(date: string) {
           :side-offset="4"
           @focus-outside.prevent
         >
-          <div class="ui-date-quick">
-            <button type="button" @click="pick(today())">{{ t("date.today_short") }}</button>
-            <button type="button" @click="pick(shiftDays(today(), -1))">
-              {{ t("date.yesterday_short") }}
-            </button>
-            <button type="button" @click="pick(shiftDays(today(), -2))">
-              {{ t("date.before_yesterday") }}
+          <div v-if="quick.length" class="ui-date-quick">
+            <button v-for="q in quick" :key="q.day" type="button" @click="pick(q.day)">
+              {{ q.label }}
             </button>
           </div>
           <CalendarRoot
             v-slot="{ weekDays, grid }"
             v-model="calendarValue"
+            :min-value="minValue"
             :locale="locale"
             :week-starts-on="1"
             fixed-weeks

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { exponentOf } from "@/lib/money";
+import type { Recurring } from "@/lib/api/types";
 import type { NewRecurring } from "@/workspace/recurring";
 import { store } from "@/workspace/store";
-import { localDate } from "@/lib/dates";
+import { localDate, shiftDays } from "@/lib/dates";
 import { example, t } from "@/lib/i18n";
 import { failedToSave } from "@/app/notice";
 import { accountOptions } from "@/transactions/options";
@@ -20,12 +21,16 @@ import UiDatePicker from "@/ui/UiDatePicker.vue";
 import UiSelect from "@/ui/UiSelect.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 import { parseSchedule } from "./schedule";
-import { scheduleOptions, targetChanges, targetOptions } from "./targets";
+import { scheduleOptions, targetChanges, targetOptions, targetValue } from "./targets";
 
 // A recurring payment is set up once and then left alone, so its form takes
-// the time to say what each field means; edits happen in the list. What is
-// done with it is `save`'s; `cancel` names the way out.
+// the time to say what each field means. Given `recurring`, it changes that
+// one whole (single values are changed in the list too); its date is then the
+// next payment's: moved, the schedule goes on from it, never back over a date
+// paid or skipped (no second payment for a month). What is done with it is
+// `save`'s; `cancel` names the way out.
 const props = defineProps<{
+  recurring?: Recurring | null;
   save: (values: NewRecurring) => Promise<unknown>;
   cancel?: string;
 }>();
@@ -37,6 +42,17 @@ const firstAccount = () =>
   accountOptions.value[0]?.value ??
   null;
 
+const of = (r: Recurring) => ({
+  description: r.description ?? "",
+  amount: r.amount ?? null,
+  varies: r.amount === null,
+  accountId: r.account_id as string | null,
+  target: targetValue(r) as string | null,
+  schedule: `${r.unit}:${r.every}`,
+  anchorOn: r.next_due_on ?? r.anchor_on,
+  auto: r.auto,
+});
+
 const blank = () => ({
   description: "",
   amount: null as string | null,
@@ -47,7 +63,13 @@ const blank = () => ({
   anchorOn: localDate(),
   auto: false,
 });
-const form = ref(blank());
+const form = ref(props.recurring ? of(props.recurring) : blank());
+const nextOn = form.value.anchorOn;
+// The day after the latest paid or skipped one: the earliest the next can be.
+const firstFree = computed(() => {
+  const last = props.recurring?.last_due_on;
+  return last ? shiftDays(last, 1) : undefined;
+});
 const tried = ref(false);
 const saving = ref(false);
 
@@ -77,7 +99,8 @@ async function submit() {
       amount: f.varies ? null : f.amount,
       description: f.description.trim() || null,
       ...parseSchedule(f.schedule),
-      anchor_on: f.anchorOn,
+      // Kept as it was, the start is not sent: a month's last day stays so.
+      ...(!props.recurring || f.anchorOn !== nextOn ? { anchor_on: f.anchorOn } : {}),
       auto: f.auto,
     });
   } catch (e) {
@@ -124,7 +147,9 @@ onMounted(() => (nameField.value?.$el as HTMLInputElement | undefined)?.focus())
           />
         </UiField>
       </UiFieldRow>
-      <UiCheckbox v-model="form.varies">{{ t("recurring.field.varies") }}</UiCheckbox>
+      <UiCheckbox v-model="form.varies" :hint="t('recurring.field.varies_hint')">{{
+        t("recurring.field.varies")
+      }}</UiCheckbox>
       <UiField as="div" :label="transfer ? t('recurring.field.to') : t('recurring.field.category')">
         <UiCombobox
           v-model="form.target"
@@ -139,10 +164,18 @@ onMounted(() => (nameField.value?.$el as HTMLInputElement | undefined)?.focus())
         <UiField as="div" :label="t('recurring.field.schedule')">
           <UiSelect v-model="form.schedule" :options="scheduleOptions()" />
         </UiField>
-        <UiField as="div" :label="t('recurring.field.first')">
-          <div class="inline"><UiDatePicker v-model="form.anchorOn" with-icon /></div>
+        <UiField
+          as="div"
+          :label="recurring ? t('recurring.field.next') : t('recurring.field.first')"
+        >
+          <div class="inline">
+            <UiDatePicker v-model="form.anchorOn" :min="firstFree" with-icon />
+          </div>
         </UiField>
       </UiFieldRow>
+      <p v-if="recurring && form.anchorOn !== nextOn" class="moved">
+        {{ t("recurring.field.next_hint") }}
+      </p>
       <UiCheckbox v-if="!form.varies" v-model="form.auto" :hint="t('recurring.field.auto_hint')">
         {{ t("recurring.field.auto") }}
       </UiCheckbox>
@@ -158,6 +191,12 @@ onMounted(() => (nameField.value?.$el as HTMLInputElement | undefined)?.focus())
 </template>
 
 <style scoped>
+/* Said once the date is moved, under the row: what moving it does. */
+.moved {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
 /* The date sits in line with the text inside the fields: the picker hangs
    left of its box by its own padding, so the box makes room for it. */
 .inline {
