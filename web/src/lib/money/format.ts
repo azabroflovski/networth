@@ -11,6 +11,9 @@ export type MoneyOptions = {
   sign?: "auto" | "always" | "never";
   code?: boolean;
   approx?: boolean;
+  // A zero fraction left out, as in a whole currency: an estimate is rounded
+  // to whole units, its ",00" says nothing. Set by `approx` too.
+  whole?: boolean;
 };
 
 // Everything a format needs, given rather than looked up: tests set it.
@@ -67,7 +70,8 @@ export function formatParts(
   const sign = options.sign ?? "auto";
   const mark =
     sign === "never" ? "" : negative ? "−" : sign === "always" && !isZero(amount) ? "+" : "";
-  const shown = FORMATS[options.format ?? c.format](abs, c);
+  const whole = c.whole || !!options.whole || !!options.approx;
+  const shown = FORMATS[options.format ?? c.format](abs, { ...c, whole });
   return {
     prefix: `${options.approx ? "≈ " : ""}${mark}`,
     ...shown,

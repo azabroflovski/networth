@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useRoute } from "vue-router";
 import { useLimitEditor } from "@/category/limit";
 import { daysBetween, formatDay, formatMonthSince, monthRange } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
@@ -19,10 +20,9 @@ import { capital, sentence } from "./words";
 // current month, where the payments still due leave the net worth.
 const props = defineProps<{ r: ReportState }>();
 const {
-  allIn,
   allTime,
-  chosen,
   compare,
+  estimated,
   data,
   expenses,
   exponent,
@@ -94,19 +94,17 @@ const overText = computed(() => {
 });
 // What the change column compares with, said on its title: "за октябрь".
 const thanTitle = computed(() => (compare.value ? capital(thanWord.value) : undefined));
+// A category opens in the currency the report shows (?in kept).
+const route = useRoute();
 const link = (row: Row) =>
   row.id
-    ? {
-        name: "category",
-        params: { id: row.id },
-        query: chosen.value ? { currency: chosen.value } : {},
-      }
+    ? { name: "category", params: { id: row.id }, query: { in: route.query.in } }
     : { name: "transactions", query: { category: "none", ...range.value } };
 
 // In the current month: where the payments still due leave the net worth,
 // in their own currency.
 const comingText = computed(() => {
-  if (compare.value?.kind !== "days" || allIn.value || !worth.value) return "";
+  if (compare.value?.kind !== "days" || estimated.value || !worth.value) return "";
   const monthEnd = monthRange(today.slice(0, 7)).to;
   const thisMonth = store.due.filter((d) => d.due_on <= monthEnd);
   const next = ahead(thisMonth, shownIn.value, exponent.value);
@@ -125,16 +123,20 @@ const comingText = computed(() => {
       <dl class="figures">
         <div v-if="!isZero(income)">
           <dt>{{ t("report.income") }}</dt>
-          <dd><UiMoney :value="income" :currency="shownIn" /></dd>
+          <dd><UiMoney :value="income" :currency="shownIn" :whole="estimated" /></dd>
         </div>
         <div>
           <dt>{{ t("report.expenses") }}</dt>
-          <dd><UiMoney :value="spent" :currency="shownIn" /></dd>
+          <dd><UiMoney :value="spent" :currency="shownIn" :whole="estimated" /></dd>
         </div>
         <div v-if="!isZero(income)">
           <dt>{{ deficit ? t("report.short") : t("report.left") }}</dt>
           <dd :class="{ down: deficit }">
-            <UiMoney :value="balance.left.replace(/^-/, '')" :currency="shownIn" />
+            <UiMoney
+              :value="balance.left.replace(/^-/, '')"
+              :currency="shownIn"
+              :whole="estimated"
+            />
             <span v-if="balance.keptPercent !== null" class="share"
               >{{ balance.keptPercent }}%</span
             >
@@ -157,6 +159,7 @@ const comingText = computed(() => {
       :title="t('report.expenses')"
       :rows="expenses"
       :currency="shownIn"
+      :whole="estimated"
       :link="link"
       :than="thanTitle"
       side="expense"
@@ -171,6 +174,7 @@ const comingText = computed(() => {
       :title="t('report.income')"
       :rows="incomes"
       :currency="shownIn"
+      :whole="estimated"
       :link="link"
       :than="thanTitle"
       side="income"

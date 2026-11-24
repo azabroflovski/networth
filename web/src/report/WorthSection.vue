@@ -14,7 +14,7 @@ import { capital, sentence } from "./words";
 // one sentence on how it moved and at what pace (or, having fallen, where
 // most of it went), and its last months, a month picked from them.
 const props = defineProps<{ r: ReportState }>();
-const { compare, exponent, expenses, points, periodWord, range, short, shownIn, allIn, worth } =
+const { compare, exponent, expenses, points, periodWord, range, short, shownIn, estimated, worth } =
   props.r;
 const { set: setPeriod } = usePeriod();
 
@@ -45,7 +45,7 @@ const pickMonth = (i: number) => {
 <template>
   <section v-if="worth" class="part">
     <h2 class="title">{{ t("report.networth", { day: formatDay(range.to, locale) }) }}</h2>
-    <UiMoney class="big" :value="worth.net" :currency="shownIn" :approx="!!allIn" />
+    <UiMoney class="big" :value="worth.net" :currency="shownIn" :approx="estimated" />
     <p class="said">{{ worthText }}</p>
     <!-- Two points are not a trend yet. The last one is the period's. -->
     <TrendChart
@@ -53,6 +53,7 @@ const pickMonth = (i: number) => {
       :points="points"
       :currency="shownIn"
       :exponent="exponent"
+      :whole="estimated"
       @select="pickMonth"
     />
   </section>

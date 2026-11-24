@@ -27,6 +27,8 @@ const props = defineProps<{
   title: string;
   rows: Row[];
   currency: string;
+  // Its amounts are estimates (by the rates): no zero fraction.
+  whole?: boolean;
   link: (row: Row) => RouteLocationRaw;
   than?: string;
   // Spending up is bad news, income up good.
@@ -98,7 +100,7 @@ function tone(c: Change) {
           {{ t("report.sort_out_note") }} →
         </RouterLink>
       </span>
-      <UiMoney class="amount right" :value="row.total" :currency="currency" />
+      <UiMoney class="amount right" :value="row.total" :currency="currency" :whole="whole" />
       <!-- A column each, wide; one quiet line, narrow. -->
       <span class="meta">
         <span class="share right"

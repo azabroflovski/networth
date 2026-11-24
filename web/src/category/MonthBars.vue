@@ -11,7 +11,8 @@ import type { Month } from "./story";
 // What went through a category month by month: a bar a month from one
 // baseline, the limit then as a short rule across it, the current month a
 // lighter bar (not over yet). Hovering (or the arrow keys) reads a month out.
-const props = defineProps<{ months: Month[]; currency: string }>();
+// `whole`: the totals are estimates (by the rates), no zero fraction.
+const props = defineProps<{ months: Month[]; currency: string; whole?: boolean }>();
 
 const HEIGHT = 200;
 const PAD = { top: 22, bottom: 24 };
@@ -109,7 +110,7 @@ const shown = computed(() => props.months[active.value ?? -1]);
       </g>
     </svg>
     <ChartTip v-if="shown && active !== null" :x="center(active)" :width="width" :gap="20">
-      <UiMoney :value="shown.total" :currency="currency" />
+      <UiMoney :value="shown.total" :currency="currency" :whole="whole" />
       <span v-if="shown.limit">
         {{ t("category.limit_of") }}
         <UiMoney :value="shown.limit" :currency="currency" />

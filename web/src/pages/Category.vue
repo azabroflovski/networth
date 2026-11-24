@@ -2,9 +2,9 @@
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import type { CategoryMonths, IncomeExpenseReport } from "@/lib/api/types";
-import CurrencyMenu from "@/rates/CurrencyMenu.vue";
 import Estimate from "@/rates/Estimate.vue";
-import { mostAccountsFirst, useMoneyView } from "@/rates/choice";
+import { useShownCurrency } from "@/rates/choice";
+import ShownCurrency from "@/rates/ShownCurrency.vue";
 import { categoryMonths, incomeExpense } from "@/workspace/reports";
 import { exponentOf, isZero, toMinor } from "@/lib/money";
 import { store } from "@/workspace/store";
@@ -38,8 +38,8 @@ import UiSettingsMenu from "@/ui/UiSettingsMenu.vue";
 // months as bars with the limit drawn, this month's subcategories, the way to
 // its operations. The limit is set, changed or ended from the gear (or the
 // quiet link when there is none), in place of the words. As on the report,
-// all of it in the base currency by the rates, or one currency's accounts
-// at a time.
+// all of it in one currency, by the rates where needed, picked in the
+// subtitle's words ("… · в UZS").
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 const category = computed(() => store.categories.find((c) => c.id === id.value));
@@ -48,40 +48,28 @@ const spending = computed(() => category.value?.kind === "expense");
 
 const month = localDate().slice(0, 7);
 const thisMonth = monthRange(month);
-// By currency (which ones there are), and as shown: the same, or all of it
-// in the base currency.
-const apart = ref<CategoryMonths | null>(null);
 const report = ref<CategoryMonths | null>(null);
 const flow = ref<IncomeExpenseReport | null>(null);
-
-// Nothing through it yet: the currency most accounts are in, to set a limit.
-const currencies = computed(() => {
-  const seen = new Set(apart.value?.months.flatMap((m) => m.currencies.map((c) => c.currency)));
-  const any = seen.size > 0;
-  if (!any) for (const a of store.accounts) if (!a.person_id) seen.add(a.currency);
-  const all = mostAccountsFirst([...seen], (c) => c);
-  return any ? all : all.slice(0, 1);
-});
-const { chosen, allIn, shownIn, all } = useMoneyView(currencies);
+const { shownIn } = useShownCurrency();
+// Some of it came in by the rates: its figures are estimates.
+const estimated = computed(() => (report.value?.conversion?.rates.length ?? 0) > 0);
 const exponent = computed(() => exponentOf(shownIn.value));
 
 async function load() {
-  if (!category.value) return;
-  const into = allIn.value;
+  const into = shownIn.value;
+  if (!category.value || !into) return;
   try {
-    const [byCurrency, inOne, f] = await Promise.all([
-      categoryMonths(id.value),
-      into ? categoryMonths(id.value, 6, into) : null,
+    const [months, f] = await Promise.all([
+      categoryMonths(id.value, 6, into),
       incomeExpense(thisMonth.from, localDate(), undefined, into),
     ]);
-    apart.value = byCurrency;
-    report.value = inOne ?? byCurrency;
+    report.value = months;
     flow.value = f;
   } catch (e) {
     failedToLoad(e);
   }
 }
-watch([id, () => session.workspaceId, category, allIn], load, { immediate: true });
+watch([id, () => session.workspaceId, category, shownIn], load, { immediate: true });
 
 const months = computed<Month[]>(() =>
   (report.value?.months ?? []).map((m) => {
@@ -148,9 +136,9 @@ const { editing, amount, save: saveLimit, onKey } = limit;
               ? t("category.of_spending")
               : t("category.of_income")
         }}
+        · {{ t("report.in_currency") }} <ShownCurrency />
       </template>
       <template #actions>
-        <CurrencyMenu v-model="chosen" :currencies="currencies" :all="all" />
         <UiSettingsMenu v-if="spending" :items="settings" :label="t('category.settings')" />
       </template>
     </UiPageHeader>
@@ -181,11 +169,13 @@ const { editing, amount, save: saveLimit, onKey } = limit;
       <UiLead v-else>
         {{ t("category.this_month") }}
         <Estimate
-          v-if="allIn && report?.conversion"
+          v-if="estimated && report?.conversion"
           :total="{ ...report.conversion, amount: now.total }"
           :note="t('category.all_in_note')"
         />
-        <UiMoney v-else :value="now.total" :currency="shownIn" /><template v-if="now.limit">
+        <UiMoney v-else :value="now.total" :currency="shownIn" :whole="estimated" /><template
+          v-if="now.limit"
+        >
           {{ " " + t("category.of_limit") }}
           <button
             v-if="spending"
@@ -203,7 +193,7 @@ const { editing, amount, save: saveLimit, onKey } = limit;
         >.
         <template v-if="average">
           {{ spending ? t("category.usually_goes") : t("category.usually_comes") }}
-          <UiMoney :value="average.amount" :currency="shownIn" />
+          <UiMoney :value="average.amount" :currency="shownIn" :whole="estimated" />
           {{ t("category.a_month")
           }}<template v-if="kept"
             >, {{ t("category.kept_months", { kept: kept.kept, of: kept.of }) }}</template
@@ -220,6 +210,7 @@ const { editing, amount, save: saveLimit, onKey } = limit;
         :months="shownMonths"
         :currency="shownIn"
         :exponent="exponent"
+        :whole="estimated"
       />
 
       <UiNote v-if="subcategories.length" class="subs">
@@ -228,7 +219,7 @@ const { editing, amount, save: saveLimit, onKey } = limit;
           <RouterLink :to="{ name: 'category', params: { id: s.category_id } }">{{
             s.name
           }}</RouterLink>
-          <UiMoney :value="s.total" :currency="shownIn" /><template
+          <UiMoney :value="s.total" :currency="shownIn" :whole="estimated" /><template
             v-if="i < subcategories.length - 1"
           >
             ·

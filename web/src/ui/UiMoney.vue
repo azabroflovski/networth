@@ -14,6 +14,8 @@ const props = withDefaults(
     sign?: "auto" | "always" | "never";
     code?: boolean;
     approx?: boolean;
+    // An estimate (in a currency by the rates): no zero fraction.
+    whole?: boolean;
   }>(),
   { code: true },
 );
@@ -23,6 +25,7 @@ const options = computed(() => ({
   sign: props.sign,
   code: props.code,
   approx: props.approx,
+  whole: props.whole,
 }));
 const parts = computed(() => moneyParts(props.value, props.currency, options.value));
 const full = computed(() => ({ ...options.value, format: "full" as const }));

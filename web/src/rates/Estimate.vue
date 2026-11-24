@@ -65,7 +65,7 @@ const missing = computed(() =>
     <PopoverRoot>
       <PopoverTrigger class="figure ui-hover-fill">
         ≈
-        <UiMoney :value="total.amount" :currency="total.currency" :code="!switching" />
+        <UiMoney :value="total.amount" :currency="total.currency" :code="!switching" whole />
       </PopoverTrigger>
       <PopoverPortal>
         <PopoverContent class="ui-estimate" side="bottom" align="center" :side-offset="6">

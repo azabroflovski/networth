@@ -11,6 +11,12 @@ describe("full", () => {
     expect(text("-1250.50")).toBe("−1,250.50 UZS");
   });
 
+  test("an estimate leaves its zero fraction out, in any currency", () => {
+    expect(text("902.00", {}, { approx: true })).toBe("≈ 902 UZS");
+    expect(text("902.00", {}, { whole: true, code: false })).toBe("902");
+    expect(text("902.50", {}, { approx: true })).toBe("≈ 902.50 UZS");
+  });
+
   test("a zero fraction is left out only in a whole currency", () => {
     expect(text("184500.00", { whole: true })).toBe("184,500 UZS");
     expect(text("184500.50", { whole: true })).toBe("184,500.50 UZS");
@@ -51,5 +57,5 @@ test("sign and estimate", () => {
   expect(text("13.00", {}, { sign: "always", code: false })).toBe("+13.00");
   expect(text("0.00", {}, { sign: "always", code: false })).toBe("0.00");
   expect(text("-13.00", {}, { sign: "never", code: false })).toBe("13.00");
-  expect(text("5.00", {}, { approx: true })).toBe("≈ 5.00 UZS");
+  expect(text("5.00", {}, { approx: true })).toBe("≈ 5 UZS");
 });

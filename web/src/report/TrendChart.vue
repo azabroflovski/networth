@@ -15,6 +15,8 @@ const props = defineProps<{
   points: { on: string; value: string }[];
   currency: string;
   selected?: number | null;
+  // Its points are estimates (by the rates): no zero fraction.
+  whole?: boolean;
 }>();
 const emit = defineEmits<{ select: [index: number] }>();
 
@@ -171,7 +173,7 @@ const day = (on: string) => formatDate(on, locale.value);
       </template>
     </svg>
     <ChartTip v-if="shown && active !== null" :x="x(active)" :width="width" :top="PAD.top">
-      <UiMoney :value="shown.value" :currency="currency" />
+      <UiMoney :value="shown.value" :currency="currency" :whole="whole" />
       <span>{{ day(shown.on) }}</span>
     </ChartTip>
   </figure>

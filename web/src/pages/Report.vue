@@ -8,8 +8,8 @@ import { formatDate, monthRange } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import PeriodSwitch from "@/period/PeriodSwitch.vue";
 import { usePeriod } from "@/period/period";
-import CurrencyMenu from "@/rates/CurrencyMenu.vue";
 import FlowSection from "@/report/FlowSection.vue";
+import ReportScope from "@/report/ReportScope.vue";
 import { useReport } from "@/report/useReport";
 import { capital } from "@/report/words";
 import WorthSection from "@/report/WorthSection.vue";
@@ -31,9 +31,6 @@ const route = useRoute();
 const { set: setPeriod } = usePeriod();
 const r = useReport();
 const {
-  all,
-  chosen,
-  currencies,
   expenses,
   incomes,
   missing,
@@ -59,9 +56,9 @@ const nothing = computed(
 <template>
   <UiPageHeader>
     {{ t("nav.report") }}
+    <template v-if="store.hasTransactions !== false" #subtitle><ReportScope :r="r" /></template>
     <template #actions>
       <PeriodSwitch v-if="store.hasTransactions !== false" allow-all-time />
-      <CurrencyMenu v-model="chosen" :currencies="currencies" :all="all" />
     </template>
   </UiPageHeader>
   <!-- Nothing yet: what the report will be, and the first step towards it,

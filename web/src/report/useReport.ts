@@ -11,20 +11,19 @@ import {
   shiftDays,
 } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
-import { exponentOf, isZero, negate, sumDecimals } from "@/lib/money";
+import { exponentOf, negate, sumDecimals } from "@/lib/money";
 import { money } from "@/lib/money/show";
 import { usePeriod, wholeMonth } from "@/period/period";
-import { mostAccountsFirst, useMoneyView } from "@/rates/choice";
 import { failedToLoad } from "@/app/notice";
 import { budgetReport, incomeExpense, netWorthHistory, netWorthOn } from "@/workspace/reports";
-import { store } from "@/workspace/store";
 import { transactionTotals } from "@/workspace/transactions";
+import { useReportScope } from "./scope";
 import { comparison, rows, series } from "./summary";
 
-// What the report page shows, loaded for the period and the currency chosen:
-// the period and the one before it to compare with, income and expense by
-// category, the net worth at its start and month by month, the limits. One
-// currency at a time, or all of it in the base currency by the rates.
+// What the report page shows, loaded for the period, the accounts and the
+// currency chosen (scope.ts): the period and the one before it to compare
+// with, income and expense by category, the net worth at its start and month
+// by month, the limits. All of it in one currency, by the rates where needed.
 export function useReport() {
   const { period } = usePeriod();
   const today = localDate();
@@ -48,27 +47,18 @@ export function useReport() {
   const worthStart = ref<NetWorthReport | null>(null);
   const history = ref<NetWorthReport[]>([]);
 
-  const currencies = computed(() =>
-    mostAccountsFirst(
-      [
-        ...new Set([
-          ...store.netWorth
-            .filter((c) => !isZero(c.assets) || !isZero(c.liabilities))
-            .map((c) => c.currency),
-          ...(report.value?.currencies.map((c) => c.currency) ?? []),
-        ]),
-      ],
-      (c) => c,
-    ),
-  );
-  const { chosen, allIn, shownIn, all } = useMoneyView(currencies);
+  const scope = useReportScope();
+  const { accountIds, shownIn } = scope;
   const exponent = computed(() => exponentOf(shownIn.value));
 
   async function load() {
-    const into = allIn.value;
+    const into = shownIn.value;
+    if (!into) return;
+    // All accounts: none named, so the server counts every one.
+    const ids = accountIds.value.length ? accountIds.value : undefined;
     try {
       // All time needs where history begins before anything else.
-      const whole = allTime.value ? await netWorthHistory(today, 60, undefined, into) : null;
+      const whole = allTime.value ? await netWorthHistory(today, 60, ids, into) : null;
       if (whole) startedOn.value = whole.started_on;
       if (!started.value) {
         report.value = null;
@@ -77,13 +67,14 @@ export function useReport() {
       const { from, to } = range.value;
       const previous = compare.value?.previous;
       const [r, p, b, start, points] = await Promise.all([
-        incomeExpense(from, to, undefined, into),
-        previous ? incomeExpense(previous.from, previous.to, undefined, into) : null,
-        month.value ? budgetReport(month.value, into) : null,
+        incomeExpense(from, to, ids, into),
+        previous ? incomeExpense(previous.from, previous.to, ids, into) : null,
+        // Limits are the workspace's: against some accounts they would mislead.
+        month.value && !ids ? budgetReport(month.value, into) : null,
         // All time counts from the end of its first day, the opening balances
         // in: they were there, not earned.
-        netWorthOn(allTime.value ? from : shiftDays(from, -1), undefined, into),
-        whole ?? netWorthHistory(to, 12, undefined, into),
+        netWorthOn(allTime.value ? from : shiftDays(from, -1), ids, into),
+        whole ?? netWorthHistory(to, 12, ids, into),
       ]);
       report.value = r;
       before.value = p;
@@ -95,7 +86,7 @@ export function useReport() {
       failedToLoad(e);
     }
   }
-  watch([period, chosen, () => session.workspaceId], load, { immediate: true });
+  watch([period, shownIn, accountIds, () => session.workspaceId], load, { immediate: true });
 
   const inShown = <T extends { currency: string }>(list: T[] | undefined) =>
     list?.find((c) => c.currency === shownIn.value);
@@ -103,8 +94,10 @@ export function useReport() {
   const was = computed(() => inShown(before.value?.currencies));
   const income = computed(() => data.value?.income.total ?? "0");
   const spent = computed(() => data.value?.expense.total ?? "0");
-  // An amount in a sentence: short, without its sign or currency.
-  const short = (value: string) => money(value, shownIn.value, { sign: "never", code: false });
+  // An amount in a sentence: short, without its sign or currency; an
+  // estimate without a zero fraction.
+  const short = (value: string) =>
+    money(value, shownIn.value, { sign: "never", code: false, whole: estimated.value });
   // "за ноябрь", "с 3 октября"; all time, "с декабря 2025".
   const periodWord = computed(() => {
     if (allTime.value)
@@ -135,15 +128,17 @@ export function useReport() {
     const start = inShown(worthStart.value.currencies)?.net ?? "0";
     return { net: end, change: sumDecimals([end, negate(start)]) };
   });
-  const missing = computed(() =>
-    allIn.value
-      ? [
-          ...new Set([
-            ...(history.value.at(-1)?.conversion?.missing ?? []),
-            ...(report.value?.conversion?.missing ?? []),
-          ]),
-        ]
-      : [],
+  const missing = computed(() => [
+    ...new Set([
+      ...(history.value.at(-1)?.conversion?.missing ?? []),
+      ...(report.value?.conversion?.missing ?? []),
+    ]),
+  ]);
+  // Some of it came in by the rates: its figures are estimates ("≈").
+  const estimated = computed(
+    () =>
+      (history.value.at(-1)?.conversion?.rates.length ?? 0) > 0 ||
+      (report.value?.conversion?.rates.length ?? 0) > 0,
   );
   const noCategory = computed(() => t("transaction.no_category"));
   // The tables: each side's categories, compared with the period before when
@@ -166,12 +161,19 @@ export function useReport() {
   const unsorted = ref(0);
   watch(
     () =>
-      [expenses.value.some((r) => !r.id) || incomes.value.some((r) => !r.id), range.value] as const,
-    async ([any, { from, to }]) => {
+      [
+        expenses.value.some((r) => !r.id) || incomes.value.some((r) => !r.id),
+        range.value,
+        accountIds.value,
+      ] as const,
+    // Counted for all the accounts or one: the list filters by one only.
+    async ([any, { from, to }, ids]) => {
       unsorted.value = 0;
-      if (!any) return;
+      if (!any || ids.length > 1) return;
+      const account_id = ids[0];
       unsorted.value =
-        (await transactionTotals({ from, to, category_id: "none" }).catch(() => null))?.count ?? 0;
+        (await transactionTotals({ from, to, account_id, category_id: "none" }).catch(() => null))
+          ?.count ?? 0;
     },
   );
   // The period as the second section's title says it: "за ноябрь", "за всё
@@ -199,11 +201,9 @@ export function useReport() {
     started,
     month,
     report,
-    currencies,
-    chosen,
-    allIn,
+    scope,
     shownIn,
-    all,
+    estimated,
     exponent,
     load,
     data,

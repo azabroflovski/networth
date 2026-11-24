@@ -1,53 +1,32 @@
-import { type Ref, computed } from "vue";
+import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { store } from "@/workspace/store";
 import { locale, t } from "@/lib/i18n";
 import type { Option } from "@/ui/UiCombobox.vue";
 
-// A page's choice of all its money estimated in the base currency, beside
-// one currency at a time.
-export const ALL = "all";
-
-// Pages that show one currency at a time (currencies are never added up):
-// the first of `known` unless another is picked, kept in the address
-// (?currency=USD) so a link or Back shows the same.
-export function useCurrencyChoice(known: Ref<string[]>) {
+// The currency a page shows its money in (the report, a category): the base
+// one unless another is picked, kept in the address (?in=USD) so a link or
+// Back shows the same; amounts in other currencies are estimated by the rates.
+// Offered: the base currency and those of the own accounts.
+export function useShownCurrency() {
   const route = useRoute();
   const router = useRouter();
-  return computed({
-    get: () => {
-      const asked = route.query.currency;
-      return typeof asked === "string" && known.value.includes(asked)
-        ? asked
-        : (known.value[0] ?? "");
-    },
-    set: (value: string) =>
-      router.replace({
-        query: { ...route.query, currency: value === known.value[0] ? undefined : value },
-      }),
-  });
-}
-
-// Pages telling money (the report, a category): all of it estimated in the
-// base currency, or one currency's accounts at a time, kept in the address.
-// All of it comes first when every currency has a rate (so by default),
-// last when some have none: they would be left out of it. `shownIn` is the
-// currency every figure is in; `allIn` is set when estimated; `all` is what
-// the currency menu offers for it.
-export function useMoneyView(currencies: Ref<string[]>) {
   const base = computed(() => store.netWorthTotal?.currency ?? "");
-  const missing = computed(() => store.netWorthTotal?.missing ?? []);
-  const choices = computed(() => {
-    if (currencies.value.length < 2 || !base.value) return currencies.value;
-    return missing.value.length ? [...currencies.value, ALL] : [ALL, ...currencies.value];
+  const shownIn = computed(() => {
+    const asked = route.query.in;
+    return typeof asked === "string" && asked ? asked : base.value;
   });
-  const chosen = useCurrencyChoice(choices);
-  const allIn = computed(() => (chosen.value === ALL ? base.value : undefined));
-  const shownIn = computed(() => allIn.value ?? chosen.value);
-  const all = computed(() =>
-    choices.value.includes(ALL) ? { base: base.value, missing: missing.value } : undefined,
+  const currencies = computed(() =>
+    [
+      ...new Set([
+        base.value,
+        ...store.accounts.filter((a) => !a.person_id && !a.archived_at).map((a) => a.currency),
+      ]),
+    ].filter(Boolean),
   );
-  return { chosen, allIn, shownIn, all };
+  const setIn = (code: string) =>
+    router.replace({ query: { ...route.query, in: code === base.value ? undefined : code } });
+  return { base, shownIn, currencies, setIn };
 }
 
 const accountsIn = (code: string) =>
