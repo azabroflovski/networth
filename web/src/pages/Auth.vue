@@ -193,8 +193,9 @@ function signInWith(provider: Provider) {
                 autocomplete="current-password"
                 :placeholder="t('auth.password_placeholder')"
               />
-              <button
-                type="button"
+              <UiButton
+                icon
+                size="sm"
                 class="eye"
                 :aria-label="visible ? t('auth.hide_password') : t('auth.show_password')"
                 v-tip="visible ? t('auth.hide_password') : t('auth.show_password')"
@@ -202,7 +203,7 @@ function signInWith(provider: Provider) {
               >
                 <PhEyeSlash v-if="visible" />
                 <PhEye v-else />
-              </button>
+              </UiButton>
             </span>
           </UiField>
         </template>
@@ -273,7 +274,13 @@ function signInWith(provider: Provider) {
           <span>{{ t("auth.or") }}</span>
         </div>
         <div class="providers">
-          <UiButton v-for="p in ways" :key="p.key" class="provider" @click="signInWith(p)">
+          <UiButton
+            v-for="p in ways"
+            :key="p.key"
+            variant="outline"
+            class="provider"
+            @click="signInWith(p)"
+          >
             <component :is="providerLook(p.key).icon" :size="18" />
             {{ t("auth.continue_with", { provider: providerLook(p.key).name }) }}
           </UiButton>
@@ -349,24 +356,12 @@ h1 {
 .secret-input {
   padding-right: 36px;
 }
+/* In the field, at its end: placed here, its look is UiButton's. */
 .eye {
   position: absolute;
   top: 50%;
   right: 4px;
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
   translate: 0 -50%;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-.eye:hover {
-  background: var(--hover);
-  color: var(--fg);
 }
 .submit,
 .provider {
@@ -410,8 +405,5 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-.provider {
-  border: 1px solid var(--rule-strong);
 }
 </style>

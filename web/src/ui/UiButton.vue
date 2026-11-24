@@ -1,20 +1,23 @@
 <script setup lang="ts">
-// icon: a small square button holding an icon alone (×, a line's removal);
-// its words go in v-tip and aria-label.
+// icon: a square button holding an icon alone (×, a line's removal); its
+// words go in v-tip and aria-label. outline: framed, a step back beside the
+// main button, or one of a list of ways (providers). size: md, the height of
+// fields; sm by a title, in a field or a row (its words smaller too).
 withDefaults(
   defineProps<{
-    variant?: "default" | "primary" | "danger" | "quiet" | "link";
+    variant?: "default" | "primary" | "danger" | "quiet" | "outline" | "link";
+    size?: "sm" | "md";
     type?: "button" | "submit";
     icon?: boolean;
   }>(),
-  { variant: "default", type: "button" },
+  { variant: "default", size: "md", type: "button" },
 );
 </script>
 
 <template>
   <button
     :type="type"
-    :class="['btn', variant, { icon, 'ui-action ui-quiet-line': variant === 'link' }]"
+    :class="['btn', variant, size, { icon, 'ui-action ui-quiet-line': variant === 'link' }]"
   >
     <slot />
   </button>
@@ -35,6 +38,19 @@ withDefaults(
 }
 .btn:hover {
   background: var(--hover);
+}
+.sm {
+  height: var(--control-h-sm);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+/* A menu's or popover's trigger stays lit while it is open. */
+.btn[data-state="open"] {
+  background: var(--hover);
+}
+/* Armed by UiConfirm: the next press does what is not undone. */
+.btn.armed {
+  color: var(--danger);
 }
 .btn:disabled {
   opacity: 0.4;
@@ -70,12 +86,17 @@ withDefaults(
 .quiet:hover {
   color: var(--fg);
 }
+.outline {
+  border: var(--control-border);
+}
 .icon {
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: var(--control-h);
   padding: 0;
   color: var(--muted);
+}
+.icon.sm {
+  width: var(--control-h-sm);
 }
 .icon:hover {
   color: var(--fg);

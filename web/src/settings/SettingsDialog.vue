@@ -23,6 +23,7 @@ import {
 import { type Component, computed, ref } from "vue";
 import { type LocationQueryRaw, useRoute, useRouter } from "vue-router";
 import { t } from "@/lib/i18n";
+import UiButton from "@/ui/UiButton.vue";
 import { workspace } from "@/app/session";
 import ActivitySettings from "./ActivitySettings.vue";
 import CategorySettings from "./CategorySettings.vue";
@@ -127,11 +128,10 @@ function focusWindow(event: Event) {
         @open-auto-focus="focusWindow"
       >
         <nav class="ui-settings-nav">
-          <DialogClose
-            class="ui-settings-close ui-settings-nav-close"
-            :aria-label="t('dialog.close')"
-          >
-            <PhX />
+          <DialogClose as-child>
+            <UiButton icon size="sm" class="ui-settings-nav-close" :aria-label="t('dialog.close')">
+              <PhX />
+            </UiButton>
           </DialogClose>
           <section v-for="group in groups" :key="group.title" class="ui-settings-group">
             <h3>{{ group.title }}</h3>
@@ -150,19 +150,20 @@ function focusWindow(event: Event) {
         </nav>
         <div class="ui-settings-body">
           <header class="ui-settings-head">
-            <button
-              type="button"
-              class="ui-settings-close ui-settings-back"
+            <UiButton
+              icon
+              size="sm"
+              class="ui-settings-back"
               :aria-label="t('settings.all_sections')"
               @click="listing = true"
             >
               <PhCaretLeft />
-            </button>
+            </UiButton>
             <DialogTitle class="ui-settings-title">
               {{ t(`settings.section.${current}`) }}
             </DialogTitle>
-            <DialogClose class="ui-settings-close" :aria-label="t('dialog.close')">
-              <PhX />
+            <DialogClose as-child>
+              <UiButton icon size="sm" :aria-label="t('dialog.close')"><PhX /></UiButton>
             </DialogClose>
           </header>
           <component :is="sections[current]" :key="current" />
@@ -266,24 +267,9 @@ function focusWindow(event: Event) {
   font-size: var(--text-lg);
   font-weight: 600;
 }
-.ui-settings-close {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-.ui-settings-close:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-.ui-settings-nav-close,
-.ui-settings-back {
+/* Unscoped, over UiButton's own display: shown only on a narrow screen. */
+.ui-settings .ui-settings-nav-close,
+.ui-settings .ui-settings-back {
   display: none;
 }
 /* Narrow: the whole screen, the list of sections or one of them. */
@@ -307,12 +293,12 @@ function focusWindow(event: Event) {
   .ui-settings.listing .ui-settings-body {
     display: none;
   }
-  .ui-settings-nav-close {
-    display: inline-grid;
+  .ui-settings .ui-settings-nav-close {
+    display: inline-flex;
     align-self: flex-end;
   }
-  .ui-settings-back {
-    display: inline-grid;
+  .ui-settings .ui-settings-back {
+    display: inline-flex;
   }
   .ui-settings-title {
     flex: 1;

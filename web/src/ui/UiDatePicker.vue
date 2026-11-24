@@ -188,8 +188,8 @@ function pick(date: string) {
 .date-trigger.icon {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
   padding: 0;
   margin: 0;
   color: var(--muted);

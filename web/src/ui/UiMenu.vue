@@ -127,8 +127,8 @@ defineProps<{
 .ui-menu-trigger.dots {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
   border-radius: var(--radius);
   color: var(--muted);
 }

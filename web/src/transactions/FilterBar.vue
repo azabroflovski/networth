@@ -4,7 +4,9 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import PeriodSwitch from "@/period/PeriodSwitch.vue";
+import UiButton from "@/ui/UiButton.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
+import UiTextField from "@/ui/UiTextField.vue";
 import { accountOptions, categoryOptions } from "./options";
 import { type FilterKey, SORTS, TYPES, useFilters } from "./filters";
 
@@ -117,7 +119,7 @@ watch(
 // The search is a magnifier until wanted (a click, or / from anywhere out of
 // a field); with text in it, it stays open.
 const searching = ref(!!search.value);
-const input = ref<HTMLInputElement>();
+const input = ref<InstanceType<typeof UiTextField>>();
 async function openSearch() {
   searching.value = true;
   await nextTick();
@@ -146,27 +148,28 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
   <div class="filters">
     <div class="narrow">
       <PeriodSwitch allow-all-time />
-      <label v-if="searching" class="search">
-        <PhMagnifyingGlass class="search-icon" />
-        <input
-          ref="input"
-          v-model="search"
-          type="search"
-          :placeholder="t('filter.search')"
-          @keydown.esc="onEsc"
-          @blur="closeIfEmpty"
-        />
-      </label>
-      <button
+      <UiTextField
+        v-if="searching"
+        ref="input"
+        v-model="search"
+        variant="outline"
+        type="search"
+        class="search"
+        :placeholder="t('filter.search')"
+        @keydown.esc="onEsc"
+        @blur="closeIfEmpty"
+      >
+        <template #icon><PhMagnifyingGlass /></template>
+      </UiTextField>
+      <UiButton
         v-else
-        type="button"
-        class="search-open"
+        icon
         :aria-label="t('filter.search')"
         v-tip="t('filter.search_hint')"
         @click="openSearch"
       >
         <PhMagnifyingGlass />
-      </button>
+      </UiButton>
       <UiMenu :items="filterMenu" trigger="control" :aria-label="t('filter.title')">
         <PhFunnelSimple /> <span class="label">{{ t("filter.title") }}</span>
         <span v-if="setCount" class="count">{{ setCount }}</span>
@@ -212,55 +215,9 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
   gap: var(--space-2);
   min-width: 0;
 }
-.search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+/* The search's own look is UiTextField's: here only its width. */
+.narrow > .search {
   width: 240px;
-  height: var(--control-h);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  color: var(--muted);
-}
-.search:hover {
-  border-color: var(--rule-strong);
-}
-.search:focus-within {
-  border-color: var(--accent);
-}
-.search-icon {
-  flex: none;
-}
-.search-open {
-  display: inline-grid;
-  place-items: center;
-  width: var(--control-h);
-  height: var(--control-h);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-.search-open:hover {
-  background: var(--hover);
-  color: var(--fg);
-}
-.search input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: none;
-  color: var(--fg);
-  font: inherit;
-}
-.search input::-webkit-search-cancel-button {
-  display: none;
 }
 .sort {
   flex: none;
@@ -287,7 +244,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
   align-items: center;
   height: var(--control-h);
   overflow: hidden;
-  border: 1px solid var(--rule);
+  border: var(--control-border);
   border-radius: var(--radius);
 }
 .chip-label {

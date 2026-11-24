@@ -335,7 +335,13 @@ defineExpose({ open: show, isOpen: open });
   <section v-if="open" ref="root" class="entry" @keydown="onKey">
     <header class="head">
       <h2 class="title">{{ heading }}</h2>
-      <UiButton icon v-tip="t('entry.close')" :aria-label="t('entry.close')" @click="close">
+      <UiButton
+        icon
+        size="sm"
+        v-tip="t('entry.close')"
+        :aria-label="t('entry.close')"
+        @click="close"
+      >
         <PhX />
       </UiButton>
     </header>

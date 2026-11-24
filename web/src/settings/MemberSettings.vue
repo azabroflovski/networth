@@ -110,7 +110,7 @@ async function revoke(id: string) {
         v-slot="{ armed, bind }"
         @confirm="remove(m)"
       >
-        <button type="button" class="remove" v-bind="bind">
+        <UiButton variant="quiet" size="sm" class="remove" v-bind="bind">
           {{
             armed
               ? t("settings.confirm")
@@ -118,7 +118,7 @@ async function revoke(id: string) {
                 ? t("settings.leave")
                 : t("settings.remove_member")
           }}
-        </button>
+        </UiButton>
       </UiConfirm>
     </li>
     <template v-if="owner">
@@ -126,9 +126,9 @@ async function revoke(id: string) {
         <span class="who">{{ inv.email }}</span>
         <span class="muted">{{ t("settings.waiting") }}</span>
         <UiConfirm v-slot="{ armed, bind }" @confirm="revoke(inv.id)">
-          <button type="button" class="remove" v-bind="bind">
+          <UiButton variant="quiet" size="sm" class="remove" v-bind="bind">
             {{ armed ? t("settings.revoke_confirm") : t("settings.revoke") }}
-          </button>
+          </UiButton>
         </UiConfirm>
       </li>
     </template>
@@ -167,18 +167,6 @@ async function revoke(id: string) {
 }
 .remove {
   justify-self: end;
-  padding: 2px var(--space-2);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-.remove:hover,
-.remove.armed {
-  color: var(--danger);
-  background: var(--hover);
 }
 .invite {
   display: flex;

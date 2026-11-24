@@ -182,7 +182,7 @@ watch(range, (value) => {
   align-items: center;
   height: var(--control-h);
   overflow: hidden;
-  border: 1px solid var(--rule);
+  border: var(--control-border);
   border-radius: var(--radius);
 }
 .step,

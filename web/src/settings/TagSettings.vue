@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import UiTextField from "@/ui/UiTextField.vue";
+import UiButton from "@/ui/UiButton.vue";
 import { ref } from "vue";
 import { createTag, deleteTag, renameTag } from "@/workspace/tags";
 import { store } from "@/workspace/store";
@@ -27,14 +29,15 @@ async function add() {
     <li v-for="tag in store.tags" :key="tag.id">
       <UiInlineText :value="tag.name" @save="(n) => renameTag(tag.id, n).catch(failedToSave)" />
       <UiConfirm v-slot="{ armed, bind }" @confirm="deleteTag(tag.id).catch(failedToSave)">
-        <button type="button" class="delete" v-bind="bind">
+        <UiButton variant="quiet" size="sm" class="delete" v-bind="bind">
           {{ armed ? t("settings.delete_tag_confirm") : t("edit.delete") }}
-        </button>
+        </UiButton>
       </UiConfirm>
     </li>
     <li>
-      <input
+      <UiTextField
         v-model="name"
+        size="sm"
         class="new-input"
         :placeholder="t('settings.new_tag')"
         @keydown.enter.prevent="add"
@@ -64,36 +67,13 @@ li {
 li:last-child {
   border-bottom: 0;
 }
+/* Seen on its row's hover, or while asking. */
 .delete {
-  padding: 2px var(--space-2);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
   opacity: 0;
 }
 li:hover .delete,
 .delete:focus-visible,
 .delete.armed {
   opacity: 1;
-}
-.delete:hover,
-.delete.armed {
-  color: var(--danger);
-}
-.new-input {
-  width: 100%;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  outline: none;
-}
-.new-input::placeholder {
-  color: var(--muted);
 }
 </style>

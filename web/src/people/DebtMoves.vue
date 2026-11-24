@@ -68,7 +68,7 @@ const moving = ref<string | null>(null);
       @update:open="(now: boolean) => (moving = now ? m.key : null)"
     >
       <PopoverTrigger as-child>
-        <UiButton :variant="m.primary ? 'primary' : undefined" :class="{ outlined: !m.primary }">
+        <UiButton :variant="m.primary ? 'primary' : 'outline'">
           <PhArrowUpRight v-if="m.direction === 'to'" />
           <PhArrowDownLeft v-else />
           {{ m.label }}
@@ -95,9 +95,5 @@ const moving = ref<string | null>(null);
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-3);
-}
-/* Beside the main move, the others are framed: still buttons, a step back. */
-.outlined {
-  border: 1px solid var(--rule-strong);
 }
 </style>

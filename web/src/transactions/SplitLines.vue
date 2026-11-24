@@ -66,9 +66,9 @@ defineExpose({ focusLast });
       </UiButton>
     </div>
     <div class="split-foot">
-      <button type="button" class="add" @click="addLine">
+      <UiButton variant="quiet" size="sm" class="add" @click="addLine">
         <PhPlus /> {{ t("entry.add_line") }}
-      </button>
+      </UiButton>
       <span v-if="left !== null" :class="{ warn: !isZero(left) }">
         <template v-if="isZero(left)">{{ t("entry.shared") }}</template>
         <template v-else>
@@ -106,22 +106,9 @@ defineExpose({ focusLast });
   color: var(--muted);
   font-size: var(--text-sm);
 }
+/* Its text in line with the lines' above. */
 .add {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
   margin-left: calc(-1 * var(--space-2));
-  padding: 2px var(--space-2);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-.add:hover {
-  color: var(--fg);
-  background: var(--hover);
 }
 .warn {
   color: var(--danger);

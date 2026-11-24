@@ -69,6 +69,11 @@
   --space-6: 32px;
 
   --control-h: 32px;
+  /* A small control: an icon button by a title or in a field, a row's own. */
+  --control-h-sm: 26px;
+  /* A control on the page's ground (a toolbar's search, period, chips; a
+     button beside the main one) is framed; a form's fields are filled. */
+  --control-border: 1px solid var(--rule-strong);
   /* A value edited in place reads as text in a box set out around it by
      this much (and a 1px clear border); the field it opens into takes the
      same box, so nothing moves as it opens. */
@@ -161,6 +166,7 @@
   --text-xl: 1.375rem;
   --text-figure: 2rem;
   --control-h: 28px;
+  --control-h-sm: 22px;
   --row-h: 34px;
   --space-5: 20px;
   --space-6: 28px;
@@ -173,6 +179,7 @@
   --text-xl: 1.625rem;
   --text-figure: 2.5rem;
   --control-h: 36px;
+  --control-h-sm: 30px;
   --row-h: 44px;
   --space-5: 28px;
   --space-6: 36px;

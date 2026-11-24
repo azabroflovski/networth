@@ -112,7 +112,7 @@ async function submit() {
 
 // The caret starts in the name, as in the new account form.
 const nameField = ref<InstanceType<typeof UiTextField>>();
-onMounted(() => (nameField.value?.$el as HTMLInputElement | undefined)?.focus());
+onMounted(() => nameField.value?.focus());
 </script>
 
 <template>

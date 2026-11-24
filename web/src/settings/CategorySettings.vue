@@ -8,6 +8,7 @@ import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import { failedToSave } from "@/app/notice";
 import UiButton from "@/ui/UiButton.vue";
+import UiTextField from "@/ui/UiTextField.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiTabs from "@/ui/UiTabs.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
@@ -73,8 +74,9 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
       <ul>
         <!-- A new category goes in at the top, where the button is. -->
         <li v-if="adding?.kind === group.kind && adding.parentId === null" class="new-category">
-          <input
+          <UiTextField
             v-model="name"
+            size="sm"
             class="new-input"
             :placeholder="t('settings.new_category')"
             @keydown.enter.prevent="add"
@@ -89,27 +91,28 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
               @save="(n) => updateCategory(parent.id, { name: n }).catch(failedToSave)"
             />
             <span class="actions">
-              <button type="button" @click="open(parent.id)">
+              <UiButton variant="quiet" size="sm" @click="open(parent.id)">
                 {{ t("settings.open_category") }}
-              </button>
-              <button type="button" @click="startAdding(group.kind, parent.id)">
+              </UiButton>
+              <UiButton variant="quiet" size="sm" @click="startAdding(group.kind, parent.id)">
                 {{ t("settings.add_sub") }}
-              </button>
-              <button
+              </UiButton>
+              <UiButton
+                variant="quiet"
+                size="sm"
                 v-if="parent.archived_at"
-                type="button"
                 @click="updateCategory(parent.id, { archived: false }).catch(failedToSave)"
               >
                 {{ t("settings.unarchive") }}
-              </button>
+              </UiButton>
               <UiConfirm
                 v-else
                 v-slot="{ armed, bind }"
                 @confirm="updateCategory(parent.id, { archived: true }).catch(failedToSave)"
               >
-                <button type="button" v-bind="bind">
+                <UiButton variant="quiet" size="sm" v-bind="bind">
                   {{ armed ? t("settings.archive_confirm") : t("settings.archive") }}
-                </button>
+                </UiButton>
               </UiConfirm>
             </span>
           </li>
@@ -124,30 +127,32 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
               @save="(n) => updateCategory(child.id, { name: n }).catch(failedToSave)"
             />
             <span class="actions">
-              <button type="button" @click="open(child.id)">
+              <UiButton variant="quiet" size="sm" @click="open(child.id)">
                 {{ t("settings.open_category") }}
-              </button>
-              <button
+              </UiButton>
+              <UiButton
+                variant="quiet"
+                size="sm"
                 v-if="child.archived_at"
-                type="button"
                 @click="updateCategory(child.id, { archived: false }).catch(failedToSave)"
               >
                 {{ t("settings.unarchive") }}
-              </button>
+              </UiButton>
               <UiConfirm
                 v-else
                 v-slot="{ armed, bind }"
                 @confirm="updateCategory(child.id, { archived: true }).catch(failedToSave)"
               >
-                <button type="button" v-bind="bind">
+                <UiButton variant="quiet" size="sm" v-bind="bind">
                   {{ armed ? t("settings.archive_confirm") : t("settings.archive") }}
-                </button>
+                </UiButton>
               </UiConfirm>
             </span>
           </li>
           <li v-if="adding?.parentId === parent.id" class="child new-category">
-            <input
+            <UiTextField
               v-model="name"
+              size="sm"
               class="new-input"
               :placeholder="t('settings.new_sub')"
               @keydown.enter.prevent="add"
@@ -216,29 +221,8 @@ li:hover .actions,
 .actions:focus-within {
   opacity: 1;
 }
-.actions button {
-  padding: 2px var(--space-2);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-.actions button:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
+/* Under the names: its text where theirs is. */
 .new-input {
-  width: 100%;
-  height: 28px;
-  padding: 0 var(--space-2);
   margin-left: calc(-1 * var(--space-2));
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: inherit;
-  font: inherit;
-  outline: none;
 }
 </style>

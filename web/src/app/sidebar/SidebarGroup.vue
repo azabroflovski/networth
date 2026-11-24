@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiButton from "@/ui/UiButton.vue";
 import { PhPlus } from "@phosphor-icons/vue";
 
 // A group of the sidebar under its label, a + to add one more by it.
@@ -10,15 +11,9 @@ const emit = defineEmits<{ add: [] }>();
   <section>
     <div class="head">
       <h2 class="title">{{ title }}</h2>
-      <button
-        type="button"
-        class="add"
-        v-tip="addLabel"
-        :aria-label="addLabel"
-        @click="emit('add')"
-      >
+      <UiButton icon size="sm" v-tip="addLabel" :aria-label="addLabel" @click="emit('add')">
         <PhPlus />
-      </button>
+      </UiButton>
     </div>
     <slot />
   </section>
@@ -38,21 +33,5 @@ const emit = defineEmits<{ add: [] }>();
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 500;
-}
-.add {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-.add:hover {
-  color: var(--fg);
-  background: var(--hover);
 }
 </style>

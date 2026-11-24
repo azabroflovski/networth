@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PhGearSix } from "@phosphor-icons/vue";
+import UiButton from "./UiButton.vue";
 import UiMenu, { type MenuItem } from "./UiMenu.vue";
 
 // The settings of the object a page is about (an account, a person): a
@@ -12,25 +13,7 @@ defineProps<{ items: MenuItem[]; label: string }>();
 <template>
   <UiMenu :items="items" align="end">
     <template #trigger>
-      <button type="button" class="gear" :aria-label="label">
-        <PhGearSix :size="18" />
-      </button>
+      <UiButton icon :aria-label="label"><PhGearSix :size="18" /></UiButton>
     </template>
   </UiMenu>
 </template>
-
-<style scoped>
-.gear {
-  display: inline-grid;
-  place-items: center;
-  width: var(--control-h);
-  height: var(--control-h);
-  border-radius: var(--radius);
-  color: var(--muted);
-}
-.gear:hover,
-.gear[data-state="open"] {
-  background: var(--hover);
-  color: var(--fg);
-}
-</style>

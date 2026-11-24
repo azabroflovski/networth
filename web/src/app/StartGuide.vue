@@ -159,7 +159,13 @@ function close() {
         <header class="ui-start-head">
           <span class="ui-start-title">{{ t("start.title") }}</span>
           <span class="ui-start-count">{{ t("start.count", { done, total: steps.length }) }}</span>
-          <UiButton icon v-tip="t('start.close')" :aria-label="t('start.close')" @click="close">
+          <UiButton
+            icon
+            size="sm"
+            v-tip="t('start.close')"
+            :aria-label="t('start.close')"
+            @click="close"
+          >
             <PhX />
           </UiButton>
         </header>
