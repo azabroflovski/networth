@@ -101,7 +101,7 @@ const status = computed(() => {
     <p class="status">
       <span :class="{ bad: job?.failed && !job.running }">{{ status }}</span>
       <small v-if="wait && !job?.running">{{ t("jobs.wait", { n: wait }) }}</small>
-      <UiButton v-else-if="job" variant="quiet" :disabled="job.running" @click="run">
+      <UiButton v-else-if="job" variant="quiet" size="sm" :disabled="job.running" @click="run">
         {{ t("rates.refresh") }}
       </UiButton>
     </p>
@@ -122,9 +122,7 @@ const status = computed(() => {
           {{ rateSource(row.rate, locale) }}
           <template v-if="row.rate.source === 'custom'">
             ·
-            <button type="button" class="quiet" @click="remove(row.rate)">
-              {{ t("rates.remove") }}
-            </button>
+            <UiButton variant="link" @click="remove(row.rate)">{{ t("rates.remove") }}</UiButton>
           </template>
         </small>
         <small v-else class="from missing">{{ t("rates.none") }}</small>
@@ -168,15 +166,6 @@ const status = computed(() => {
   gap: var(--space-1);
   font-variant-numeric: tabular-nums;
 }
-.quiet {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.quiet:hover,
 .link:hover {
   color: var(--fg);
 }

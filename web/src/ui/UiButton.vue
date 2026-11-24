@@ -17,14 +17,21 @@ withDefaults(
 <template>
   <button
     :type="type"
-    :class="['btn', variant, size, { icon, 'ui-action ui-quiet-line': variant === 'link' }]"
+    :class="[
+      'ui-btn',
+      `ui-btn-${variant}`,
+      `ui-btn-${size}`,
+      { 'ui-btn-icon': icon, 'ui-action ui-quiet-line': variant === 'link' },
+    ]"
   >
     <slot />
   </button>
 </template>
 
 <style scoped>
-.btn {
+/* Prefixed classes: a page's own .quiet or .link cannot reach the button
+   (a page's scoped rules land on a child component's root too). */
+.ui-btn {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -36,81 +43,81 @@ withDefaults(
   cursor: pointer;
   white-space: nowrap;
 }
-.btn:hover {
+.ui-btn:hover {
   background: var(--hover);
 }
-.sm {
+.ui-btn-sm {
   height: var(--control-h-sm);
   padding: 0 var(--space-2);
   font-size: var(--text-sm);
 }
 /* A menu's or popover's trigger stays lit while it is open. */
-.btn[data-state="open"] {
+.ui-btn[data-state="open"] {
   background: var(--hover);
 }
 /* Armed by UiConfirm: the next press does what is not undone. */
-.btn.armed {
+.ui-btn.armed {
   color: var(--danger);
 }
-.btn:disabled {
+.ui-btn:disabled {
   opacity: 0.4;
   cursor: default;
   background: none;
 }
-.primary:disabled {
+.ui-btn-primary:disabled {
   background: var(--accent);
   filter: none;
 }
-.btn :slotted(kbd) {
+.ui-btn :slotted(kbd) {
   border: 0;
   background: none;
   color: inherit;
   opacity: 0.6;
   padding: 0;
 }
-.primary {
+.ui-btn-primary {
   background: var(--accent);
   color: var(--accent-fg);
   font-weight: 500;
 }
-.primary:hover {
+.ui-btn-primary:hover {
   background: var(--accent);
   filter: brightness(1.08);
 }
-.danger {
+.ui-btn-danger {
   color: var(--danger);
 }
-.quiet {
+.ui-btn-quiet {
   color: var(--muted);
 }
-.quiet:hover {
+.ui-btn-quiet:hover {
   color: var(--fg);
 }
-.outline {
+.ui-btn-outline {
   border: var(--control-border);
 }
-.icon {
+.ui-btn-icon {
   justify-content: center;
   width: var(--control-h);
   padding: 0;
   color: var(--muted);
 }
-.icon.sm {
+.ui-btn-icon.ui-btn-sm {
   width: var(--control-h-sm);
 }
-.icon:hover {
+.ui-btn-icon:hover {
   color: var(--fg);
 }
 /* An action inside text: no frame, underlined on hover. */
-.link {
+.ui-btn-link {
   height: auto;
   padding: 0;
   font: inherit;
 }
-.link:hover {
+.ui-btn-link:hover {
   background: none;
 }
-.link:disabled {
+.ui-btn-link:disabled {
   opacity: 0.4;
 }
 </style>

@@ -31,15 +31,15 @@ defineExpose({ focus: () => input.value?.focus() });
 <template>
   <label
     v-if="$slots.icon"
-    class="field with-icon"
-    :class="[variant, size, attrs.class]"
+    class="ui-input ui-input-with-icon"
+    :class="[`ui-input-${variant}`, `ui-input-${size}`, attrs.class]"
     :style="attrs.style as string"
   >
-    <span class="icon"><slot name="icon" /></span>
+    <span class="ui-input-icon"><slot name="icon" /></span>
     <input
       ref="input"
       v-model="model"
-      class="bare"
+      class="ui-input-bare"
       :aria-invalid="invalid || undefined"
       v-bind="own"
     />
@@ -48,15 +48,15 @@ defineExpose({ focus: () => input.value?.focus() });
     v-else
     ref="input"
     v-model="model"
-    class="field"
-    :class="[variant, size, { inline }]"
+    class="ui-input"
+    :class="[`ui-input-${variant}`, `ui-input-${size}`, { 'ui-input-inline': inline }]"
     :aria-invalid="invalid || undefined"
     v-bind="attrs"
   />
 </template>
 
 <style scoped>
-.field {
+.ui-input {
   width: 100%;
   min-width: 0;
   height: var(--control-h);
@@ -65,39 +65,39 @@ defineExpose({ focus: () => input.value?.focus() });
   border-radius: var(--radius);
   background: var(--field);
 }
-.field:hover {
+.ui-input:hover {
   background: var(--field-hover);
 }
-.field:focus,
-.field:focus-within {
+.ui-input:focus,
+.ui-input:focus-within {
   background: var(--field-focus);
   outline: var(--ring-width) solid var(--ring);
   outline-offset: var(--ring-offset);
 }
-.field[aria-invalid] {
+.ui-input[aria-invalid] {
   border-color: var(--danger);
 }
-.outline,
-.outline:hover,
-.outline:focus,
-.outline:focus-within {
+.ui-input-outline,
+.ui-input-outline:hover,
+.ui-input-outline:focus,
+.ui-input-outline:focus-within {
   border: var(--control-border);
   background: none;
 }
-.sm {
+.ui-input-sm {
   height: var(--control-h-sm);
 }
-.with-icon {
+.ui-input-with-icon {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   color: var(--muted);
 }
-.icon {
+.ui-input-icon {
   display: inline-flex;
   flex: none;
 }
-.bare {
+.ui-input-bare {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -108,10 +108,10 @@ defineExpose({ focus: () => input.value?.focus() });
   color: var(--fg);
   font: inherit;
 }
-.bare::-webkit-search-cancel-button {
+.ui-input-bare::-webkit-search-cancel-button {
   display: none;
 }
-.field.inline {
+.ui-input.ui-input-inline {
   height: auto;
   margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
   padding: var(--inline-pad-y) var(--inline-pad-x);
@@ -122,8 +122,8 @@ defineExpose({ focus: () => input.value?.focus() });
   font: inherit;
   line-height: inherit;
 }
-.field::placeholder,
-.bare::placeholder {
+.ui-input::placeholder,
+.ui-input-bare::placeholder {
   color: var(--muted);
 }
 </style>
