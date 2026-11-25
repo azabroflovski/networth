@@ -12,8 +12,8 @@ import UiTextField from "@/ui/UiTextField.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiTabs from "@/ui/UiTabs.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
-import UiList from "@/ui/UiList.vue";
-import UiListItem from "@/ui/UiListItem.vue";
+import UiLineList from "@/ui/UiLineList.vue";
+import UiLineItem from "@/ui/UiLineItem.vue";
 
 const showArchived = ref(false);
 
@@ -73,9 +73,9 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
   </div>
   <div class="list">
     <div v-for="group in shown" :key="group.kind">
-      <UiList>
+      <UiLineList>
         <!-- A new category goes in at the top, where the button is. -->
-        <UiListItem
+        <UiLineItem
           v-if="adding?.kind === group.kind && adding.parentId === null"
           class="new-category"
         >
@@ -88,9 +88,9 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
             @keydown.esc="adding = null"
             @blur="adding = null"
           />
-        </UiListItem>
+        </UiLineItem>
         <template v-for="{ parent, children } in group.items" :key="parent.id">
-          <UiListItem :class="{ archived: parent.archived_at }">
+          <UiLineItem :class="{ archived: parent.archived_at }">
             <UiInlineText
               :value="parent.name"
               @save="(n) => updateCategory(parent.id, { name: n }).catch(failedToSave)"
@@ -120,8 +120,8 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
                 </UiButton>
               </UiConfirm>
             </span>
-          </UiListItem>
-          <UiListItem
+          </UiLineItem>
+          <UiLineItem
             v-for="child in children"
             :key="child.id"
             class="child"
@@ -153,8 +153,8 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
                 </UiButton>
               </UiConfirm>
             </span>
-          </UiListItem>
-          <UiListItem v-if="adding?.parentId === parent.id" class="child new-category">
+          </UiLineItem>
+          <UiLineItem v-if="adding?.parentId === parent.id" class="child new-category">
             <UiTextField
               v-model="name"
               size="sm"
@@ -164,9 +164,9 @@ const open = (id: string) => router.push({ name: "category", params: { id } });
               @keydown.esc="adding = null"
               @blur="adding = null"
             />
-          </UiListItem>
+          </UiLineItem>
         </template>
-      </UiList>
+      </UiLineList>
     </div>
   </div>
   <UiButton v-if="archivedCount" variant="quiet" @click="showArchived = !showArchived">

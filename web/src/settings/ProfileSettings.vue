@@ -24,8 +24,8 @@ import UiFieldGroup from "@/ui/UiFieldGroup.vue";
 import UiForm from "@/ui/UiForm.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiTextField from "@/ui/UiTextField.vue";
-import UiList from "@/ui/UiList.vue";
-import UiListItem from "@/ui/UiListItem.vue";
+import UiLineList from "@/ui/UiLineList.vue";
+import UiLineItem from "@/ui/UiLineItem.vue";
 
 // The person and their ways in: a code to the email always; a password if
 // they set one; providers linked here (linking leaves for the provider and
@@ -130,15 +130,15 @@ async function submit() {
   </dl>
 
   <h2>{{ t("profile.ways") }}</h2>
-  <UiList class="ways">
-    <UiListItem>
+  <UiLineList class="ways">
+    <UiLineItem>
       <span class="what">
         {{ t("profile.way_code") }}
         <small>{{ t("profile.way_code_hint", { email: session.user?.email ?? "" }) }}</small>
       </span>
-    </UiListItem>
+    </UiLineItem>
 
-    <UiListItem>
+    <UiLineItem>
       <span class="what">
         {{ t("profile.password") }}
         <small>{{
@@ -153,8 +153,8 @@ async function submit() {
           {{ session.user?.has_password ? t("profile.change") : t("profile.set") }}
         </UiButton>
       </span>
-    </UiListItem>
-    <UiListItem v-if="editing" class="panel">
+    </UiLineItem>
+    <UiLineItem v-if="editing" class="panel">
       <UiForm class="password" autocomplete="off" @submit="submit">
         <UiFieldGroup>
           <UiField
@@ -197,9 +197,9 @@ async function submit() {
           </UiButton>
         </template>
       </UiForm>
-    </UiListItem>
+    </UiLineItem>
 
-    <UiListItem v-for="p in shown" :key="p.key">
+    <UiLineItem v-for="p in shown" :key="p.key">
       <span class="what">
         <span class="provider">
           <component :is="providerLook(p.key).icon" :size="16" />
@@ -215,8 +215,8 @@ async function submit() {
         </UiButton>
         <UiButton v-else @click="link(p.key)">{{ t("profile.link") }}</UiButton>
       </span>
-    </UiListItem>
-  </UiList>
+    </UiLineItem>
+  </UiLineList>
 </template>
 
 <style scoped>

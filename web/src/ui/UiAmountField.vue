@@ -8,7 +8,8 @@ import { caretAfter, formatInput, groupTyped, keptBefore, parseAmount } from "@/
 // the currency goes without saying).
 // large: the amount a form is about, set bigger than the fields around it.
 // inline: the field a value edited in place opens into, in the value's own
-// box (--inline-pad-*), so the row keeps still.
+// box (--inline-pad-*), so the row keeps still. `prefix`: the sign the shown
+// figure has ("−" of an expense), kept before the number while it is typed.
 const props = withDefaults(
   defineProps<{
     exponent: number;
@@ -17,6 +18,7 @@ const props = withDefaults(
     invalid?: boolean;
     large?: boolean;
     inline?: boolean;
+    prefix?: string;
   }>(),
   { code: true },
 );
@@ -78,7 +80,10 @@ function onBlur() {
 </script>
 
 <template>
-  <span class="group" :class="{ suffixed: shownCode, inline }">
+  <span class="group" :class="{ suffixed: shownCode || prefix, inline }">
+    <span v-if="prefix" class="prefix" aria-hidden="true" @mousedown.prevent="field?.focus()">{{
+      prefix
+    }}</span>
     <input
       ref="field"
       v-bind="$attrs"
@@ -187,6 +192,15 @@ function onBlur() {
 .suffixed.inline .suffix {
   padding-right: var(--inline-pad-x);
 }
+.suffixed.inline .prefix {
+  padding-left: var(--inline-pad-x);
+}
+.suffixed.inline .prefix + .amount {
+  padding-left: 0;
+}
+.suffixed.inline .amount:last-child {
+  padding-right: var(--inline-pad-x);
+}
 .group:not(.suffixed) .amount.inline {
   height: auto;
   margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
@@ -197,6 +211,18 @@ function onBlur() {
   max-width: calc(100% + 2 * var(--inline-pad-x));
   font: inherit;
   line-height: inherit;
+}
+/* In place it is drawn as the figure it replaces: no frame or ring, the
+   soft fill the figure has under the pointer, only the caret tells. */
+.group.suffixed.inline,
+.group.suffixed.inline:hover,
+.group.suffixed.inline:focus-within,
+.group:not(.suffixed) .amount.inline,
+.group:not(.suffixed) .amount.inline:hover,
+.group:not(.suffixed) .amount.inline:focus {
+  background: var(--inline-edit);
+  box-shadow: var(--inline-hover-frame);
+  outline: none;
 }
 .amount.large {
   font-size: var(--text-lg);

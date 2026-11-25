@@ -19,8 +19,8 @@ import {
   revokeInvitation,
   setRole,
 } from "@/workspace/workspaces";
-import UiList from "@/ui/UiList.vue";
-import UiListItem from "@/ui/UiListItem.vue";
+import UiLineList from "@/ui/UiLineList.vue";
+import UiLineItem from "@/ui/UiLineItem.vue";
 
 const router = useRouter();
 const list = ref<Member[]>([]);
@@ -99,8 +99,8 @@ async function revoke(id: string) {
   <SettingsIntro>{{ t("settings.members_intro") }}</SettingsIntro>
 
   <!-- One list of the workspace's people: who is in, then who is asked in. -->
-  <UiList class="list">
-    <UiListItem v-for="m in list" :key="m.user_id">
+  <UiLineList class="list">
+    <UiLineItem v-for="m in list" :key="m.user_id">
       <span class="who">
         {{ m.name }}
         <small>{{ m.email }}</small>
@@ -127,9 +127,9 @@ async function revoke(id: string) {
           }}
         </UiButton>
       </UiConfirm>
-    </UiListItem>
+    </UiLineItem>
     <template v-if="owner">
-      <UiListItem v-for="inv in pending" :key="inv.id">
+      <UiLineItem v-for="inv in pending" :key="inv.id">
         <span class="who">{{ inv.email }}</span>
         <span class="muted">{{ t("settings.waiting") }}</span>
         <UiConfirm v-slot="{ armed, bind }" @confirm="revoke(inv.id)">
@@ -137,9 +137,9 @@ async function revoke(id: string) {
             {{ armed ? t("settings.revoke_confirm") : t("settings.revoke") }}
           </UiButton>
         </UiConfirm>
-      </UiListItem>
+      </UiLineItem>
     </template>
-  </UiList>
+  </UiLineList>
 
   <!-- The owner asks someone in: the field only once asked for. -->
   <template v-if="owner">

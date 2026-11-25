@@ -23,6 +23,8 @@
      opens into. A table's row, lit itself, makes it a framed window instead. */
   --inline-hover: var(--field);
   --inline-hover-frame: none;
+  /* The same value while it is typed in. */
+  --inline-edit: var(--inline-hover);
   /* Focus is a ring set a little apart from what has it, not its frame:
      the same on fields (while typing) and on anything reached by keyboard. */
   --ring: color-mix(in oklch, var(--accent) 55%, transparent);
@@ -44,18 +46,19 @@
   --font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   /* One scale for all text, by role, in rem so that a larger font set in
-     the browser grows the app with it (12, 13, 14, 16, 20, 32, 44 px at the
+     the browser grows the app with it (11, 12, 13, 15, 18, 28, 40 px at the
      default 16): labels over columns and sections,
      small print, what a line says besides its main word, body, a section's
      title or a page's sentence, a page's title, and the one big figure a
-     page is about. Steps that matter are far apart: hierarchy by size. */
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
-  --text-meta: 0.875rem;
-  --text: 1rem;
-  --text-lg: 1.25rem;
-  --text-xl: 2rem;
-  --text-figure: 2.75rem;
+     page is about. Text reads at its usual size; titles stand far above
+     it: hierarchy by size. */
+  --text-xs: 0.6875rem;
+  --text-sm: 0.75rem;
+  --text-meta: 0.8125rem;
+  --text: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.75rem;
+  --text-figure: 2.5rem;
   /* Big figures and titles sit a little tighter. */
   --tracking-tight: -0.02em;
   /* Labels in capitals stand a little apart. */
@@ -83,6 +86,8 @@
      the column; where the browser cannot size it, the column. */
   --inline-min-w: 8ch;
   --row-h: 52px;
+  /* A page of one list reads in a column this wide (UiColumn). */
+  --column-w: 560px;
   /* A row's band reaches this far past the column on either side, so its
      text lines up with the rest of the page; the page's gutter holds it. */
   --row-pad-x: var(--space-2);
@@ -92,6 +97,8 @@
   /* The soft shapes of the home page's field: boxes, dialogs and rows lit
      on hover round more. */
   --radius-lg: 16px;
+  /* A tile of a page's section (the accounts on the home page). */
+  --radius-xl: 20px;
   /* What floats over the page (popovers, menus, lists, cards, dialogs): one
      look for all, softly rounded as boxes are; a deeper shadow for windows. */
   --surface-radius: var(--radius-lg);
@@ -100,6 +107,9 @@
   --surface-shadow-lg: 0 16px 48px oklch(0% 0 0 / 0.14);
   /* A line that only parts rows, softer than --rule; follows the theme. */
   --rule-soft: color-mix(in oklch, var(--rule) 60%, transparent);
+  /* A tile's soft grey ground, a step darker under the pointer. */
+  --tile: oklch(97.8% 0.0022 286.3);
+  --tile-hover: oklch(95.9% 0.0029 286.3);
 
   color-scheme: light;
 }
@@ -121,6 +131,8 @@
     --muted: oklch(68.2% 0.0102 286.1);
     --rule: oklch(34.1% 0.0034 286.2);
     --rule-strong: oklch(40.2% 0.0033 286.3);
+    --tile: oklch(26.5% 0.0038 286.1);
+    --tile-hover: oklch(29.8% 0.0038 286.1);
     --accent: oklch(68.5% 0.1681 256);
     --accent-fg: oklch(18.6% 0.0294 259.8);
     --income: oklch(72.6% 0.1643 149.5);
@@ -145,6 +157,8 @@
   --muted: oklch(68.2% 0.0102 286.1);
   --rule: oklch(34.1% 0.0034 286.2);
   --rule-strong: oklch(40.2% 0.0033 286.3);
+  --tile: oklch(26.5% 0.0038 286.1);
+  --tile-hover: oklch(29.8% 0.0038 286.1);
   --accent: oklch(68.5% 0.1681 256);
   --accent-fg: oklch(18.6% 0.0294 259.8);
   --income: oklch(72.6% 0.1643 149.5);
@@ -159,10 +173,10 @@
    same roles, smaller or larger, rows and controls with them. Normal is the
    values above. */
 :root[data-density="compact"] {
-  --text-xs: 0.6875rem;
-  --text-sm: 0.75rem;
-  --text-meta: 0.8125rem;
-  --text: 0.9375rem;
+  --text-xs: 0.625rem;
+  --text-sm: 0.6875rem;
+  --text-meta: 0.75rem;
+  --text: 0.875rem;
   --text-lg: 1rem;
   --text-xl: 1.5rem;
   --text-figure: 2.25rem;

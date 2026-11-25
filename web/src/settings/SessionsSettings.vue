@@ -10,8 +10,8 @@ import UiButton from "@/ui/UiButton.vue";
 import { describeDevice } from "./device";
 import UiBadge from "@/ui/UiBadge.vue";
 import UiConfirm from "@/ui/UiConfirm.vue";
-import UiList from "@/ui/UiList.vue";
-import UiListItem from "@/ui/UiListItem.vue";
+import UiLineList from "@/ui/UiLineList.vue";
+import UiLineItem from "@/ui/UiLineItem.vue";
 
 // Signed-in devices: this one first, the others can be signed out.
 const sessions = ref<Session[]>([]);
@@ -47,8 +47,8 @@ async function endOthers() {
 
 <template>
   <SettingsIntro>{{ t("sessions.hint") }}</SettingsIntro>
-  <UiList class="list">
-    <UiListItem v-for="s in sessions" :key="s.id">
+  <UiLineList class="list">
+    <UiLineItem v-for="s in sessions" :key="s.id">
       <span class="device">
         <span class="name">
           {{ describeDevice(s.user_agent) ?? t("sessions.unknown_device") }}
@@ -65,8 +65,8 @@ async function endOthers() {
           {{ armed ? t("sessions.sign_out_confirm") : t("sessions.sign_out") }}
         </button>
       </UiConfirm>
-    </UiListItem>
-  </UiList>
+    </UiLineItem>
+  </UiLineList>
   <UiButton v-if="sessions.length > 1" class="others" @click="endOthers">
     {{ t("sessions.sign_out_others") }}
   </UiButton>

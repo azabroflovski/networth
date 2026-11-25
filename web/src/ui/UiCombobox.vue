@@ -7,11 +7,13 @@ import {
   ComboboxGroup,
   ComboboxInput,
   ComboboxItem,
+  ComboboxItemIndicator,
   ComboboxLabel,
   ComboboxPortal,
   ComboboxRoot,
   ComboboxViewport,
 } from "reka-ui";
+import { PhCheck } from "@phosphor-icons/vue";
 import { t } from "@/lib/i18n";
 
 // `chip`: how a chosen option reads where it is shown alone (UiInlineCombobox).
@@ -56,9 +58,12 @@ const groups = computed(() => {
   return [...map];
 });
 
+// In a form the chosen label is selected, so typing replaces it. In place it
+// reads as the word it was: empty, the chosen label as its hint, typing
+// searches.
 function onFocus(event: FocusEvent) {
   search.value = "";
-  (event.target as HTMLInputElement).select();
+  if (!props.inline) (event.target as HTMLInputElement).select();
 }
 
 // The input shows the chosen label; until the user types something else it
@@ -84,8 +89,8 @@ function label(value: unknown) {
     <ComboboxAnchor class="anchor" :class="{ inline }" :data-invalid="invalid || undefined">
       <ComboboxInput
         class="input"
-        :display-value="label"
-        :placeholder="placeholder"
+        :display-value="inline ? () => '' : label"
+        :placeholder="inline ? label(model) || placeholder : placeholder"
         @update:model-value="onType"
         @focus="onFocus"
       />
@@ -113,6 +118,7 @@ function label(value: unknown) {
             >
               <span>{{ option.label }}</span>
               <span v-if="option.hint" class="ui-combobox-hint num">{{ option.hint }}</span>
+              <ComboboxItemIndicator class="ui-combobox-check"><PhCheck /></ComboboxItemIndicator>
             </ComboboxItem>
           </ComboboxGroup>
         </ComboboxViewport>
@@ -153,6 +159,14 @@ function label(value: unknown) {
   max-width: calc(100% + 2 * var(--inline-pad-x));
   height: auto;
   margin: calc(-1 * var(--inline-pad-y)) calc(-1 * var(--inline-pad-x));
+}
+/* In place: the word's own box, its soft fill, no frame or ring. */
+.anchor.inline,
+.anchor.inline:hover,
+.anchor.inline:focus-within {
+  background: var(--inline-edit);
+  box-shadow: var(--inline-hover-frame);
+  outline: none;
 }
 .inline .input {
   field-sizing: content;
@@ -205,6 +219,15 @@ function label(value: unknown) {
 }
 .ui-combobox-item[data-state="checked"] {
   font-weight: 600;
+}
+.ui-combobox-check {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  color: var(--fg);
+}
+.ui-combobox-hint + .ui-combobox-check {
+  margin-left: 0;
 }
 .ui-combobox-hint,
 .ui-combobox-none {

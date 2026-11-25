@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // A row of a table, in the --cols the page sets on the table: no lines, the
 // one under the pointer lit as a soft rounded band (`still`: none, the rows
-// are read, not picked). Its cells sit on one line, the first; a second line
+// are read, not picked; lit only while a menu opened on it is open). Its cells sit on one line, the first; a second line
 // in one of them goes under it and moves nothing else. The cell marked
 // `ui-row-actions` (an element holding the ⋯, not the menu itself) is always
 // there, faintly, so its column reads as one; clear on the row under the
 // pointer, and on a touch screen. A value changed in place shows under the
-// pointer as a framed window: a fill would blur into the lit row.
+// pointer on a fill a step darker than the lit row.
 defineProps<{ still?: boolean }>();
 </script>
 
@@ -26,10 +26,10 @@ defineProps<{ still?: boolean }>();
   margin-inline: calc(-1 * var(--row-pad-x));
   padding: 0 var(--row-pad-x);
   border-radius: var(--radius-lg);
-  --inline-hover: var(--bg);
-  --inline-hover-frame: inset 0 0 0 1px var(--rule-strong);
+  --inline-hover: var(--hover);
 }
-.ui-table-row:not(.still):hover {
+.ui-table-row:not(.still):hover,
+.ui-table-row[data-state="open"] {
   background: var(--hover-soft);
 }
 :slotted(.ui-row-actions) {

@@ -10,8 +10,8 @@ import { failedToLoad } from "@/app/notice";
 import { formatRate } from "@/rates/format";
 import UiSelect from "@/ui/UiSelect.vue";
 import UiTextField from "@/ui/UiTextField.vue";
-import UiList from "@/ui/UiList.vue";
-import UiListItem from "@/ui/UiListItem.vue";
+import UiLineList from "@/ui/UiLineList.vue";
+import UiLineItem from "@/ui/UiLineItem.vue";
 
 // Every rate a source has, as it gives them (against its own currency), to
 // look at: the workspace's currencies first, found by code or name. The
@@ -90,8 +90,8 @@ const rows = computed(() => {
       {{ t("rates.status.done", { when: when(rates.updated_at) }) }}
     </p>
 
-    <UiList v-if="rates" class="list">
-      <UiListItem v-for="row in rows" :key="row.code" :class="{ yours: yours.has(row.code) }">
+    <UiLineList v-if="rates" class="list">
+      <UiLineItem v-for="row in rows" :key="row.code" :class="{ yours: yours.has(row.code) }">
         <span class="rate"
           >1 {{ row.unit }} = {{ formatRate(row.rate, locale) }} {{ row.quote }}</span
         >
@@ -99,11 +99,11 @@ const rows = computed(() => {
           {{ row.name }}
           <template v-if="row.on !== rates.on">· {{ formatDay(row.on, locale) }}</template>
         </small>
-      </UiListItem>
-      <UiListItem v-if="!rows.length" class="empty">
+      </UiLineItem>
+      <UiLineItem v-if="!rows.length" class="empty">
         {{ rates.rates.length ? t("rates.nothing_found") : t("rates.source_empty") }}
-      </UiListItem>
-    </UiList>
+      </UiLineItem>
+    </UiLineList>
   </div>
 </template>
 

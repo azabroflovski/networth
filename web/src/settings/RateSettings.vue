@@ -14,8 +14,8 @@ import { session } from "@/app/session";
 import UiButton from "@/ui/UiButton.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import SourceRates from "./SourceRates.vue";
-import UiList from "@/ui/UiList.vue";
-import UiListItem from "@/ui/UiListItem.vue";
+import UiLineList from "@/ui/UiLineList.vue";
+import UiLineItem from "@/ui/UiLineItem.vue";
 
 // Exchange rates: when the sources' were updated, and updating them now;
 // each currency the workspace has accounts in against its base one, said
@@ -106,8 +106,8 @@ const status = computed(() => {
       </UiButton>
     </p>
 
-    <UiList v-if="rates.currencies.length" class="list">
-      <UiListItem v-for="row in rates.currencies" :key="row.currency">
+    <UiLineList v-if="rates.currencies.length" class="list">
+      <UiLineItem v-for="row in rates.currencies" :key="row.currency">
         <span class="rate">
           1 {{ pairOf(row).unit }} =
           <UiInlineText
@@ -126,8 +126,8 @@ const status = computed(() => {
           </template>
         </small>
         <small v-else class="from missing">{{ t("rates.none") }}</small>
-      </UiListItem>
-    </UiList>
+      </UiLineItem>
+    </UiLineList>
     <p v-else class="note">{{ t("rates.single") }}</p>
 
     <RouterLink :to="{ query: { ...route.query, source: '' } }" class="link ui-quiet-line">
