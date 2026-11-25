@@ -10,7 +10,7 @@ import { read } from "@/composer/text";
 import { findTransactions, transactionTotals } from "@/workspace/transactions";
 import { store } from "@/workspace/store";
 import { formatDay, localDate, monthRange } from "@/lib/dates";
-import { locale, t } from "@/lib/i18n";
+import { locale, count, t } from "@/lib/i18n";
 import { isZero, negate } from "@/lib/money";
 import { money } from "@/lib/money/show";
 import { newAccountDialog } from "@/accounts/NewAccountDialog.vue";
@@ -61,7 +61,7 @@ function foundSentence({ all, month }: Found) {
   const total = sums(all).join(", ");
   const now = month.count && month.count < all.count ? sums(month).join(", ") : "";
   return [
-    t("found.count", { n: all.count }),
+    t("found.count", { ops: count("count.ops", all.count) }),
     total && `${spentAll ? t("found.spent") : t("found.received")} ${total}`,
     now && `${t("palette.this_month")} ${now}`,
   ]

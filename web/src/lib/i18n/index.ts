@@ -30,6 +30,15 @@ export function t(key: keyof Messages, params: Record<string, string | number> =
 
 export const has = (key: string): key is keyof Messages => key in ru;
 
+// A count in words, in the language's own forms: "1 операция", "3 операции",
+// "35 операций". `key` names the forms, each `${key}_${form}` (Intl plural
+// forms; "other" when the language has no such form).
+export function count(key: string, n: number): string {
+  const form = `${key}_${new Intl.PluralRules(locale.value).select(n)}`;
+  const chosen = has(form) ? form : `${key}_other`;
+  return has(chosen) ? t(chosen, { n }) : String(n);
+}
+
 // One example from the pool, at random and not the one shown last: taken
 // once when a form opens, so it does not change while the form is in use.
 const lastExample = new Map<ExampleKey, string>();

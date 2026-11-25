@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { parseDate } from "@internationalized/date";
-import { PhCaretDown, PhCaretLeft, PhCaretRight } from "@phosphor-icons/vue";
+import { PhCaretDown, PhCaretLeft, PhCaretRight, PhX } from "@phosphor-icons/vue";
 import {
   type DateRange,
   PopoverContent,
@@ -21,21 +21,39 @@ import {
   RangeCalendarRoot,
 } from "reka-ui";
 import { computed, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import { formatMonth, localDate } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import { type Preset, periodLabel, preset, usePeriod } from "./period";
 
-// The period of a list or a report: arrows step by its own length (a day, a
-// week, a month, a year), the label opens ready periods beside a calendar
-// for any day or days, and all time where the page allows it.
-defineProps<{ allowAllTime?: boolean }>();
+// The period of a list or a report, as a soft chip: arrows step by its own
+// length (a day, a week, a month, a year), the label opens ready periods
+// beside a calendar for any day or days, and all time where the page allows
+// it. `clearable`: a period is a filter there (the operations' feed); its
+// cross takes it off. `feed`: no period in the address is all time there
+// (the feed), not this month.
+const props = defineProps<{ allowAllTime?: boolean; clearable?: boolean; feed?: boolean }>();
+const emit = defineEmits<{ clear: [] }>();
 
-const { period, allTime, set, setAllTime, shift } = usePeriod();
+const route = useRoute();
+const shared = usePeriod();
+const { set, setAllTime, shift } = shared;
+const chosen = computed(
+  () => typeof route.query.from === "string" && typeof route.query.to === "string",
+);
+const allTime = computed(() => shared.allTime.value || (props.feed && !chosen.value));
+const period = computed(() => (allTime.value ? null : shared.period.value));
 const open = ref(false);
 const today = localDate();
 
+// Nothing chosen in the feed is "Период", like a filter before a choice:
+// everything, all time.
 const label = computed(() =>
-  period.value ? periodLabel(period.value, locale.value, today) : t("period.all_time"),
+  period.value
+    ? periodLabel(period.value, locale.value, today)
+    : props.feed
+      ? t("filter.period")
+      : t("period.all_time"),
 );
 
 // Ready periods; the one on screen is marked.
@@ -99,7 +117,7 @@ watch(range, (value) => {
       <PhCaretLeft />
     </button>
     <PopoverRoot v-model:open="open">
-      <PopoverTrigger class="label">
+      <PopoverTrigger class="label" :class="{ idle: !period }">
         {{ label }}
         <PhCaretDown class="caret" />
       </PopoverTrigger>
@@ -173,17 +191,28 @@ watch(range, (value) => {
     <button v-if="!allTime" type="button" class="step" v-tip="t('period.next')" @click="shift(1)">
       <PhCaretRight />
     </button>
+    <button
+      v-if="clearable"
+      type="button"
+      class="step clear"
+      :aria-label="t('filter.remove')"
+      v-tip="t('filter.remove')"
+      @click="emit('clear')"
+    >
+      <PhX />
+    </button>
   </div>
 </template>
 
 <style scoped>
 .period {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  height: var(--control-h);
+  height: 36px;
   overflow: hidden;
-  border: var(--control-border);
   border-radius: var(--radius);
+  background: var(--tile);
 }
 .step,
 .label {
@@ -205,15 +234,29 @@ watch(range, (value) => {
 .label {
   justify-content: center;
   gap: var(--space-1);
-  min-width: 156px;
+  min-width: 132px;
   padding: 0 var(--space-2);
   font-weight: 500;
   white-space: nowrap;
 }
+/* Nothing chosen: a chip like the filters beside it, not a period's width. */
+.label.idle {
+  min-width: 0;
+  padding: 0 var(--space-3);
+  color: var(--secondary);
+  font-weight: 400;
+}
 .step:hover,
 .label:hover,
 .label[data-state="open"] {
-  background: var(--hover);
+  background: var(--tile-hover);
+}
+.step svg {
+  width: 14px;
+  height: 14px;
+}
+.clear {
+  padding-left: var(--space-1);
 }
 .caret {
   width: 12px;

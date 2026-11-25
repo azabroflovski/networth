@@ -5,7 +5,7 @@ import type { TransactionTotals } from "@/lib/api/types";
 import { store } from "@/workspace/store";
 import { transactionTotals } from "@/workspace/transactions";
 import type { Range } from "@/workspace/transactionList";
-import { t } from "@/lib/i18n";
+import { count, t } from "@/lib/i18n";
 import { isZero } from "@/lib/money";
 import { failedToLoad } from "@/app/notice";
 import UiMoney from "@/ui/UiMoney.vue";
@@ -16,7 +16,8 @@ import UiNote from "@/ui/UiNote.vue";
 // pages not loaded yet too, the same way as the report; the list is not
 // waited for. In several currencies with a rate for each, a sum is one
 // estimate in the base currency, each day by its rate (apart a click away).
-const props = defineProps<{ query: Range }>();
+// `plain`: said of a month in the feed, not of what was searched.
+const props = defineProps<{ query: Range; plain?: boolean }>();
 
 const totals = ref<TransactionTotals | null>(null);
 let latest = 0;
@@ -41,8 +42,11 @@ const estimated = (key: "spent" | "received") => {
 </script>
 
 <template>
-  <UiNote v-if="totals" class="found">
-    {{ t("found.count", { n: totals.count })
+  <UiNote v-if="totals?.count" class="found" :class="{ plain }">
+    {{
+      plain
+        ? count("count.ops", totals.count)
+        : t("found.count", { ops: count("count.ops", totals.count) })
     }}<template v-if="spent().length">
       · {{ t("found.spent") }}
       <Estimate
@@ -70,6 +74,17 @@ const estimated = (key: "spent" | "received") => {
 </template>
 
 <style scoped>
+/* At the size of the page's text, quieter: what was found. */
+.found {
+  color: var(--secondary);
+  font-size: var(--text);
+}
+/* A month's line in the feed: what the month came to, at the text's size,
+   well under its name. */
+.plain {
+  color: var(--secondary);
+  font-size: var(--text);
+}
 .found {
   margin-bottom: var(--space-3);
 }

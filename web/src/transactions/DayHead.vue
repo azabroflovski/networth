@@ -60,22 +60,18 @@ function label() {
 </template>
 
 <style scoped>
-/* Days are the only headings, as in the journal: no row of column titles
-   competes with them. A day is a large bold title with air above it, no
-   line: air parts days and rows. It stays at the top while its day is in
-   view. */
+/* Days head their rows, as in the journal: no row of column titles
+   competes with them. A day is a quiet bold label with air above it, under
+   the month's larger heading in a feed; no line: air parts days and rows.
+   It does not stick: the month's heading does. */
 .day-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   display: flex;
   justify-content: space-between;
   margin-inline: calc(-1 * var(--row-pad-x));
   align-items: baseline;
   padding: var(--space-5) var(--row-pad-x) var(--space-2);
-  background: var(--bg);
-  color: var(--fg);
-  font-size: var(--text-lg);
+  color: var(--secondary);
+  font-size: var(--text);
   font-weight: 600;
 }
 .day-link {
@@ -111,12 +107,6 @@ function label() {
 }
 .day-balance {
   text-align: right;
-}
-/* Under the page's top bar, when there is one. */
-@media (max-width: 899px) {
-  .day-head {
-    top: 48px;
-  }
 }
 @container (max-width: 640px) {
   .day-head,

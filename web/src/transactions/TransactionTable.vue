@@ -27,6 +27,8 @@ const props = defineProps<{
   accountId?: string;
   balance?: string;
   byAmount?: boolean;
+  // A feed across months: the slot `month` heads each month's first day.
+  months?: boolean;
 }>();
 
 const cells = useCellEditing(() => props.transactions);
@@ -115,38 +117,57 @@ watch(
       <slot v-else name="empty">{{ t("list.empty") }}</slot>
     </div>
 
-    <section v-for="(day, i) in days" :key="day.key" class="day">
-      <DayHead
-        :date="day.row.date"
-        :currency="byAmount ? day.row.money.currency : undefined"
-        :spent="spent.get(day.row.date) ?? []"
-        :estimate="dayEstimate(day.row.date)"
-        :balance="
-          accountId && balance && !byAmount ? (i === 0 ? t('list.balance') : '') : undefined
+    <template v-for="(day, i) in days" :key="day.key">
+      <slot
+        v-if="
+          months &&
+          !byAmount &&
+          (i === 0 || days[i - 1]!.row.date.slice(0, 7) !== day.row.date.slice(0, 7))
         "
+        name="month"
+        :month="day.row.date.slice(0, 7)"
       />
-      <UiCard class="day-rows" :plain="!!accountId">
-        <template v-for="{ tx, row, balanceAfter } in day.rows" :key="tx.id">
-          <EntryForm
-            v-if="cells.formEditing.value === tx.id"
-            :transaction="tx"
-            class="row-form"
-            @close="cells.formEditing.value = null"
-          />
-          <TransactionRow
-            v-else
-            :tx="tx"
-            :row="row"
-            :cells="cells"
-            :balance-after="balanceAfter"
-            :account-id="accountId"
-            :by-amount="byAmount"
-            @remove="removeRow(tx)"
-            @history="history = tx.id"
-          />
-        </template>
-      </UiCard>
-    </section>
+      <section
+        class="day"
+        :class="{
+          opens:
+            months &&
+            !byAmount &&
+            (i === 0 || days[i - 1]!.row.date.slice(0, 7) !== day.row.date.slice(0, 7)),
+        }"
+      >
+        <DayHead
+          :date="day.row.date"
+          :currency="byAmount ? day.row.money.currency : undefined"
+          :spent="spent.get(day.row.date) ?? []"
+          :estimate="dayEstimate(day.row.date)"
+          :balance="
+            accountId && balance && !byAmount ? (i === 0 ? t('list.balance') : '') : undefined
+          "
+        />
+        <UiCard class="day-rows" :plain="!!accountId">
+          <template v-for="{ tx, row, balanceAfter } in day.rows" :key="tx.id">
+            <EntryForm
+              v-if="cells.formEditing.value === tx.id"
+              :transaction="tx"
+              class="row-form"
+              @close="cells.formEditing.value = null"
+            />
+            <TransactionRow
+              v-else
+              :tx="tx"
+              :row="row"
+              :cells="cells"
+              :balance-after="balanceAfter"
+              :account-id="accountId"
+              :by-amount="byAmount"
+              @remove="removeRow(tx)"
+              @history="history = tx.id"
+            />
+          </template>
+        </UiCard>
+      </section>
+    </template>
   </div>
 
   <TransactionHistory :transaction-id="history" @close="history = null" />
@@ -164,8 +185,9 @@ watch(
 .table.with-balance {
   --cols: minmax(0, 1.7fr) minmax(0, 1fr) 150px 150px;
 }
-.day + .day {
-  margin-top: var(--space-2);
+/* The first day of a month, closer to the month's heading over it. */
+.day.opens :deep(.day-head) {
+  padding-top: var(--space-4);
 }
 /* A day's operations lie on one card, as the home page's blocks; on an
    account's page, where the list is the page, on the page itself. */

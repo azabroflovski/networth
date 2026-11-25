@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getTransaction } from "@/workspace/transactions";
 import { loadMoreTransactions, loadTransactions } from "@/workspace/transactionList";
@@ -12,6 +12,7 @@ import NothingFound from "@/transactions/NothingFound.vue";
 import EntryForm from "@/transactions/EntryForm.vue";
 import FilterBar from "@/transactions/FilterBar.vue";
 import FoundTotals from "@/transactions/FoundTotals.vue";
+import MonthHead from "@/transactions/MonthHead.vue";
 import { useFilters } from "@/transactions/filters";
 import { useEntryQuery } from "@/transactions/prefill";
 import TransactionTable from "@/transactions/TransactionTable.vue";
@@ -19,13 +20,12 @@ import DueLine from "@/recurring/DueLine.vue";
 import { session } from "@/app/session";
 import UiAddButton from "@/ui/UiAddButton.vue";
 import { newAccountDialog } from "@/accounts/NewAccountDialog.vue";
-import UiButton from "@/ui/UiButton.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
 import UiColumn from "@/ui/UiColumn.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 import { isOpenOwn } from "@/accounts/own";
 
-const { period, allTime, range, setAllTime } = usePeriod();
+const { period, setAllTime } = usePeriod();
 const { active: filtered, params, sort } = useFilters();
 const entry = ref<InstanceType<typeof EntryForm>>();
 
@@ -67,11 +67,38 @@ watch(
   { immediate: true },
 );
 
+// The operations are a feed, newest first, a month after another as the
+// page scrolls, each month under its heading. A period is a filter: chosen
+// (from "+ Фильтр", a link to a day, a report's month), only it is shown.
+const explicit = computed(
+  () => typeof route.query.from === "string" && typeof route.query.to === "string",
+);
+const listRange = computed(() => (explicit.value && period.value ? period.value : {}));
+
 watch(
-  [range, params, sort, () => session.workspaceId],
-  () => loadTransactions({ ...range.value, ...params.value, sort: sort.value }).catch(failedToLoad),
+  [listRange, params, sort, () => session.workspaceId],
+  () =>
+    loadTransactions({ ...listRange.value, ...params.value, sort: sort.value }).catch(failedToLoad),
   { immediate: true },
 );
+
+// The next month comes as the end of the list comes into view.
+const end = ref<HTMLElement>();
+const more = ref(false);
+const observer = new IntersectionObserver(
+  async ([seen]) => {
+    if (!seen?.isIntersecting || !store.nextCursor || more.value) return;
+    more.value = true;
+    await loadMoreTransactions().catch(failedToLoad);
+    more.value = false;
+  },
+  { rootMargin: "600px" },
+);
+watch(end, (el, before) => {
+  if (before) observer.unobserve(before);
+  if (el) observer.observe(el);
+});
+onBeforeUnmount(() => observer.disconnect());
 
 const hasAccount = computed(() => store.accounts.some(isOpenOwn));
 
@@ -79,7 +106,7 @@ const inPeriod = (date: string) =>
   !period.value || (period.value.from <= date && date <= period.value.to);
 
 const list = computed(() =>
-  allTime.value ? store.transactions : store.transactions.filter((tx) => inPeriod(tx.occurred_on)),
+  explicit.value ? store.transactions.filter((tx) => inPeriod(tx.occurred_on)) : store.transactions,
 );
 </script>
 
@@ -100,11 +127,18 @@ const list = computed(() =>
     <!-- What waits to be confirmed is a call to act now, not part of the list:
          no period or filter hides it. -->
     <DueLine class="page-due" />
-    <FilterBar v-if="store.hasTransactions !== false" with-account />
-    <FoundTotals v-if="filtered" :query="{ ...range, ...params }" />
-    <TransactionTable :transactions="list" :by-amount="sort !== 'date'">
+    <FilterBar v-if="store.hasTransactions !== false" with-account period-filter />
+    <FoundTotals
+      v-if="filtered || explicit"
+      class="found-all"
+      :query="{ ...listRange, ...params }"
+    />
+    <TransactionTable :transactions="list" :by-amount="sort !== 'date'" :months="!explicit">
+      <template #month="{ month }">
+        <MonthHead :month="month" :filters="params" />
+      </template>
       <template #empty>
-        <NothingFound v-if="filtered || allTime" :all-time="allTime" @all-time="setAllTime" />
+        <NothingFound v-if="filtered" :all-time="!explicit" @all-time="setAllTime" />
         <template v-else-if="store.hasTransactions === false">
           <UiEmpty
             v-if="hasAccount"
@@ -121,16 +155,10 @@ const list = computed(() =>
             <UiAddButton :label="t('empty.add_account')" @click="newAccountDialog.open = true" />
           </UiEmpty>
         </template>
-        <EmptyMonth v-else />
+        <EmptyMonth v-else-if="explicit" />
       </template>
     </TransactionTable>
-    <UiButton
-      v-if="store.nextCursor"
-      class="more"
-      @click="loadMoreTransactions().catch(failedToLoad)"
-    >
-      {{ t("filter.more") }}
-    </UiButton>
+    <div ref="end" class="end" />
   </UiColumn>
 </template>
 
@@ -142,7 +170,11 @@ const list = computed(() =>
 .page-due {
   margin-bottom: var(--space-6);
 }
-.more {
-  margin-top: var(--space-3);
+/* What was found over all the months, apart from the first month's head. */
+.found-all {
+  margin-top: calc(-1 * var(--space-3));
+}
+.end {
+  height: 1px;
 }
 </style>
