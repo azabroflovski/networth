@@ -44,18 +44,18 @@
   --font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   /* One scale for all text, by role, in rem so that a larger font set in
-     the browser grows the app with it (11, 12, 13, 15, 16, 24, 36 px at the
+     the browser grows the app with it (12, 13, 14, 16, 20, 32, 44 px at the
      default 16): labels over columns and sections,
      small print, what a line says besides its main word, body, a section's
      title or a page's sentence, a page's title, and the one big figure a
-     page is about. */
-  --text-xs: 0.6875rem;
-  --text-sm: 0.75rem;
-  --text-meta: 0.8125rem;
-  --text: 0.9375rem;
-  --text-lg: 1rem;
-  --text-xl: 1.5rem;
-  --text-figure: 2.25rem;
+     page is about. Steps that matter are far apart: hierarchy by size. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-meta: 0.875rem;
+  --text: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 2rem;
+  --text-figure: 2.75rem;
   /* Big figures and titles sit a little tighter. */
   --tracking-tight: -0.02em;
   /* Labels in capitals stand a little apart. */
@@ -65,15 +65,15 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
+  --space-5: 28px;
+  --space-6: 40px;
 
-  --control-h: 32px;
+  --control-h: 40px;
   /* A small control: an icon button by a title or in a field, a row's own. */
-  --control-h-sm: 26px;
+  --control-h-sm: 32px;
   /* A control on the page's ground (a toolbar's search, period, chips; a
      button beside the main one) is framed; a form's fields are filled. */
-  --control-border: 1px solid var(--rule-strong);
+  --control-border: 1px solid var(--rule);
   /* A value edited in place reads as text in a box set out around it by
      this much (and a 1px clear border); the field it opens into takes the
      same box, so nothing moves as it opens. */
@@ -82,20 +82,20 @@
   /* That field is as wide as its text (field-sizing), from this much up to
      the column; where the browser cannot size it, the column. */
   --inline-min-w: 8ch;
-  --row-h: 40px;
+  --row-h: 52px;
   /* A row's band reaches this far past the column on either side, so its
      text lines up with the rest of the page; the page's gutter holds it. */
   --row-pad-x: var(--space-2);
   /* Buttons, fields, chips: a little rounded. Boxes and dialogs round
      more (--radius-lg). */
-  --radius: 8px;
+  --radius: 10px;
   /* The soft shapes of the home page's field: boxes, dialogs and rows lit
      on hover round more. */
-  --radius-lg: 12px;
+  --radius-lg: 16px;
   /* What floats over the page (popovers, menus, lists, cards, dialogs): one
      look for all, softly rounded as boxes are; a deeper shadow for windows. */
   --surface-radius: var(--radius-lg);
-  --surface-border: 1px solid var(--rule-strong);
+  --surface-border: 1px solid var(--rule);
   --surface-shadow: 0 8px 24px oklch(0% 0 0 / 0.12);
   --surface-shadow-lg: 0 16px 48px oklch(0% 0 0 / 0.14);
   /* A line that only parts rows, softer than --rule; follows the theme. */
@@ -159,28 +159,29 @@
    same roles, smaller or larger, rows and controls with them. Normal is the
    values above. */
 :root[data-density="compact"] {
-  --text-sm: 0.6875rem;
-  --text-meta: 0.75rem;
-  --text: 0.875rem;
-  --text-lg: 0.9375rem;
-  --text-xl: 1.375rem;
-  --text-figure: 2rem;
-  --control-h: 28px;
-  --control-h-sm: 22px;
-  --row-h: 34px;
-  --space-5: 20px;
-  --space-6: 28px;
+  --text-xs: 0.6875rem;
+  --text-sm: 0.75rem;
+  --text-meta: 0.8125rem;
+  --text: 0.9375rem;
+  --text-lg: 1rem;
+  --text-xl: 1.5rem;
+  --text-figure: 2.25rem;
+  --control-h: 32px;
+  --control-h-sm: 26px;
+  --row-h: 40px;
+  --space-5: 24px;
+  --space-6: 32px;
 }
 :root[data-density="large"] {
-  --text-sm: 0.8125rem;
-  --text-meta: 0.875rem;
-  --text: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.625rem;
-  --text-figure: 2.5rem;
-  --control-h: 36px;
-  --control-h-sm: 30px;
-  --row-h: 44px;
-  --space-5: 28px;
-  --space-6: 36px;
+  --text-sm: 0.875rem;
+  --text-meta: 0.9375rem;
+  --text: 1.0625rem;
+  --text-lg: 1.375rem;
+  --text-xl: 2.25rem;
+  --text-figure: 3rem;
+  --control-h: 44px;
+  --control-h-sm: 36px;
+  --row-h: 58px;
+  --space-5: 32px;
+  --space-6: 48px;
 }

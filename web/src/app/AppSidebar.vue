@@ -71,7 +71,6 @@ const dueCount = computed(() => dueNow().length);
   height: 100vh;
   overflow-y: auto;
   padding: var(--space-3);
-  border-right: 1px solid var(--rule);
 }
 .nav {
   display: flex;

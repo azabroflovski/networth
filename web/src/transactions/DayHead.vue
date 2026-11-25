@@ -61,8 +61,9 @@ function label() {
 
 <style scoped>
 /* Days are the only headings, as in the journal: no row of column titles
-   competes with them. A day is underlined, inset like the rows: it parts
-   days, air parts rows. It stays at the top while its day is in view. */
+   competes with them. A day is a large bold title with air above it, no
+   line: air parts days and rows. It stays at the top while its day is in
+   view. */
 .day-head {
   position: sticky;
   top: 0;
@@ -70,21 +71,12 @@ function label() {
   display: flex;
   justify-content: space-between;
   margin-inline: calc(-1 * var(--row-pad-x));
-  padding: var(--space-2) var(--row-pad-x);
+  align-items: baseline;
+  padding: var(--space-5) var(--row-pad-x) var(--space-2);
   background: var(--bg);
-  /* Stuck, the row scrolling under it is cut a little below the line. */
-  box-shadow: 0 3px 0 var(--bg);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.day-head::after {
-  content: "";
-  position: absolute;
-  right: var(--row-pad-x);
-  bottom: 0;
-  left: var(--row-pad-x);
-  height: 1px;
-  background: var(--rule);
+  color: var(--fg);
+  font-size: var(--text-lg);
+  font-weight: 600;
 }
 .day-link {
   padding: 0;
@@ -94,8 +86,11 @@ function label() {
   font: inherit;
   cursor: pointer;
 }
-.day-link:hover {
-  color: var(--fg);
+.day-spent,
+.day-balance {
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-weight: 400;
 }
 .day-spent {
   display: flex;
