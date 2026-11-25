@@ -21,6 +21,7 @@ import UiAddButton from "@/ui/UiAddButton.vue";
 import { newAccountDialog } from "@/accounts/NewAccountDialog.vue";
 import UiButton from "@/ui/UiButton.vue";
 import UiEmpty from "@/ui/UiEmpty.vue";
+import UiColumn from "@/ui/UiColumn.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 import { isOpenOwn } from "@/accounts/own";
 
@@ -83,48 +84,54 @@ const list = computed(() =>
 </script>
 
 <template>
-  <UiPageHeader>
-    {{ t("nav.transactions") }}
-    <template #actions>
-      <UiAddButton
-        v-if="store.hasTransactions !== false && !entry?.isOpen"
-        :label="t('action.record')"
-        collapse
-        @click="entry?.open()"
-      />
-    </template>
-  </UiPageHeader>
-  <EntryForm ref="entry" />
-  <!-- What waits to be confirmed is a call to act now, not part of the list:
-         no period or filter hides it. -->
-  <DueLine class="page-due" />
-  <FilterBar v-if="store.hasTransactions !== false" with-account />
-  <FoundTotals v-if="filtered" :query="{ ...range, ...params }" />
-  <TransactionTable :transactions="list" :by-amount="sort !== 'date'">
-    <template #empty>
-      <NothingFound v-if="filtered || allTime" :all-time="allTime" @all-time="setAllTime" />
-      <template v-else-if="store.hasTransactions === false">
-        <UiEmpty
-          v-if="hasAccount"
-          :title="t('empty.transactions')"
-          :text="t('empty.transactions_text')"
-        >
-          <UiAddButton :label="t('empty.write')" @click="entry?.open()" />
-        </UiEmpty>
-        <UiEmpty v-else :title="t('empty.transactions')" :text="t('empty.transactions_no_account')">
-          <UiAddButton :label="t('empty.add_account')" @click="newAccountDialog.open = true" />
-        </UiEmpty>
+  <UiColumn>
+    <UiPageHeader>
+      {{ t("nav.transactions") }}
+      <template #actions>
+        <UiAddButton
+          v-if="store.hasTransactions !== false && !entry?.isOpen"
+          :label="t('action.record')"
+          collapse
+          @click="entry?.open()"
+        />
       </template>
-      <EmptyMonth v-else />
-    </template>
-  </TransactionTable>
-  <UiButton
-    v-if="store.nextCursor"
-    class="more"
-    @click="loadMoreTransactions().catch(failedToLoad)"
-  >
-    {{ t("filter.more") }}
-  </UiButton>
+    </UiPageHeader>
+    <EntryForm ref="entry" />
+    <!-- What waits to be confirmed is a call to act now, not part of the list:
+         no period or filter hides it. -->
+    <DueLine class="page-due" />
+    <FilterBar v-if="store.hasTransactions !== false" with-account />
+    <FoundTotals v-if="filtered" :query="{ ...range, ...params }" />
+    <TransactionTable :transactions="list" :by-amount="sort !== 'date'">
+      <template #empty>
+        <NothingFound v-if="filtered || allTime" :all-time="allTime" @all-time="setAllTime" />
+        <template v-else-if="store.hasTransactions === false">
+          <UiEmpty
+            v-if="hasAccount"
+            :title="t('empty.transactions')"
+            :text="t('empty.transactions_text')"
+          >
+            <UiAddButton :label="t('empty.write')" @click="entry?.open()" />
+          </UiEmpty>
+          <UiEmpty
+            v-else
+            :title="t('empty.transactions')"
+            :text="t('empty.transactions_no_account')"
+          >
+            <UiAddButton :label="t('empty.add_account')" @click="newAccountDialog.open = true" />
+          </UiEmpty>
+        </template>
+        <EmptyMonth v-else />
+      </template>
+    </TransactionTable>
+    <UiButton
+      v-if="store.nextCursor"
+      class="more"
+      @click="loadMoreTransactions().catch(failedToLoad)"
+    >
+      {{ t("filter.more") }}
+    </UiButton>
+  </UiColumn>
 </template>
 
 <style scoped>

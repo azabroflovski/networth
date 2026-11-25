@@ -13,10 +13,11 @@ import { incomeExpense, netWorthOn, netWorthTotalIn } from "@/workspace/reports"
 import { store } from "@/workspace/store";
 import { worthByCurrency as worth } from "./networth";
 
-// On top, quietly, "your net worth" over the figure, large: one estimated
-// figure with several currencies (a click tells what it is made of), else
-// the currency with most accounts, the others in a line under it; then how
-// it moved this month and what the month took, a way to the report.
+// On top, quietly, "your net worth" over the figure, very large (the ≈ of
+// an estimate quieter than it): one estimated figure with several
+// currencies (a click tells what it is made of), else the currency with
+// most accounts, the others in a line under it; then, said as a sentence,
+// how it moved this month and what the month took, a way to the report.
 const baseCurrency = computed(
   () => session.workspaces.find((w) => w.id === session.workspaceId)?.base_currency ?? "USD",
 );
@@ -108,12 +109,25 @@ const month = computed(() => {
   // The currency is the figure's above.
   const spentText = amount && !isZero(amount) ? money(amount, currency, { code: false }) : "";
   if (isZero(moved) && !spentText) return null;
+  const up = !moved.startsWith("-");
   return {
     name: formatMonthOf(localDate().slice(0, 7), locale.value),
     change: isZero(moved) ? "" : money(moved, currency, { sign: "always", code: false }),
-    up: !moved.startsWith("-"),
+    up,
     spent: spentText,
   };
+});
+
+// The sentence around the change, so the figure in it can be coloured:
+// what comes before it and after it.
+const around = computed(() => {
+  const m = month.value;
+  if (!m?.change) return null;
+  const [lead = "", tail = ""] = t("home.month_change", {
+    month: m.name,
+    money: "\u0001",
+  }).split("\u0001");
+  return { lead, tail };
 });
 </script>
 
@@ -149,13 +163,13 @@ const month = computed(() => {
       <p class="hello-month">{{ t("home.worth_empty") }}</p>
     </template>
     <RouterLink v-if="month" :to="{ name: 'report' }" class="hello-month">
-      <template v-if="month.change">
-        <span :class="month.up ? 'up' : 'down'">{{ month.change }}</span>
-        {{ t("home.since", { month: month.name })
-        }}<template v-if="month.spent">
-          · {{ t("home.spent_short", { money: month.spent }) }}</template
-        >
-      </template>
+      <template v-if="around"
+        >{{ around.lead }}<span :class="month.up ? 'up' : 'down'">{{ month.change }}</span
+        >{{ around.tail
+        }}<template v-if="month.spent">{{
+          t("home.month_spent", { money: month.spent })
+        }}</template></template
+      >
       <template v-else>{{ t("home.spent", { month: month.name, money: month.spent }) }}</template>
     </RouterLink>
   </header>
@@ -177,14 +191,21 @@ const month = computed(() => {
   font-size: var(--text);
   font-weight: 400;
 }
+/* The one figure the page is about: a step above the page's figures. */
 .hello-worth {
   margin-block: 0;
   color: var(--fg);
-  font-size: var(--text-figure);
-  letter-spacing: var(--tracking-tight);
+  font-size: calc(var(--text-figure) * 1.25);
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.15;
+}
+/* "≈" only says it is an estimate: quieter and smaller than the figure. */
+.hello-worth :deep(.approx) {
+  color: var(--muted);
+  font-size: 0.6em;
+  font-weight: 400;
+  vertical-align: 0.15em;
 }
 .hello-worth :deep(.code) {
   font-size: 0.45em;
@@ -197,11 +218,13 @@ const month = computed(() => {
 .hello-worth.empty {
   color: var(--muted);
 }
+/* What the month did, said as a sentence at the size of the page's text. */
 .hello-month {
+  max-width: 32em;
   padding: 2px var(--space-2);
   border-radius: var(--radius);
-  color: var(--muted);
-  font-size: var(--text-sm);
+  color: var(--secondary);
+  font-size: var(--text);
   text-decoration: none;
   text-wrap: balance;
 }

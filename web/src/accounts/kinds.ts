@@ -45,3 +45,8 @@ export type AccountValues = {
 };
 
 export const isOwed = (kind: Kind) => kind === "credit_card" || kind === "loan";
+
+const ICONS = new Map<string, Component>(
+  KIND_GROUPS.flatMap((g) => g.types.map((k) => [k.type, k.icon] as const)),
+);
+export const kindIcon = (type: string) => ICONS.get(type);

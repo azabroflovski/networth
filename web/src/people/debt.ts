@@ -1,3 +1,4 @@
+import type { Account, Person } from "@/lib/api/types";
 import { isZero, negate } from "@/lib/money";
 
 // A debt there is already, as its form gives it: who (a person's id, or
@@ -18,3 +19,12 @@ export type State = "owes_me" | "i_owe" | "settled";
 export const stateOf = (balance: string): State =>
   balance.startsWith("-") ? "i_owe" : !isZero(balance) ? "owes_me" : "settled";
 export const plain = (amount: string) => amount.replace(/^-/, "");
+
+// Each person with something owed now, with their accounts that hold it
+// (one per currency).
+export function owing(people: Person[], accounts: Account[]) {
+  const open = accounts.filter((a) => !a.archived_at && a.person_id && !isZero(a.balance));
+  return people
+    .map((person) => ({ person, accounts: open.filter((a) => a.person_id === person.id) }))
+    .filter((row) => row.accounts.length);
+}

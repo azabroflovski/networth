@@ -13,12 +13,11 @@ import { accountOptions, categoryOptions } from "./options";
 import { LIABILITY_TYPES, SYSTEM_ACCOUNT_TYPES } from "./rows";
 import { accountById, currencyOf, materialize } from "./targets";
 
-// A value is edited where it is shown: the description, a plain amount, the
-// tags, and in the operation's own terms the category, the account or the
+// A value is edited where it is shown: a plain amount, the tags, and in the operation's own terms the category, the account or the
 // person (never turning an expense into a transfer). What a cell cannot hold
 // (a split, an exchange, another currency, the kind, the date) is the entry
 // form's, opened in place of the row from ⋯ or the end of a cell's list.
-export type Field = "description" | "other" | "account" | "amount";
+export type Field = "other" | "account" | "amount";
 type Choice = "other" | "account";
 
 const personOf = (id: string) => accountById(id)?.person_id ?? null;
@@ -91,8 +90,8 @@ function openingAmount(tx: Transaction) {
 }
 
 // A split receipt has no one amount to change in place: the form does it.
-export function editable(tx: Transaction, field: "description" | "amount") {
-  if (field === "description" || tx.type === "opening_balance") return true;
+export function editable(tx: Transaction) {
+  if (tx.type === "opening_balance") return true;
   return draftOf(tx, personOf) !== null;
 }
 
@@ -122,7 +121,7 @@ export function useCellEditing(transactions: () => Transaction[]) {
       else openForm(tx);
       return;
     }
-    if (!editable(tx, field)) {
+    if (!editable(tx)) {
       openForm(tx);
       return;
     }
@@ -157,21 +156,17 @@ export function useCellEditing(transactions: () => Transaction[]) {
     if (input) await update(tx, input).catch(failedToSave);
   }
 
-  async function commit(next?: "next" | "previous") {
+  async function commit() {
     const current = editing.value;
     const draft = cellDraft.value;
     const tx = transactions().find((x) => x.id === current?.id);
     editing.value = null;
     if (!current || !draft || !tx) return;
 
-    let saved: Transaction = tx;
     try {
-      if (current.field === "description") {
-        const description = draft.description.trim() || null;
-        if (description !== (tx.description ?? null)) saved = await update(tx, { description });
-      } else if (tx.type === "opening_balance") {
+      if (tx.type === "opening_balance") {
         if (draft.amount && draft.amount !== openingAmount(tx))
-          saved = await update(tx, { type: "opening_balance", amount: draft.amount });
+          await update(tx, { type: "opening_balance", amount: draft.amount });
       } else {
         // Both sides with the person's account in place, so an untouched
         // "gave" draft compares equal to the operation.
@@ -180,18 +175,10 @@ export function useCellEditing(transactions: () => Transaction[]) {
         const ready = await materialize(draft);
         const changed = JSON.stringify(before) !== JSON.stringify(ready);
         const input = changed ? inputOf(ready, currencyOf, { tag_ids: tx.tag_ids ?? [] }) : null;
-        if (input) saved = await update(tx, input);
+        if (input) await update(tx, input);
       }
     } catch (error) {
       failedToSave(error);
-      return;
-    }
-
-    if (next) {
-      const list: Field[] = ["description", "amount"];
-      const field = list[list.indexOf(current.field) + (next === "next" ? 1 : -1)];
-      const target = transactions().find((x) => x.id === saved.id) ?? saved;
-      if (field) await edit(target, field);
     }
   }
 
@@ -199,9 +186,6 @@ export function useCellEditing(transactions: () => Transaction[]) {
     if (event.key === "Escape") {
       event.preventDefault();
       cancel();
-    } else if (event.key === "Tab") {
-      event.preventDefault();
-      commit(event.shiftKey ? "previous" : "next");
     } else if (event.key === "Enter" && !event.defaultPrevented) {
       event.preventDefault();
       commit();

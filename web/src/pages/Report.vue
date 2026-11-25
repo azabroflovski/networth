@@ -8,6 +8,7 @@ import { formatDate, monthRange } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import PeriodSwitch from "@/period/PeriodSwitch.vue";
 import { usePeriod } from "@/period/period";
+import CategoriesSection from "@/report/CategoriesSection.vue";
 import FlowSection from "@/report/FlowSection.vue";
 import ReportScope from "@/report/ReportScope.vue";
 import { useReport } from "@/report/useReport";
@@ -109,22 +110,21 @@ const nothing = computed(
     >
       {{ t("callout.unsorted", { n: unsorted }) }}
     </UiCallout>
-    <WorthSection :r="r" />
     <FlowSection :r="r" />
+    <WorthSection :r="r" />
+    <CategoriesSection :r="r" />
   </div>
 </template>
 
 <style scoped>
+/* Rows across the page's width, each a section under its title: what the
+   period did, what there is, where the money went, where it came from. */
 .report {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
 }
-/* Two parts, each under its own title: what there is, and what the period
-   did; a line between them. */
-.report > .part + .part {
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--rule);
+.report > :first-child {
+  margin-top: 0;
 }
 .before {
   margin: 0;

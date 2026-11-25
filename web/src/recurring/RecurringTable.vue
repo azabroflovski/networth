@@ -18,10 +18,8 @@ import UiButton from "@/ui/UiButton.vue";
 import { ask } from "@/ui/confirm";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
-import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import { failedToSave } from "@/app/notice";
-import UiTableHead from "@/ui/UiTableHead.vue";
-import UiTableRow from "@/ui/UiTableRow.vue";
+import UiTable, { type Column } from "@/ui/UiTable.vue";
 import { deleteRecurring, unskipRecurring, updateRecurring } from "@/workspace/recurring";
 import { store } from "@/workspace/store";
 import { payableNow } from "./due";
@@ -30,9 +28,10 @@ import RecurringDialog from "./RecurringDialog.vue";
 import { parseSchedule } from "./schedule";
 import { scheduleOptions, targetChanges, targetOptions, targetValue } from "./targets";
 
-// The templates, each edited in place in its row: the name, the category or
-// where it goes, the account, the amount, how often. The next date says
-// when it is due; a payment waiting is red and paid from there, or from ⋯.
+// The templates as a table, each edited in place in its row: the name, the
+// category or where it goes, the account, the amount, how often. The next
+// date says when it is due; a payment waiting is red and paid from there;
+// the rest (the form, autopay, pause, delete) on a right click.
 defineProps<{ items: Recurring[] }>();
 
 const accountName = (id: string | null | undefined) =>
@@ -59,7 +58,16 @@ const save = (item: Recurring, changes: Parameters<typeof updateRecurring>[1]) =
 const unskip = (item: Recurring) =>
   item.last_due_on && unskipRecurring(item, item.last_due_on).catch(failedToSave);
 
-const menu = (item: Recurring): MenuItem[] => [
+const columns: Column[] = [
+  { key: "name", label: t("recurring.column.name"), main: true },
+  { key: "target", label: t("column.target"), width: "minmax(0, 1.2fr)" },
+  { key: "account", label: t("column.account"), width: "minmax(0, 0.8fr)" },
+  { key: "schedule", label: t("recurring.column.schedule"), width: "130px" },
+  { key: "next", label: t("recurring.column.next"), width: "150px" },
+  { key: "amount", label: t("column.amount"), width: "140px", end: true, accent: true },
+];
+
+const menu = (item: Recurring) => [
   { label: t("edit.open"), icon: PhPencilSimple, select: () => (editing.value = item) },
   ...(waiting.value.has(item.id)
     ? [
@@ -78,7 +86,7 @@ const menu = (item: Recurring): MenuItem[] => [
     icon: item.paused_at ? PhPlay : PhPause,
     select: () => save(item, { paused: !item.paused_at }),
   },
-  "separator",
+  "separator" as const,
   { label: t("recurring.delete"), icon: PhTrash, danger: true, select: () => remove(item) },
 ];
 
@@ -100,51 +108,77 @@ function plainAmount(item: Recurring) {
 </script>
 
 <template>
-  <div class="table">
-    <UiTableHead class="head">
-      <span>{{ t("recurring.column.name") }}</span>
-      <span>{{ t("column.target") }}</span>
-      <span>{{ t("column.account") }}</span>
-      <span class="right">{{ t("column.amount") }}</span>
-      <span>{{ t("recurring.column.schedule") }}</span>
-      <span>{{ t("recurring.column.next") }}</span>
-      <span />
-    </UiTableHead>
-
-    <UiTableRow
-      v-for="item in items"
-      :key="item.id"
-      class="row"
-      :class="{ paused: item.paused_at }"
-    >
-      <span class="cell name">
-        <UiInlineText
-          :value="item.description ?? ''"
-          :placeholder="title(item)"
-          clearable
-          @save="(description) => save(item, { description: description || null })"
-        />
+  <UiTable
+    :columns="columns"
+    :rows="items"
+    :row-key="(item) => item.id"
+    :menu="menu"
+    :quiet="(item) => !!item.paused_at"
+    plain
+  >
+    <template #cell-name="{ row: item }">
+      <UiInlineText
+        :value="item.description ?? ''"
+        :placeholder="title(item)"
+        clearable
+        @save="(description) => save(item, { description: description || null })"
+      />
+    </template>
+    <template #cell-target="{ row: item }">
+      <UiInlineCombobox
+        quiet
+        :value="targetValue(item)"
+        :options="targetOptions(item.account_id)"
+        searchable
+        :placeholder="t('transaction.no_category')"
+        @save="(value) => save(item, targetChanges(value))"
+      />
+    </template>
+    <template #cell-account="{ row: item }">
+      <UiInlineCombobox
+        quiet
+        :value="item.account_id"
+        :options="accountOptions"
+        searchable
+        @save="(account_id) => save(item, { account_id })"
+      />
+    </template>
+    <template #cell-schedule="{ row: item }">
+      <UiInlineCombobox
+        quiet
+        :value="`${item.unit}:${item.every}`"
+        :options="scheduleOptions(`${item.unit}:${item.every}`)"
+        @save="(value) => save(item, parseSchedule(value))"
+      />
+    </template>
+    <template #cell-next="{ row: item }">
+      <PopoverRoot
+        v-if="waiting.has(item.id)"
+        :open="paying === item.id"
+        @update:open="(now: boolean) => (paying = now ? item.id : null)"
+      >
+        <PopoverTrigger class="late ui-action ui-quiet-line" v-tip="t('due.pay')">{{
+          formatDay(item.next_due_on, locale)
+        }}</PopoverTrigger>
+        <PopoverPortal>
+          <PopoverContent class="due-pop" side="bottom" align="start" :side-offset="6">
+            <DuePay :due="waiting.get(item.id)!" @done="paying = null" />
+          </PopoverContent>
+        </PopoverPortal>
+      </PopoverRoot>
+      <template v-else>
+        {{ item.paused_at ? t("recurring.paused") : formatDay(item.next_due_on, locale) }}
+      </template>
+      <template v-if="item.auto && !item.paused_at"> · {{ t("recurring.auto") }}</template>
+      <span v-if="item.last_skipped && item.last_due_on" class="skipped">
+        {{ t("recurring.skipped", { date: formatDay(item.last_due_on, locale) }) }} ·
+        <UiButton variant="link" class="unskip" @click="unskip(item)">{{
+          t("recurring.unskip")
+        }}</UiButton>
       </span>
-      <span class="cell target">
-        <UiInlineCombobox
-          quiet
-          :value="targetValue(item)"
-          :options="targetOptions(item.account_id)"
-          searchable
-          :placeholder="t('transaction.no_category')"
-          @save="(value) => save(item, targetChanges(value))"
-        />
-      </span>
-      <span class="cell account">
-        <UiInlineCombobox
-          quiet
-          :value="item.account_id"
-          :options="accountOptions"
-          searchable
-          @save="(account_id) => save(item, { account_id })"
-        />
-      </span>
-      <span class="cell amount right" :class="{ income: item.type === 'income' }">
+    </template>
+    <template #cell-amount="{ row: item }">
+      <span :class="{ income: item.type === 'income' }">
         <UiInlineText
           :value="item.amount ? moneyExact(item.amount, item.currency) : ''"
           :edit-value="plainAmount(item)"
@@ -153,45 +187,8 @@ function plainAmount(item: Recurring) {
           @save="(amount) => save(item, { amount: amount || null })"
         />
       </span>
-      <span class="cell schedule">
-        <UiInlineCombobox
-          quiet
-          :value="`${item.unit}:${item.every}`"
-          :options="scheduleOptions(`${item.unit}:${item.every}`)"
-          @save="(value) => save(item, parseSchedule(value))"
-        />
-      </span>
-      <span class="cell next muted">
-        <PopoverRoot
-          v-if="waiting.has(item.id)"
-          :open="paying === item.id"
-          @update:open="(now: boolean) => (paying = now ? item.id : null)"
-        >
-          <PopoverTrigger class="late ui-action ui-quiet-line" v-tip="t('due.pay')">{{
-            formatDay(item.next_due_on, locale)
-          }}</PopoverTrigger>
-          <PopoverPortal>
-            <PopoverContent class="due-pop" side="bottom" align="start" :side-offset="6">
-              <DuePay :due="waiting.get(item.id)!" @done="paying = null" />
-            </PopoverContent>
-          </PopoverPortal>
-        </PopoverRoot>
-        <template v-else>
-          {{ item.paused_at ? t("recurring.paused") : formatDay(item.next_due_on, locale) }}
-        </template>
-        <template v-if="item.auto && !item.paused_at"> · {{ t("recurring.auto") }}</template>
-        <span v-if="item.last_skipped && item.last_due_on" class="skipped">
-          {{ t("recurring.skipped", { date: formatDay(item.last_due_on, locale) }) }} ·
-          <UiButton variant="link" class="unskip" @click="unskip(item)">{{
-            t("recurring.unskip")
-          }}</UiButton>
-        </span>
-      </span>
-      <span class="cell actions ui-row-actions">
-        <UiMenu :items="menu(item)" align="end" trigger="dots" :aria-label="t('row.actions')" />
-      </span>
-    </UiTableRow>
-  </div>
+    </template>
+  </UiTable>
   <RecurringDialog
     :open="editing !== null"
     :recurring="editing"
@@ -209,23 +206,8 @@ function plainAmount(item: Recurring) {
   font: inherit;
   cursor: pointer;
 }
-.table {
-  --cols: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 0.8fr) 130px 120px 150px 28px;
-}
-.cell {
-  min-width: 0;
-}
-.right {
-  text-align: right;
-}
-.muted {
-  color: var(--muted);
-}
 .income {
   color: var(--income);
-}
-.paused > .cell:not(.actions) {
-  opacity: 0.5;
 }
 .skipped {
   display: block;
@@ -233,50 +215,5 @@ function plainAmount(item: Recurring) {
 }
 .unskip {
   color: var(--fg);
-}
-/* Narrow: a payment in three short lines, what and how much first. */
-@container (max-width: 880px) {
-  .head {
-    display: none;
-  }
-  .row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
-    grid-template-areas:
-      "name amount actions"
-      "target schedule actions"
-      "account next actions";
-    gap: 0 var(--space-3);
-    padding-block: var(--space-2);
-  }
-  .name {
-    grid-area: name;
-  }
-  .amount {
-    grid-area: amount;
-  }
-  .target {
-    grid-area: target;
-  }
-  .schedule {
-    grid-area: schedule;
-    text-align: right;
-  }
-  .account {
-    grid-area: account;
-  }
-  .next {
-    grid-area: next;
-    text-align: right;
-  }
-  .actions {
-    grid-area: actions;
-  }
-  .target,
-  .schedule,
-  .account,
-  .next {
-    color: var(--muted);
-    font-size: var(--text-sm);
-  }
 }
 </style>

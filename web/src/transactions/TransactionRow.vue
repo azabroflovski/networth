@@ -21,11 +21,11 @@ import { failedToSave } from "@/app/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiDatePicker from "@/ui/UiDatePicker.vue";
 import UiInlineCombobox from "@/ui/UiInlineCombobox.vue";
-import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
+import UiContextMenu from "@/ui/UiContextMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiTableRow from "@/ui/UiTableRow.vue";
 import UiTagPicker from "@/ui/UiTagPicker.vue";
-import UiTextField from "@/ui/UiTextField.vue";
+import UiInlineText from "@/ui/UiInlineText.vue";
 import { authorOf, store } from "@/workspace/store";
 import { update } from "@/workspace/transactions";
 import { otherText, title } from "./describe";
@@ -44,7 +44,8 @@ import {
 } from "./useCellEditing";
 
 // One operation in the list, its cells edited in place (`cells`, shared by
-// the list: one cell at a time). `accountId`: shown on an account's page,
+// the list: one cell at a time); the rest (the form, history, delete) in the
+// menu a right click or a long press opens on it. `accountId`: shown on an account's page,
 // with the balance after it; `byAmount`: the list is sorted by amount, so
 // the row says its own date.
 const props = defineProps<{
@@ -62,7 +63,7 @@ const emit = defineEmits<{ remove: []; history: [] }>();
 // difference was found on that day.
 const pickingDate = ref(false);
 
-const menu = computed<MenuItem[]>(() => {
+const menu = computed<InstanceType<typeof UiContextMenu>["$props"]["items"]>(() => {
   const tx = props.tx;
   return [
     ...(formEditable(tx)
@@ -97,12 +98,24 @@ const showsCode = computed(
   () => !props.accountId && props.row.money.currency !== mainCurrency.value,
 );
 
+// The sign the figure shows stays before the number while it is typed (the
+// typed amount has none). An opening balance is typed with its own sign.
+const amountSign = computed(() => {
+  if (props.tx.type === "opening_balance") return undefined;
+  if (props.row.money.amount.startsWith("-")) return "−";
+  return props.row.signed ? "+" : undefined;
+});
+
 const sameSet = (a: string[], b: string[]) =>
   a.length === b.length && a.every((id) => b.includes(id));
 
 async function saveTags(ids: string[]) {
   if (sameSet(ids, props.tx.tag_ids ?? [])) return;
   await update(props.tx, { tag_ids: ids }).catch(failedToSave);
+}
+
+async function saveDescription(value: string) {
+  await update(props.tx, { description: value || null }).catch(failedToSave);
 }
 
 async function changeDate(date: string) {
@@ -112,156 +125,159 @@ async function changeDate(date: string) {
 </script>
 
 <template>
-  <UiTableRow
-    class="row"
-    :class="{
-      opening: row.type === 'opening_balance',
-      fresh: store.fresh.includes(tx.id),
-    }"
-    :data-id="tx.id"
-  >
-    <!-- The date of what the form edits is in the form; of the rest, the
-         calendar is opened from the menu, here by the row. -->
-    <UiDatePicker
-      v-if="!formEditable(tx) && tx.type !== 'adjustment'"
-      class="row-date"
-      icon
-      tabindex="-1"
-      :model-value="row.date"
-      :open="pickingDate"
-      @update:open="(o: boolean) => (pickingDate = o)"
-      @update:model-value="changeDate"
-    />
-
-    <span
-      class="cell with-day"
-      :class="{ editing: cells.isEditing(tx.id, 'description') }"
-      @click="cells.edit(tx, 'description')"
+  <UiContextMenu :items="menu">
+    <UiTableRow
+      class="row"
+      :class="{
+        opening: row.type === 'opening_balance',
+        fresh: store.fresh.includes(tx.id),
+      }"
+      :data-id="tx.id"
     >
-      <UiTextField
-        inline
-        v-if="cells.isEditing(tx.id, 'description') && cells.cellDraft.value"
-        v-model="cells.cellDraft.value.description"
-        @keydown="cells.onCellKey"
-        @blur="cells.onCellBlur(tx.id, 'description')"
+      <!-- The date of what the form edits is in the form; of the rest, the
+         calendar is opened from the menu, here by the row. -->
+      <UiDatePicker
+        v-if="!formEditable(tx) && tx.type !== 'adjustment'"
+        class="row-date"
+        icon
+        tabindex="-1"
+        :model-value="row.date"
+        :open="pickingDate"
+        @update:open="(o: boolean) => (pickingDate = o)"
+        @update:model-value="changeDate"
       />
-      <template v-else>
-        <span class="text" :class="{ muted: !row.description }">{{ title(row) }}</span>
+
+      <span class="cell with-day">
+        <UiInlineText
+          :value="tx.description ?? ''"
+          :placeholder="title(row)"
+          :label="t('transaction.description')"
+          clearable
+          @save="saveDescription"
+        />
         <span v-if="authorOf(tx.created_by)" class="row-day">{{ authorOf(tx.created_by) }}</span>
         <span v-if="byAmount" class="row-day">{{ formatDay(row.date, locale) }}</span>
-      </template>
-    </span>
+      </span>
 
-    <span class="cell with-tags" :class="{ locked: !formEditable(tx) }">
-      <UiInlineCombobox
-        quiet
-        class="muted"
-        searchable
-        :editing="cells.isEditing(tx.id, 'other')"
-        :value="cellValue(tx, 'other')"
-        :options="cellOptions(tx, 'other')"
-        :none="takesNoCategory(tx) ? t('transaction.no_category') : undefined"
-        :disabled="!formEditable(tx)"
-        @update:editing="(on: boolean) => (on ? cells.edit(tx, 'other') : cells.cancel())"
-        @save="(v: string) => cells.pickCell(tx, 'other', v)"
-        @clear="cells.pickCell(tx, 'other', null)"
+      <span class="cell with-tags" :class="{ locked: !formEditable(tx) }">
+        <UiInlineCombobox
+          quiet
+          class="muted"
+          searchable
+          :editing="cells.isEditing(tx.id, 'other')"
+          :value="cellValue(tx, 'other')"
+          :options="cellOptions(tx, 'other')"
+          :none="takesNoCategory(tx) ? t('transaction.no_category') : undefined"
+          :disabled="!formEditable(tx)"
+          @update:editing="(on: boolean) => (on ? cells.edit(tx, 'other') : cells.cancel())"
+          @save="(v: string) => cells.pickCell(tx, 'other', v)"
+          @clear="cells.pickCell(tx, 'other', null)"
+        >
+          <PhArrowUpRight v-if="otherArrow(row) === 'out'" :size="14" class="arrow" />
+          <PhArrowDownLeft v-else-if="otherArrow(row) === 'in'" :size="14" class="arrow" />
+          <PhArrowRight v-else-if="otherArrow(row) === 'move'" :size="14" class="arrow" />
+          {{ otherText(row) }}
+        </UiInlineCombobox>
+        <UiTagPicker
+          :model-value="tx.tag_ids ?? []"
+          :tags="store.tags"
+          :create="newTag"
+          class="row-tags"
+          @close="saveTags"
+        />
+      </span>
+
+      <span v-if="!accountId" class="cell account-cell" :class="{ locked: !formEditable(tx) }">
+        <UiInlineCombobox
+          quiet
+          class="muted"
+          searchable
+          :editing="cells.isEditing(tx.id, 'account')"
+          :value="cellValue(tx, 'account')"
+          :options="cellOptions(tx, 'account')"
+          :disabled="!formEditable(tx)"
+          @update:editing="(on: boolean) => (on ? cells.edit(tx, 'account') : cells.cancel())"
+          @save="(v: string) => cells.pickCell(tx, 'account', v)"
+          >{{ row.account }}</UiInlineCombobox
+        >
+      </span>
+
+      <span
+        class="cell amount-cell"
+        :class="{
+          editing: cells.isEditing(tx.id, 'amount'),
+          locked: !editable(tx) && !formEditable(tx),
+        }"
+        @click="cells.edit(tx, 'amount')"
       >
-        <PhArrowUpRight v-if="otherArrow(row) === 'out'" :size="14" class="arrow" />
-        <PhArrowDownLeft v-else-if="otherArrow(row) === 'in'" :size="14" class="arrow" />
-        <PhArrowRight v-else-if="otherArrow(row) === 'move'" :size="14" class="arrow" />
-        {{ otherText(row) }}
-      </UiInlineCombobox>
-      <UiTagPicker
-        :model-value="tx.tag_ids ?? []"
-        :tags="store.tags"
-        :create="newTag"
-        class="row-tags"
-        @close="saveTags"
-      />
-    </span>
-
-    <span v-if="!accountId" class="cell account-cell" :class="{ locked: !formEditable(tx) }">
-      <UiInlineCombobox
-        quiet
-        class="muted"
-        searchable
-        :editing="cells.isEditing(tx.id, 'account')"
-        :value="cellValue(tx, 'account')"
-        :options="cellOptions(tx, 'account')"
-        :disabled="!formEditable(tx)"
-        @update:editing="(on: boolean) => (on ? cells.edit(tx, 'account') : cells.cancel())"
-        @save="(v: string) => cells.pickCell(tx, 'account', v)"
-        >{{ row.account }}</UiInlineCombobox
-      >
-    </span>
-
-    <span
-      class="cell amount-cell"
-      :class="{
-        editing: cells.isEditing(tx.id, 'amount'),
-        locked: !editable(tx, 'amount') && !formEditable(tx),
-      }"
-      @click="cells.edit(tx, 'amount')"
-    >
-      <UiAmountField
-        inline
-        v-if="cells.isEditing(tx.id, 'amount') && cells.cellDraft.value"
-        v-model="cells.cellDraft.value.amount"
-        :exponent="exponentOf(row.money.currency)"
-        :currency="row.money.currency"
-        :code="showsCode"
-        @keydown="cells.onCellKey"
-        @blur="cells.onCellBlur(tx.id, 'amount')"
-      />
-      <span v-else class="money-cell" :class="row.tone">
-        <UiMoney
-          format="full"
-          :value="row.money.amount"
+        <UiAmountField
+          inline
+          v-if="cells.isEditing(tx.id, 'amount') && cells.cellDraft.value"
+          v-model="cells.cellDraft.value.amount"
+          :exponent="exponentOf(row.money.currency)"
           :currency="row.money.currency"
-          :sign="row.signed ? 'always' : 'auto'"
           :code="showsCode"
+          :prefix="amountSign"
+          @keydown="cells.onCellKey"
+          @blur="cells.onCellBlur(tx.id, 'amount')"
         />
-        <UiMoney
-          format="full"
-          v-if="row.secondary"
-          class="secondary"
-          :value="row.secondary.amount"
-          :currency="row.secondary.currency"
-        />
-        <span v-if="row.fee" class="fee">
-          {{ t("list.fee") }}
-          <UiMoney format="full" :value="row.fee.amount" :currency="row.fee.currency" />
+        <span v-else class="money-cell" :class="row.tone">
+          <UiMoney
+            format="full"
+            :value="row.money.amount"
+            :currency="row.money.currency"
+            :sign="row.signed ? 'always' : 'auto'"
+            :code="showsCode"
+          />
+          <UiMoney
+            format="full"
+            v-if="row.secondary"
+            class="secondary"
+            :value="row.secondary.amount"
+            :currency="row.secondary.currency"
+          />
+          <span v-if="row.fee" class="fee">
+            {{ t("list.fee") }}
+            <UiMoney format="full" :value="row.fee.amount" :currency="row.fee.currency" />
+          </span>
         </span>
       </span>
-    </span>
 
-    <span v-if="accountId" class="cell right muted balance-cell">
-      <UiMoney
-        format="full"
-        v-if="balanceAfter !== null"
-        :value="balanceAfter"
-        :currency="row.money.currency"
-        :code="false"
-      />
-    </span>
+      <span v-if="accountId" class="cell right muted balance-cell">
+        <UiMoney
+          format="full"
+          v-if="balanceAfter !== null"
+          :value="balanceAfter"
+          :currency="row.money.currency"
+          :code="false"
+        />
+      </span>
 
-    <span class="cell actions ui-row-actions">
-      <UiMenu :items="menu" align="end" trigger="dots" :aria-label="t('row.actions')" />
-    </span>
-
-    <div v-for="(line, i) in row.lines" :key="i" class="line">
-      <span>{{ categoryName(line.categoryId) ?? t("transaction.no_category") }}</span>
-      <UiMoney
-        format="full"
-        :value="line.money.amount"
-        :currency="line.money.currency"
-        :code="false"
-      />
-    </div>
-  </UiTableRow>
+      <div v-for="(line, i) in row.lines" :key="i" class="line">
+        <span>{{ categoryName(line.categoryId) ?? t("transaction.no_category") }}</span>
+        <UiMoney
+          format="full"
+          :value="line.money.amount"
+          :currency="line.money.currency"
+          :code="false"
+        />
+      </div>
+    </UiTableRow>
+  </UiContextMenu>
 </template>
 
 <style scoped>
+/* The row is lit under the pointer; a value in it is not, only the one being
+   typed in gets a fill, a step darker than the row. */
+.ui-table-row.row {
+  --inline-hover: transparent;
+  --inline-edit: var(--hover);
+  --inline-min-w: 1ch;
+}
+/* While typed, the figure keeps its weight. */
+.amount-cell.editing {
+  font-weight: 500;
+}
 /* Sorted by amount, each row says its own date. */
 .row-day {
   flex: none;
@@ -417,32 +433,33 @@ async function changeDate(date: string) {
   color: var(--muted);
 }
 .line {
-  grid-column: 1 / -2;
+  grid-column: 1 / -1;
   display: flex;
   justify-content: space-between;
   padding: 0 0 var(--space-1) var(--space-3);
   color: var(--muted);
   font-size: var(--text-sm);
 }
-/* Narrow: a row in two lines, what and how much above, where from below,
-   smaller. */
-@container (max-width: 640px) {
+/* In a column (the operations page) or a narrow window: a row in two lines,
+   what and how much above, where from and which account below, quieter. */
+@container (max-width: 720px) {
   .row {
-    grid-template-columns: minmax(0, 1fr) auto 28px;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "what amount actions"
-      "other side actions";
-    padding-block: var(--space-1);
-    align-items: center;
+      "what amount"
+      "other side";
+    align-items: start;
+    padding-block: var(--space-2);
+    font-size: var(--text-lg);
+  }
+  .row > .cell {
+    padding: 0;
   }
   .row > .with-day {
     grid-area: what;
   }
   .row > .amount-cell {
     grid-area: amount;
-  }
-  .row > .actions {
-    grid-area: actions;
   }
   .row > .with-tags {
     grid-area: other;
@@ -458,11 +475,20 @@ async function changeDate(date: string) {
   .row > .with-tags,
   .row > .account-cell,
   .row > .balance-cell {
-    padding-top: 0;
-    font-size: var(--text-sm);
+    color: var(--muted);
+    font-size: var(--text);
+  }
+  .row > .with-tags :deep(.muted),
+  .row > .account-cell :deep(.muted) {
+    color: inherit;
+  }
+  .with-tags:has(.row-tags:not(.empty)) {
+    padding-block: 0;
   }
   .line {
     grid-column: 1 / -1;
+    padding: var(--space-1) 0 0 var(--space-3);
+    font-size: var(--text);
   }
 }
 </style>

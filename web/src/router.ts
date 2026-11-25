@@ -38,6 +38,8 @@ const routes: RouteRecordRaw[] = [
     name: "transactions",
     component: () => import("./pages/Transactions.vue"),
   },
+  { path: "/accounts", name: "accounts", component: () => import("./pages/Accounts.vue") },
+  { path: "/debts", name: "debts", component: () => import("./pages/Debts.vue") },
   { path: "/accounts/:id", name: "account", component: () => import("./pages/Account.vue") },
   { path: "/report", name: "report", component: () => import("./pages/Report.vue") },
   { path: "/recurring", name: "recurring", component: () => import("./pages/Recurring.vue") },

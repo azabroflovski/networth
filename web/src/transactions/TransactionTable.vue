@@ -4,6 +4,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import type { Total, Transaction } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
 import { exponentOf } from "@/lib/money";
+import UiCard from "@/ui/UiCard.vue";
 import UiLoading from "@/ui/UiLoading.vue";
 import { estimates } from "@/workspace/rates";
 import { store } from "@/workspace/store";
@@ -124,25 +125,27 @@ watch(
           accountId && balance && !byAmount ? (i === 0 ? t('list.balance') : '') : undefined
         "
       />
-      <template v-for="{ tx, row, balanceAfter } in day.rows" :key="tx.id">
-        <EntryForm
-          v-if="cells.formEditing.value === tx.id"
-          :transaction="tx"
-          class="row-form"
-          @close="cells.formEditing.value = null"
-        />
-        <TransactionRow
-          v-else
-          :tx="tx"
-          :row="row"
-          :cells="cells"
-          :balance-after="balanceAfter"
-          :account-id="accountId"
-          :by-amount="byAmount"
-          @remove="removeRow(tx)"
-          @history="history = tx.id"
-        />
-      </template>
+      <UiCard class="day-rows" :plain="!!accountId">
+        <template v-for="{ tx, row, balanceAfter } in day.rows" :key="tx.id">
+          <EntryForm
+            v-if="cells.formEditing.value === tx.id"
+            :transaction="tx"
+            class="row-form"
+            @close="cells.formEditing.value = null"
+          />
+          <TransactionRow
+            v-else
+            :tx="tx"
+            :row="row"
+            :cells="cells"
+            :balance-after="balanceAfter"
+            :account-id="accountId"
+            :by-amount="byAmount"
+            @remove="removeRow(tx)"
+            @history="history = tx.id"
+          />
+        </template>
+      </UiCard>
     </section>
   </div>
 
@@ -156,14 +159,16 @@ watch(
 
 <style scoped>
 .table {
-  --cols: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 170px 28px;
+  --cols: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 170px;
 }
 .table.with-balance {
-  --cols: minmax(0, 1.7fr) minmax(0, 1fr) 150px 150px 28px;
+  --cols: minmax(0, 1.7fr) minmax(0, 1fr) 150px 150px;
 }
 .day + .day {
-  margin-top: var(--space-4);
+  margin-top: var(--space-2);
 }
+/* A day's operations lie on one card, as the home page's blocks; on an
+   account's page, where the list is the page, on the page itself. */
 /* The form editing a row takes its place, with air around it. */
 .row-form {
   margin: var(--space-2) 0;

@@ -64,7 +64,7 @@ const missing = computed(() =>
   <span class="estimate">
     <PopoverRoot>
       <PopoverTrigger class="figure ui-hover-fill">
-        ≈
+        <span class="approx">≈</span>
         <UiMoney :value="total.amount" :currency="total.currency" :code="!switching" whole />
       </PopoverTrigger>
       <PopoverPortal>
@@ -118,6 +118,10 @@ const missing = computed(() =>
 </template>
 
 <style scoped>
+/* The mark of an estimate, a space apart from the figure. */
+.approx {
+  margin-right: 0.25em;
+}
 .estimate {
   display: inline-flex;
   flex-wrap: wrap;

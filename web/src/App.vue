@@ -2,8 +2,9 @@
 import { PhList, PhMagnifyingGlass, PhWarningCircle, PhX } from "@phosphor-icons/vue";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { failedToLoad, notice, noticeAction, noticeKind, runNoticeAction } from "@/app/notice";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { t } from "@/lib/i18n";
+import NewAccountDialog, { newAccountDialog } from "@/accounts/NewAccountDialog.vue";
 import AppSidebar from "@/app/AppSidebar.vue";
 import CommandPalette from "@/command/CommandPalette.vue";
 import ConfirmDialog from "@/ui/ConfirmDialog.vue";
@@ -15,6 +16,7 @@ import { palette } from "@/command/palette";
 import { session, workspace } from "@/app/session";
 
 const route = useRoute();
+const router = useRouter();
 const ready = computed(() => store.loaded === session.workspaceId);
 
 // In a narrow window the sidebar is a drawer over the page, opened from the
@@ -71,6 +73,10 @@ watch(
       <UiLoading v-else />
     </main>
     <SettingsDialog v-if="ready" />
+    <NewAccountDialog
+      v-model:open="newAccountDialog.open"
+      @created="(a) => router.push({ name: 'account', params: { id: a.id } })"
+    />
     <CommandPalette v-if="ready" />
   </div>
   <div v-if="notice" class="notice" role="alert">
@@ -94,7 +100,7 @@ watch(
 <style scoped>
 .app {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 232px minmax(0, 1fr);
   min-height: 100vh;
 }
 .content {

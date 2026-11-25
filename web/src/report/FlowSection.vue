@@ -1,44 +1,34 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useRoute } from "vue-router";
-import { useLimitEditor } from "@/category/limit";
-import { daysBetween, formatDay, formatMonthSince, monthRange } from "@/lib/dates";
-import { locale, t } from "@/lib/i18n";
-import { isZero, sumDecimals } from "@/lib/money";
+import { daysBetween } from "@/lib/dates";
+import { t } from "@/lib/i18n";
+import { isZero } from "@/lib/money";
 import { money } from "@/lib/money/show";
 import UiLink from "@/ui/UiLink.vue";
 import UiMoney from "@/ui/UiMoney.vue";
-import { store } from "@/workspace/store";
-import CategoryTable from "./CategoryTable.vue";
-import { ahead, flow, mostOfRise, percentChange, perMonth, type Row } from "./summary";
+import UiSection from "@/ui/UiSection.vue";
+import UiTile from "@/ui/UiTile.vue";
+import { flow, mostOfRise, percentChange, perMonth } from "./summary";
 import type { ReportState } from "./useReport";
-import { capital, sentence } from "./words";
+import { sentence } from "./words";
 
-// What came and went in the period: income, expenses and what is left, one
-// sentence on spending against the period before; the categories of each
-// side, spending with its limits (set in place on a whole month); in the
-// current month, where the payments still due leave the net worth.
+// What came and went in the period: income, expenses and what is left as
+// tiles, and under them one sentence on spending against the period before
+// (all time: what is left a month on average); reconciliations said apart.
 const props = defineProps<{ r: ReportState }>();
 const {
   allTime,
-  compare,
   estimated,
   data,
-  expenses,
   exponent,
   income,
-  incomes,
-  load,
-  month,
   periodTitle,
   range,
   short,
   shownIn,
   spent,
   thanWord,
-  today,
   was,
-  worth,
 } = props.r;
 
 // Reconciliations moved money too, outside income and expense: said once,
@@ -74,165 +64,60 @@ const spentText = computed(() => {
       : null;
   return sentence(name ? `${text} — ${t("report.mostly", { name })}` : text);
 });
-
-// Both tables keep the same columns, so they line up.
-const limitColumn = computed(() => expenses.value.some((r) => r.limit));
-// Limits set in place, on a whole month: from that month on.
-const limitEditor = useLimitEditor({
-  currency: () => shownIn.value,
-  month: () => month.value!,
-  reload: load,
-});
-const since = computed(() => (month.value ? formatMonthSince(month.value, locale.value) : ""));
-// Said once under the table, only when some are over.
-const overText = computed(() => {
-  const over = expenses.value.filter((r) => r.limit?.over).map((r) => r.name);
-  if (!over.length) return "";
-  return sentence(
-    t(over.length > 1 ? "report.limits_over" : "report.limit_over_one", { names: over.join(", ") }),
-  );
-});
-// What the change column compares with, said on its title: "за октябрь".
-const thanTitle = computed(() => (compare.value ? capital(thanWord.value) : undefined));
-// A category opens in the currency the report shows (?in kept).
-const route = useRoute();
-const link = (row: Row) =>
-  row.id
-    ? { name: "category", params: { id: row.id }, query: { in: route.query.in } }
-    : { name: "transactions", query: { category: "none", ...range.value } };
-
-// In the current month: where the payments still due leave the net worth,
-// in their own currency.
-const comingText = computed(() => {
-  if (compare.value?.kind !== "days" || estimated.value || !worth.value) return "";
-  const monthEnd = monthRange(today.slice(0, 7)).to;
-  const thisMonth = store.due.filter((d) => d.due_on <= monthEnd);
-  const next = ahead(thisMonth, shownIn.value, exponent.value);
-  if (!next.payments) return "";
-  const net = sumDecimals([worth.value.net, next.change]);
-  const day = formatDay(monthEnd, locale.value);
-  const text = sentence(t("report.forecast", { day, amount: short(net) }));
-  return next.unknown ? `${text} ${t("report.no_amount", { count: next.unknown })}.` : text;
-});
 </script>
 
 <template>
-  <section class="part">
-    <h2 class="title">{{ `${t("report.flow_title")} ${periodTitle}` }}</h2>
+  <UiSection :title="`${t('report.flow_title')} ${periodTitle}`">
     <template v-if="!isZero(income) || !isZero(spent)">
-      <dl class="figures">
-        <div v-if="!isZero(income)">
-          <dt>{{ t("report.income") }}</dt>
-          <dd><UiMoney :value="income" :currency="shownIn" :whole="estimated" /></dd>
-        </div>
-        <div>
-          <dt>{{ t("report.expenses") }}</dt>
-          <dd><UiMoney :value="spent" :currency="shownIn" :whole="estimated" /></dd>
-        </div>
-        <div v-if="!isZero(income)">
-          <dt>{{ deficit ? t("report.short") : t("report.left") }}</dt>
-          <dd :class="{ down: deficit }">
-            <UiMoney
-              :value="balance.left.replace(/^-/, '')"
-              :currency="shownIn"
-              :whole="estimated"
-            />
-            <span v-if="balance.keptPercent !== null" class="share"
-              >{{ balance.keptPercent }}%</span
-            >
-          </dd>
-        </div>
-      </dl>
-      <p v-if="spentText" class="said">{{ spentText }}</p>
+      <div class="tiles">
+        <UiTile v-if="!isZero(income)" :label="t('report.income')">
+          <UiMoney :value="income" :currency="shownIn" :whole="estimated" />
+        </UiTile>
+        <UiTile :label="t('report.expenses')">
+          <UiMoney :value="spent" :currency="shownIn" :whole="estimated" />
+        </UiTile>
+        <UiTile
+          v-if="!isZero(income)"
+          :label="
+            balance.keptPercent !== null
+              ? `${t(deficit ? 'report.short' : 'report.left')} · ${balance.keptPercent}%`
+              : t(deficit ? 'report.short' : 'report.left')
+          "
+          :class="{ down: deficit }"
+        >
+          <UiMoney :value="balance.left.replace(/^-/, '')" :currency="shownIn" :whole="estimated" />
+        </UiTile>
+      </div>
     </template>
     <p v-else class="quiet">{{ t("report.no_flow") }}</p>
-    <p v-if="corrections" class="quiet">
-      {{ t("balance.in_report", { amount: corrections }) }}
-      <UiLink arrow :to="{ name: 'transactions', query: { type: 'adjustment', ...range } }">{{
-        t("balance.see")
-      }}</UiLink>
-    </p>
-
-    <CategoryTable
-      v-if="expenses.length"
-      class="table"
-      :title="t('report.expenses')"
-      :rows="expenses"
-      :currency="shownIn"
-      :whole="estimated"
-      :link="link"
-      :than="thanTitle"
-      side="expense"
-      :limit-column="limitColumn"
-      :editor="month ? limitEditor : undefined"
-      :since="since"
-    />
-    <p v-if="overText" class="said down">{{ overText }}</p>
-    <CategoryTable
-      v-if="incomes.length"
-      class="table"
-      :title="t('report.income')"
-      :rows="incomes"
-      :currency="shownIn"
-      :whole="estimated"
-      :link="link"
-      :than="thanTitle"
-      side="income"
-      :limit-column="limitColumn"
-    />
-    <p v-if="comingText" class="said">{{ comingText }}</p>
-  </section>
+    <template v-if="spentText || corrections" #note>
+      <span v-if="spentText">{{ spentText }}</span>
+      <span v-if="corrections" class="quiet">
+        {{ t("balance.in_report", { amount: corrections }) }}
+        <UiLink arrow :to="{ name: 'transactions', query: { type: 'adjustment', ...range } }">{{
+          t("balance.see")
+        }}</UiLink>
+      </span>
+    </template>
+  </UiSection>
 </template>
 
 <style scoped>
-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
 }
-.title {
-  margin: 0 0 var(--space-1);
-  color: var(--fg);
-  font-size: var(--text-lg);
-  font-weight: 600;
-}
-p {
-  margin: 0;
-}
-.said {
-  line-height: 1.5;
-}
-.table {
-  margin-top: var(--space-4);
-}
-dt {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 400;
-}
-.down {
+.down :deep(.figure) {
   color: var(--danger);
 }
 .quiet {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.figures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-6);
   margin: 0;
-}
-dd {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-xl);
-  font-weight: 600;
-}
-.share {
-  margin-left: var(--space-2);
   color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 400;
+}
+span.quiet {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-meta);
 }
 </style>

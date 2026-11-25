@@ -3,8 +3,8 @@ import { PhCaretUpDown } from "@phosphor-icons/vue";
 </script>
 
 <template>
-  <!-- The full-width row the workspace's and the user's menus open from;
-       made the menu's button by UiMenu's trigger slot. -->
+  <!-- The row the workspace's and the user's menus open from, shaped as the
+       sidebar's pages; made the menu's button by UiMenu's trigger slot. -->
   <button type="button" class="switcher">
     <slot />
     <PhCaretUpDown class="caret" />
@@ -15,11 +15,15 @@ import { PhCaretUpDown } from "@phosphor-icons/vue";
 .switcher {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   width: 100%;
-  padding: 6px var(--space-2);
-  border-radius: var(--radius);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: none;
   text-align: left;
+  cursor: pointer;
 }
 .switcher:hover,
 .switcher[data-state="open"] {
