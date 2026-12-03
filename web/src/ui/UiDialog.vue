@@ -42,37 +42,43 @@ const emit = defineEmits<{ openAutoFocus: [event: Event] }>();
 </template>
 
 <style>
-/* Unscoped: content is portalled to body. */
+/* Unscoped: content is portalled to body. A calm sheet over a dimmed page:
+   room around the form, the title as large as a page's, no blur. */
 .ui-dialog-overlay {
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: rgb(0 0 0 / 0.28);
-  backdrop-filter: blur(3px);
+  background: rgb(0 0 0 / 0.24);
 }
 .ui-dialog {
   position: fixed;
-  top: 15vh;
+  top: 12vh;
   left: 50%;
   z-index: 21;
-  width: min(480px, calc(100vw - 32px));
+  width: min(520px, calc(100vw - 32px));
+  max-height: 80vh;
+  overflow-y: auto;
   translate: -50% 0;
-  padding: var(--space-4) var(--space-5) var(--space-5);
-  border: var(--surface-border);
-  border-radius: var(--surface-radius);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  border-radius: var(--radius-xl);
   background: var(--raised);
   color: var(--fg);
   /* Held above the page by depth, not a dark outline. */
   box-shadow: var(--surface-shadow-lg);
 }
 .ui-dialog.wide {
-  width: min(600px, calc(100vw - 32px));
+  width: min(640px, calc(100vw - 32px));
 }
 .ui-dialog-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--space-3);
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+/* The close button sits on the title's line, its icon on the right edge. */
+.ui-dialog-head .ui-btn {
+  margin: 2px calc(-1 * var(--space-2)) 0 0;
 }
 /* Above other dialogs (20–21) and their popups (30). */
 .ui-dialog-overlay.over {
@@ -83,7 +89,21 @@ const emit = defineEmits<{ openAutoFocus: [event: Event] }>();
 }
 .ui-dialog-title {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.2;
+}
+/* Narrow: a sheet from the bottom, the whole width. */
+@media (max-width: 599px) {
+  .ui-dialog,
+  .ui-dialog.wide {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    max-height: 90vh;
+    padding: var(--space-4) var(--space-4) var(--space-5);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
 }
 </style>

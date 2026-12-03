@@ -10,13 +10,15 @@ import { categoryOptions } from "@/transactions/options";
 import { LIABILITY_TYPES } from "@/transactions/rows";
 import UiAmountField from "@/ui/UiAmountField.vue";
 import UiButton from "@/ui/UiButton.vue";
-import UiRadio from "@/ui/UiRadio.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";
+import UiForm from "@/ui/UiForm.vue";
+import UiRadio from "@/ui/UiRadio.vue";
 import UiTextField from "@/ui/UiTextField.vue";
 
-// The card under a balance: the balance now and a new one. The change is
-// said in words and where the difference went is asked: unknown (a plain
-// correction, out of reports) or an expense or income in a category.
+// The balance page's form: the new balance, large, what it was and the
+// difference under it; then how
+// to record the difference: a correction of the balance alone (out of
+// reports) or an expense or income in a category.
 const props = defineProps<{ account: Account }>();
 const emit = defineEmits<{ done: [] }>();
 
@@ -27,13 +29,13 @@ const exponent = computed(() => exponentOf(props.account.currency));
 const exact = (amount: string) => moneyExact(amount, props.account.currency);
 
 const current = computed(() => shown(props.account.balance));
-const wanted = ref<string | null>(null);
-const known = ref(false);
+const wanted = ref<string | null>(current.value);
+const way = ref<"adjust" | "post">("adjust");
 const categoryId = ref<string | null>(null);
 const description = ref("");
 const descriptionExample = example("balance");
 const saving = ref(false);
-const card = ref<HTMLElement>();
+const body = ref<HTMLElement>();
 
 const difference = computed(() =>
   wanted.value === null
@@ -43,31 +45,36 @@ const difference = computed(() =>
 const kind = computed(() =>
   difference.value === 0n ? null : difference.value < 0n ? "expense" : "income",
 );
-const gap = computed(() => {
+// Signed, as the balance moves: "−1 200 ₽", "+500 ₽".
+const change = computed(() => {
   const d = difference.value;
-  return exact(toDecimal(d < 0n ? -d : d, exponent.value));
+  const amount = exact(toDecimal(d < 0n ? -d : d, exponent.value));
+  return d < 0n ? `−${amount}` : `+${amount}`;
 });
 // A category of the other kind cannot take the difference.
 watch(kind, () => (categoryId.value = null));
 
-// "It was an expense" asks for the category at once: its list open, typing
-// searches it.
-watch(known, async (now) => {
-  if (!now) return;
+// Recording it as an expense asks for the category at once: its list open,
+// typing searches it.
+watch(way, async (now) => {
+  if (now !== "post") return;
   await nextTick();
-  card.value?.querySelector<HTMLInputElement>(".balance-known input")?.focus();
+  body.value?.querySelector<HTMLInputElement>(".balance-category input")?.focus();
 });
 
 // An expense or income is posted only with its category chosen.
-const posting = computed(() => (kind.value && known.value && categoryId.value ? kind.value : null));
+const posting = computed(() =>
+  kind.value && way.value === "post" && categoryId.value ? kind.value : null,
+);
 const action = computed(() => {
   if (posting.value === "expense") return t("balance.record_expense");
   if (posting.value === "income") return t("balance.record_income");
-  return t("balance.change");
+  return t("balance.save_correction");
 });
 
 async function save() {
   if (!kind.value || wanted.value === null || saving.value) return;
+  if (way.value === "post" && !categoryId.value) return;
   saving.value = true;
   try {
     await setBalance(props.account.id, {
@@ -83,41 +90,48 @@ async function save() {
   }
 }
 
-onMounted(async () => {
-  await nextTick();
-  card.value?.querySelector<HTMLInputElement>("input.balance-new")?.focus();
+// The caret in the amount, all of it selected: typing replaces it.
+onMounted(() => {
+  const field = body.value?.querySelector<HTMLInputElement>("input.amount");
+  field?.focus();
+  field?.select();
 });
 </script>
 
 <template>
-  <form ref="card" class="balance-card" @submit.prevent="save">
-    <p class="balance-title">{{ t("balance.title") }}</p>
-    <div class="balance-grid">
-      <span class="balance-label">{{ t("balance.now") }}</span>
-      <span class="balance-value">{{ exact(current) }}</span>
+  <div ref="body">
+    <UiForm @submit="save">
+      <div class="balance-amount">
+        <UiAmountField
+          v-model="wanted"
+          figure
+          :exponent="exponent"
+          :currency="account.currency"
+          :aria-label="t('balance.new')"
+        />
+        <p v-if="kind" class="balance-was">
+          {{ t("balance.was", { amount: exact(current) }) }} ·
+          <span :class="kind === 'expense' ? 'down' : 'up'">{{ change }}</span>
+        </p>
+      </div>
 
-      <span class="balance-label">{{ t("balance.new") }}</span>
-      <UiAmountField
-        v-model="wanted"
-        class="balance-new"
-        :exponent="exponent"
-        :currency="account.currency"
-      />
-    </div>
-
-    <template v-if="kind">
-      <p>
-        {{ t(kind === "expense" ? "balance.down" : "balance.up", { amount: gap }) }}
-        {{ t(kind === "expense" ? "balance.where_to" : "balance.where_from") }}
-      </p>
-
-      <div class="balance-ways" role="radiogroup">
-        <UiRadio v-model="known" :value="false">{{ t("balance.unknown") }}</UiRadio>
-        <UiRadio v-model="known" :value="true">
-          {{ t(kind === "expense" ? "balance.was_expense" : "balance.was_income") }}
+      <div v-if="kind" class="balance-ways" role="radiogroup">
+        <p class="balance-question">{{ t("balance.how") }}</p>
+        <UiRadio v-model="way" value="adjust">
+          <span class="balance-way">
+            {{ t("balance.as_correction") }}
+            <small>{{ t("balance.as_correction_hint") }}</small>
+          </span>
+        </UiRadio>
+        <UiRadio v-model="way" value="post">
+          <span class="balance-way">
+            {{ t(kind === "expense" ? "balance.as_expense" : "balance.as_income") }}
+            <small>{{ t("balance.as_post_hint") }}</small>
+          </span>
           <UiCombobox
-            v-if="known"
+            v-if="way === 'post'"
             v-model="categoryId"
+            class="balance-category"
             default-open
             :options="categoryOptions(kind)"
             :placeholder="t('balance.category')"
@@ -126,75 +140,58 @@ onMounted(async () => {
       </div>
 
       <UiTextField
+        v-if="kind"
         v-model="description"
         maxlength="500"
         :placeholder="t('balance.description', { example: descriptionExample })"
       />
-    </template>
 
-    <UiButton
-      type="submit"
-      variant="primary"
-      class="balance-save"
-      :disabled="saving || !kind || (known && !categoryId)"
-    >
-      {{ action }}
-    </UiButton>
-  </form>
+      <template #actions>
+        <UiButton type="button" @click="emit('done')">{{ t("edit.cancel") }}</UiButton>
+        <UiButton
+          type="submit"
+          variant="primary"
+          :disabled="saving || !kind || (way === 'post' && !categoryId)"
+        >
+          {{ action }}
+        </UiButton>
+      </template>
+    </UiForm>
+  </div>
 </template>
 
-<style>
-/* Unscoped: the card is portalled to body; .balance-pop is the popover that
-   holds it. Looks like the card of a due payment. */
-.balance-pop {
-  z-index: 30;
-}
-.balance-card {
+<style scoped>
+.balance-amount {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  width: 400px;
-  max-width: calc(100vw - 2 * var(--space-4));
-  padding: var(--space-4);
-  border: var(--surface-border);
-  border-radius: var(--surface-radius);
-  background: var(--raised);
-  color: var(--fg);
-  font-size: var(--text);
-  font-weight: 400;
-  box-shadow: var(--surface-shadow);
+  gap: var(--space-1);
 }
-.balance-card p {
+p {
   margin: 0;
 }
-.balance-title {
-  font-weight: 500;
+.balance-was {
+  color: var(--secondary);
 }
-/* The balance now and the new one, their amounts in one column on the
-   right: compared at a glance. */
-.balance-grid {
-  display: grid;
-  grid-template-columns: 1fr 165px;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
+.down {
+  color: var(--danger);
 }
-.balance-grid > .group {
-  width: 100%;
-}
-.balance-label {
-  color: var(--muted);
-  white-space: nowrap;
-}
-.balance-value {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+.up {
+  color: var(--income);
 }
 .balance-ways {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
-.balance-save {
-  align-self: flex-end;
+.balance-question {
+  font-weight: 500;
+}
+.balance-way {
+  display: flex;
+  flex-direction: column;
+}
+.balance-way small {
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 </style>

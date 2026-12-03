@@ -41,6 +41,11 @@ const routes: RouteRecordRaw[] = [
   { path: "/accounts", name: "accounts", component: () => import("./pages/Accounts.vue") },
   { path: "/debts", name: "debts", component: () => import("./pages/Debts.vue") },
   { path: "/accounts/:id", name: "account", component: () => import("./pages/Account.vue") },
+  {
+    path: "/accounts/:id/balance",
+    name: "account_balance",
+    component: () => import("./pages/AccountBalance.vue"),
+  },
   { path: "/report", name: "report", component: () => import("./pages/Report.vue") },
   { path: "/recurring", name: "recurring", component: () => import("./pages/Recurring.vue") },
   { path: "/categories/:id", name: "category", component: () => import("./pages/Category.vue") },

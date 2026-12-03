@@ -7,7 +7,6 @@ import {
   PhRepeat,
   PhTrash,
 } from "@phosphor-icons/vue";
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { ask } from "@/ui/confirm";
@@ -29,7 +28,6 @@ import UiList from "@/ui/UiList.vue";
 import UiListItem from "@/ui/UiListItem.vue";
 import { payableOn } from "@/recurring/due";
 import { localDate, monthRange } from "@/lib/dates";
-import BalanceForm from "@/accounts/BalanceForm.vue";
 import UiColumn from "@/ui/UiColumn.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
 import UiMoney from "@/ui/UiMoney.vue";
@@ -139,8 +137,11 @@ async function removeAccount() {
 
 const leave = () => router.push({ name: "transactions" });
 
-// A click on the balance opens a card under it to set the real one.
-const settingBalance = ref(false);
+// The balance is changed on its own page; the figure and its row lead there.
+const balancePage = computed(() => ({
+  name: "account_balance",
+  params: { id: account.value?.id ?? "" },
+}));
 </script>
 
 <template>
@@ -161,27 +162,21 @@ const settingBalance = ref(false);
         </template>
         <span v-if="account.archived_at">· {{ t("account.archived") }}</span>
       </h1>
-      <!-- The number itself is what one corrects: a click opens a card
-           under it; the page beneath does not move. -->
-      <PopoverRoot v-model:open="settingBalance">
-        <PopoverTrigger
-          class="balance ui-hover-fill"
-          :disabled="!!account.archived_at"
-          v-tip="account.archived_at || settingBalance ? undefined : t('balance.title')"
-        >
-          <UiMoney
-            format="full"
-            :value="balance"
-            :currency="account.currency"
-            :class="{ negative: balance.startsWith('-') }"
-          />
-        </PopoverTrigger>
-        <PopoverPortal>
-          <PopoverContent class="balance-pop" side="bottom" align="center" :side-offset="8">
-            <BalanceForm :account="account" @done="settingBalance = false" />
-          </PopoverContent>
-        </PopoverPortal>
-      </PopoverRoot>
+      <!-- The number itself is what one corrects: a click leads to its page. -->
+      <component
+        :is="account.archived_at ? 'span' : RouterLink"
+        :to="account.archived_at ? undefined : balancePage"
+        class="balance"
+        :class="{ 'ui-hover-fill': !account.archived_at }"
+        v-tip="account.archived_at ? undefined : t('balance.title')"
+      >
+        <UiMoney
+          format="full"
+          :value="balance"
+          :currency="account.currency"
+          :class="{ negative: balance.startsWith('-') }"
+        />
+      </component>
       <!-- What moved it this month, one line: the change, green or red as the
            home page's, then what came in and went out. -->
       <p v-if="summary" class="movement">
@@ -213,10 +208,9 @@ const settingBalance = ref(false);
       />
       <UiListItem
         v-if="!account.archived_at"
-        button
+        :to="balancePage"
         :icon="PhPencilSimple"
         :title="t('balance.title')"
-        @click="settingBalance = true"
       />
       <UiListItem
         v-if="hasRecurring"
@@ -296,6 +290,7 @@ const settingBalance = ref(false);
   font-size: var(--text-figure);
   letter-spacing: var(--tracking-tight);
   font-weight: 600;
+  text-decoration: none;
 }
 .balance .negative {
   color: var(--danger);
