@@ -37,7 +37,7 @@ const role = (c: Column) => (c.main ? "main" : c.accent ? "accent" : "rest");
 </script>
 
 <template>
-  <UiCard class="ui-table" :plain="plain" :style="{ '--tracks': tracks() }">
+  <UiCard class="ui-table" :plain="plain" rows :style="{ '--tracks': tracks() }">
     <div class="head">
       <span v-for="c in columns" :key="c.key" :class="[role(c), { end: c.end }]">{{
         c.label ?? ""
@@ -78,7 +78,7 @@ const role = (c: Column) => (c.main ? "main" : c.accent ? "accent" : "rest");
   grid-template-columns: var(--tracks);
   gap: 0 var(--space-4);
   align-items: baseline;
-  margin-inline: calc(-1 * var(--row-pad-x));
+  margin-inline: calc(-1 * var(--row-out, var(--row-pad-x)));
   padding-inline: var(--row-pad-x);
 }
 .head {
@@ -91,12 +91,12 @@ const role = (c: Column) => (c.main ? "main" : c.accent ? "accent" : "rest");
   min-height: 52px;
   align-content: center;
   padding-block: var(--space-2);
-  border-radius: var(--radius-lg);
+  border-radius: var(--row-radius, var(--radius-lg));
   color: var(--secondary);
 }
 .row:hover,
 .row[data-state="open"] {
-  background: var(--hover-soft);
+  background: var(--row-hover, var(--hover-soft));
 }
 /* Rows apart by a faint line, as in the lists; none under the titles. */
 .row ~ .row::before {

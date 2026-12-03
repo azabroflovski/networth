@@ -32,8 +32,12 @@ export function otherText(row: Row): string {
     case "categories":
       if (row.lines.length) return t("list.split");
       return categoryNames(row) || t("transaction.no_category");
+    // Between my own accounts the row's account comes first ("Карта → Вклад");
+    // on an account's page, where the money went or came from.
     case "account":
-      return other.name;
+      return other.arrow === "move"
+        ? `→ ${other.name}`
+        : t(other.arrow === "out" ? "list.to_account" : "list.from_account", { name: other.name });
     case "person":
       return other.owesMe === undefined
         ? other.name

@@ -77,6 +77,9 @@ function choose(name: Preset) {
   open.value = false;
 }
 
+// Opened from elsewhere ("Выбрать даты…" in the filters' menu).
+defineExpose({ pick: () => (open.value = true) });
+
 function chooseAll() {
   setAllTime();
   open.value = false;

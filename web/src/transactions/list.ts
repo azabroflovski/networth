@@ -71,11 +71,3 @@ export function spentByDay(rows: Row[]): Map<string, Money[]> {
   }
   return sums;
 }
-
-// Diagonal arrows: money left me or came to me; straight: it moved between
-// my own accounts. An opening balance came from before tracking.
-export function otherArrow(row: Row): "out" | "in" | "move" | null {
-  const other = row.other;
-  if (other.kind === "account" || other.kind === "person") return other.arrow;
-  return other.kind === "before_tracking" ? "in" : null;
-}

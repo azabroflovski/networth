@@ -74,23 +74,6 @@ export async function post(input: PostInput): Promise<Transaction> {
   return transaction;
 }
 
-// All or none: the server validates every item first and answers with the
-// errors of all of them, keyed transactions.<index>.<field>. Keys are made
-// when an item is queued, so sending the queue again posts nothing twice.
-export async function postMany(
-  inputs: (PostInput & { idempotency_key: string })[],
-): Promise<Transaction[]> {
-  rememberAccounts([...new Set(inputs.map(sourceOf).toReversed())]);
-  const { transactions: posted } = await api<{ transactions: Transaction[] }>(
-    "POST",
-    `${ws()}/transactions/batch`,
-    { transactions: inputs },
-  );
-  await refresh();
-  markFresh(posted.map((tx) => tx.id));
-  return posted;
-}
-
 // An opening balance changes only its amount, in the account's natural sign.
 export type Changes = (Partial<PostInput> | { type: "opening_balance"; amount: string }) & {
   occurred_on?: string;

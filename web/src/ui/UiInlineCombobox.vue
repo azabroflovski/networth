@@ -19,8 +19,7 @@ const props = defineProps<{
   none?: string;
   // The text of what holds it (a chip): no frame, width or padding of its own.
   bare?: boolean;
-  // In a table's rows, where every cell would carry one: the caret shows only
-  // under the pointer.
+  // In rows, where every cell would carry one: no caret.
   quiet?: boolean;
 }>();
 const emit = defineEmits<{ save: [value: string]; clear: [] }>();

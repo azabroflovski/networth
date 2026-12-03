@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { PhUser } from "@phosphor-icons/vue";
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
-import { kindIcon } from "@/accounts/kinds";
 import { shownBalance } from "@/accounts/own";
 import type { Account } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
@@ -23,7 +21,6 @@ import { store } from "@/workspace/store";
 const router = useRouter();
 const creating = ref(false);
 
-const loanIcon = kindIcon("loan");
 const active = computed(() => store.accounts.filter((a) => !a.archived_at));
 const loans = computed(() => active.value.filter((a) => a.type === "loan"));
 const everyone = computed(() =>
@@ -58,7 +55,6 @@ const owesMe = (accounts: Account[]) => !accounts[0]!.balance.startsWith("-");
         v-for="{ person, accounts } in people"
         :key="person.id"
         :to="{ name: 'person', params: { id: person.id } }"
-        :icon="PhUser"
         :title="person.name"
         :meta="t(owesMe(accounts) ? 'person.after.owes_me' : 'person.after.i_owe')"
       >
@@ -75,7 +71,6 @@ const owesMe = (accounts: Account[]) => !accounts[0]!.balance.startsWith("-");
         v-for="a in loans"
         :key="a.id"
         :to="{ name: 'account', params: { id: a.id } }"
-        :icon="loanIcon"
         :title="a.name"
         :meta="t('account_type.loan')"
       >
@@ -89,7 +84,6 @@ const owesMe = (accounts: Account[]) => !accounts[0]!.balance.startsWith("-");
           v-for="{ person } in settled"
           :key="person.id"
           :to="{ name: 'person', params: { id: person.id } }"
-          :icon="PhUser"
           :title="person.name"
           :meta="t('person.after.settled')"
           quiet

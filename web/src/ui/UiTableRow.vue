@@ -23,14 +23,14 @@ defineProps<{ still?: boolean }>();
   align-items: baseline;
   align-content: center;
   min-height: var(--row-h);
-  margin-inline: calc(-1 * var(--row-pad-x));
+  margin-inline: calc(-1 * var(--row-out, var(--row-pad-x)));
   padding: 0 var(--row-pad-x);
-  border-radius: var(--radius-lg);
+  border-radius: var(--row-radius, var(--radius-lg));
   --inline-hover: var(--hover);
 }
 .ui-table-row:not(.still):hover,
 .ui-table-row[data-state="open"] {
-  background: var(--hover-soft);
+  background: var(--row-hover, var(--hover-soft));
 }
 :slotted(.ui-row-actions) {
   align-self: center;

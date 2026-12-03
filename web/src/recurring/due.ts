@@ -13,3 +13,9 @@ export function payableNow(): DuePayment[] {
   const seen = new Set<string>();
   return dueNow().filter((d) => !seen.has(d.recurring.id) && !!seen.add(d.recurring.id));
 }
+
+// Those that move money on an account, from it or into it.
+export const payableOn = (accountId: string) =>
+  payableNow().filter(
+    (d) => d.recurring.account_id === accountId || d.recurring.to_account_id === accountId,
+  );

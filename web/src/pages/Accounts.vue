@@ -2,7 +2,6 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { newAccountDialog } from "@/accounts/NewAccountDialog.vue";
-import { kindIcon } from "@/accounts/kinds";
 import { isMoneyAccount, shownBalance } from "@/accounts/own";
 import type { Account } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
@@ -50,14 +49,7 @@ const kindOf = (a: Account) => {
 
     <UiNote v-if="!open.length">{{ t("sidebar.no_accounts") }}</UiNote>
     <UiList plain v-if="open.length">
-      <UiListItem
-        v-for="a in open"
-        :key="a.id"
-        :to="link(a)"
-        :icon="kindIcon(a.type)"
-        :title="a.name"
-        :meta="kindOf(a)"
-      >
+      <UiListItem v-for="a in open" :key="a.id" :to="link(a)" :title="a.name" :meta="kindOf(a)">
         <UiMoney format="full" :value="shownBalance(a)" :currency="a.currency" code />
       </UiListItem>
     </UiList>
@@ -68,7 +60,6 @@ const kindOf = (a: Account) => {
           v-for="a in archived"
           :key="a.id"
           :to="link(a)"
-          :icon="kindIcon(a.type)"
           :title="a.name"
           :meta="kindOf(a)"
           quiet

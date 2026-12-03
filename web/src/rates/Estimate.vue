@@ -69,44 +69,44 @@ const missing = computed(() =>
       </PopoverTrigger>
       <PopoverPortal>
         <PopoverContent class="ui-estimate" side="bottom" align="center" :side-offset="6">
-          <p class="ui-estimate-title">{{ t("estimate.title") }}</p>
-          <table v-if="total.parts?.length" class="ui-estimate-sum">
-            <tbody>
-              <tr v-for="part in total.parts" :key="part.currency">
-                <td>{{ moneyExact(part.amount, part.currency) }}</td>
-                <td class="ui-estimate-quiet">
-                  {{ part.rate ? byRate(part.currency, part.rate) : "" }}
-                  <small v-if="part.rate && sources.length > 1">
-                    {{ rateSource(part.rate, locale) }}
-                  </small>
-                </td>
-                <td v-if="part.converted === null" class="ui-estimate-missing">
-                  {{ t("estimate.no_rate") }}
-                </td>
-                <td v-else-if="part.currency === total.currency">
-                  {{ moneyExact(part.converted, total.currency) }}
-                </td>
-                <td v-else>≈ {{ moneyExact(part.converted, total.currency) }}</td>
-              </tr>
-            </tbody>
-            <tfoot>
-              <tr>
-                <td>{{ t("estimate.total") }}</td>
-                <td />
-                <td>≈ {{ moneyExact(total.amount, total.currency) }}</td>
-              </tr>
-            </tfoot>
-          </table>
+          <div v-if="total.parts?.length" class="ui-estimate-sum">
+            <div v-for="part in total.parts" :key="part.currency" class="ui-estimate-line">
+              <span>
+                {{ moneyExact(part.amount, part.currency) }}
+                <span v-if="part.rate" class="ui-estimate-quiet">
+                  {{ byRate(part.currency, part.rate) }}
+                  <template v-if="sources.length > 1">
+                    · {{ rateSource(part.rate, locale) }}
+                  </template>
+                </span>
+              </span>
+              <span v-if="part.converted === null" class="ui-estimate-missing">
+                {{ t("estimate.no_rate") }}
+              </span>
+              <span v-else class="ui-estimate-figure">
+                {{ part.currency === total.currency ? "" : "≈ "
+                }}{{ moneyExact(part.converted, total.currency) }}
+              </span>
+            </div>
+            <div class="ui-estimate-line ui-estimate-total">
+              <span>{{ t("estimate.total") }}</span>
+              <span class="ui-estimate-figure"
+                >≈ {{ moneyExact(total.amount, total.currency) }}</span
+              >
+            </div>
+          </div>
           <ul v-else-if="total.rates.length">
             <li v-for="rate in total.rates" :key="`${rate.unit}${rate.quote}`">
               {{ rateLine(rate, locale) }}
             </li>
           </ul>
           <p v-if="missing && !total.parts?.length" class="ui-estimate-missing">{{ missing }}</p>
-          <p v-if="footer" class="ui-estimate-quiet">{{ footer }}</p>
-          <RouterLink :to="{ query: { settings: 'rates' } }" class="ui-estimate-link ui-quiet-line">
-            {{ t("total.rates_link") }} →
-          </RouterLink>
+          <p class="ui-estimate-foot">
+            <span v-if="footer">{{ footer }}</span>
+            <RouterLink :to="{ query: { settings: 'rates' } }" class="ui-estimate-link">
+              {{ t("total.rates_link") }} →
+            </RouterLink>
+          </p>
         </PopoverContent>
       </PopoverPortal>
     </PopoverRoot>
@@ -147,19 +147,23 @@ const missing = computed(() =>
 
 <style>
 /* Unscoped: the explanation is portalled to body; it reads from the left
-   wherever it was opened (the home page's heading is centred). */
+   wherever it was opened (the home page's heading is centred). As the
+   feed's month card: a line per currency, what it was on the left (its rate
+   quieter), what it came to on the right; the total under a faint line;
+   quietly whose rates, and the way to them. */
 .ui-estimate {
   z-index: 30;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  max-width: 420px;
+  gap: var(--space-3);
+  min-width: 260px;
+  max-width: 440px;
   padding: var(--space-3);
   border: var(--surface-border);
   border-radius: var(--surface-radius);
   background: var(--raised);
   color: var(--fg);
-  font-size: var(--text-sm);
+  font-size: var(--text);
   text-align: left;
   box-shadow: var(--surface-shadow);
 }
@@ -172,33 +176,30 @@ const missing = computed(() =>
   list-style: none;
   font-variant-numeric: tabular-nums;
 }
-.ui-estimate-title {
-  font-weight: 600;
-}
-/* The sum worked out: a part, its rate, what it came to. */
 .ui-estimate-sum {
-  border-collapse: collapse;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   font-variant-numeric: tabular-nums;
 }
-.ui-estimate-sum td {
-  padding: 2px 0;
+.ui-estimate-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
   white-space: nowrap;
 }
-.ui-estimate-sum td + td {
-  padding-left: var(--space-3);
-}
-/* What it was reads from the left, like the title; what it came to lines
-   up on the right, to add up. */
-.ui-estimate-sum td:last-child {
-  text-align: right;
-}
-.ui-estimate-sum small {
-  display: block;
-}
-.ui-estimate-sum tfoot td {
-  padding-top: var(--space-1);
-  border-top: 1px solid var(--rule);
+.ui-estimate-figure {
   font-weight: 500;
+}
+.ui-estimate-total {
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--rule-soft);
+  color: var(--secondary);
+}
+.ui-estimate-total .ui-estimate-figure {
+  color: var(--fg);
 }
 .ui-estimate-quiet {
   color: var(--muted);
@@ -206,7 +207,20 @@ const missing = computed(() =>
 .ui-estimate-missing {
   color: var(--danger);
 }
+/* Whose rates, and under it the way to them. */
+.ui-estimate-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
 .ui-estimate-link {
-  color: var(--accent);
+  color: var(--secondary);
+  text-decoration: none;
+}
+.ui-estimate-link:hover {
+  color: var(--fg);
 }
 </style>

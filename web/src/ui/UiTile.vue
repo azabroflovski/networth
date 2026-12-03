@@ -57,6 +57,23 @@ button.ui-tile:hover {
 div.ui-tile {
   cursor: default;
 }
+/* Adding one more: the plus beside its words, as tall as the figures'
+   tiles without an icon. */
+.ui-tile.add,
+.ui-tile.add:has(.icon) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-height: 76px;
+}
+.ui-tile.add .body {
+  align-self: center;
+}
+.ui-tile.add .icon {
+  width: 20px;
+  height: 20px;
+}
 .ui-tile.add {
   border: 1px dashed var(--rule-strong);
   background: none;

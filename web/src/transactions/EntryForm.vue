@@ -16,8 +16,6 @@ import UiButton from "@/ui/UiButton.vue";
 import UiTabs from "@/ui/UiTabs.vue";
 import UiCombobox from "@/ui/UiCombobox.vue";
 import UiDatePicker from "@/ui/UiDatePicker.vue";
-import UiField from "@/ui/UiField.vue";
-import UiFieldRow from "@/ui/UiFieldRow.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import UiTagPicker from "@/ui/UiTagPicker.vue";
 import UiTextField from "@/ui/UiTextField.vue";
@@ -33,25 +31,16 @@ import {
   remainder,
 } from "./form";
 import { categoryChoices, personChoices, toAccountChoices } from "./choices";
-import EntryQueue from "./EntryQueue.vue";
 import { accountOptions } from "./options";
 import SplitLines from "./SplitLines.vue";
-import { useEntryQueue } from "./useEntryQueue";
 import { accountById, currencyOf, debtAction, materialize, newTag } from "./targets";
 
-// The form above the list: hidden until asked for, it stays open for a
+// The form for an operation: hidden until asked for, it stays open for a
 // series of entries. On an account page that account comes first. Given a
-// transaction it edits it instead, in place of its row: open, filled, one
-// operation and no queue.
+// transaction it edits it instead, in place of its row: open, filled.
 const props = defineProps<{ accountId?: string; transaction?: Transaction }>();
 const emit = defineEmits<{ close: [] }>();
 const editing = props.transaction;
-// What the form is for, said first: a new operation, or which one changes.
-const heading = computed(() =>
-  editing
-    ? t("entry.edit_title", { title: editing.description ?? t(`type.${form.value.kind}`) })
-    : t("entry.new_title"),
-);
 const personOf = (id: string) => accountById(id)?.person_id ?? null;
 
 const defaultAccount = () => props.accountId ?? accountOptions.value[0]?.value ?? null;
@@ -214,7 +203,7 @@ async function focusTarget() {
 }
 
 function focus() {
-  root.value?.querySelector<HTMLInputElement>(".amount-main input")?.focus();
+  root.value?.querySelector<HTMLInputElement>(".lead input")?.focus();
 }
 
 // The form as an operation to post, or null if it is incomplete.
@@ -239,21 +228,6 @@ function reset() {
   focus();
 }
 
-const { queue, add: addToQueue, send: sendQueue } = useEntryQueue();
-
-// Moves the entry into the queue; false if it is incomplete.
-async function enqueue(): Promise<boolean> {
-  const input = await prepare();
-  if (!input) return false;
-  addToQueue(input);
-  reset();
-  return true;
-}
-
-async function hold() {
-  if (!saving.value) await enqueue().catch(failedToSave);
-}
-
 // The list below shows a month or a filter: what is saved outside it is said,
 // not lost silently.
 function noteHidden(posted: Transaction[]) {
@@ -272,17 +246,10 @@ async function submit() {
       emit("close");
       return;
     }
-    if (queue.value.length === 0) {
-      const input = await prepare();
-      if (!input) return;
-      noteHidden([await post(input)]);
-      reset();
-      return;
-    }
-    // With a queue, Enter sends it, the filled entry included.
-    if (form.value.amount && !(await enqueue())) return;
-    noteHidden(await sendQueue());
-    focus();
+    const input = await prepare();
+    if (!input) return;
+    noteHidden([await post(input)]);
+    reset();
   } catch (error) {
     failedToSave(error);
   } finally {
@@ -297,7 +264,9 @@ const descriptionExample = ref(example("description"));
 // (the first one added since): then it starts from the usual one.
 async function show(kind?: EntryKind, preset: Partial<EntryForm> = {}) {
   descriptionExample.value = example("description");
-  const kept = accountOptions.value.some((o) => o.value === form.value.accountId);
+  // The page's account (an account's operations) first, each time.
+  const kept =
+    !props.accountId && accountOptions.value.some((o) => o.value === form.value.accountId);
   if (!kept) form.value = { ...form.value, accountId: defaultAccount() };
   if (kind) setKind(kind);
   form.value = { ...form.value, ...preset };
@@ -327,8 +296,7 @@ function onKey(event: KeyboardEvent) {
     close();
   } else if (event.key === "Enter") {
     event.preventDefault();
-    if (event.shiftKey && !editing) hold();
-    else submit();
+    submit();
   }
 }
 
@@ -341,252 +309,280 @@ defineExpose({ open: show, isOpen: open });
 </script>
 
 <template>
-  <section v-if="open" ref="root" class="entry" @keydown="onKey">
-    <header class="head">
-      <h2 class="title">{{ heading }}</h2>
-      <UiButton
-        icon
-        size="sm"
-        v-tip="t('entry.close')"
-        :aria-label="t('entry.close')"
-        @click="close"
-      >
-        <PhX />
-      </UiButton>
-    </header>
-    <UiTabs
-      pills
-      class="kinds"
-      :options="kindTabs"
-      :model-value="form.kind"
-      @update:model-value="setKind"
-    />
+  <div v-if="open" ref="root" class="entry" @keydown="onKey">
+    <section class="card" :class="{ 'in-place': editing }">
+      <header class="kinds-line">
+        <UiTabs
+          pills
+          class="kinds"
+          :options="kindTabs"
+          :model-value="form.kind"
+          @update:model-value="setKind"
+        />
+        <UiButton
+          icon
+          size="sm"
+          v-tip="t('entry.close')"
+          :aria-label="editing ? t('edit.cancel') : t('entry.close')"
+          @click="close"
+        >
+          <PhX />
+        </UiButton>
+      </header>
 
-    <UiFieldRow columns="var(--amount-w) minmax(0, 1fr) minmax(0, 1fr)">
-      <UiField class="amount-main" :label="form.split ? t('entry.total') : t('entry.amount')">
+      <div class="lead">
         <UiAmountField
-          large
+          figure
+          class="amount-main"
           v-model="form.amount"
+          :aria-label="form.split ? t('entry.total') : t('entry.amount')"
           :exponent="exponent"
           :currency="currency"
           :invalid="missing(form.amount)"
           placeholder="0"
         />
-      </UiField>
-
-      <UiField as="div" :label="accountCaption">
-        <UiCombobox
-          v-model="form.accountId"
-          :options="accountOptions"
-          :invalid="missing(form.accountId)"
-          :placeholder="t('entry.account')"
+        <UiTextField
+          v-model="form.description"
+          class="description"
+          :placeholder="t('entry.description_placeholder', { example: descriptionExample })"
         />
-      </UiField>
+      </div>
 
-      <UiField v-if="form.kind === 'transfer'" as="div" :label="t('entry.to_account')">
-        <UiCombobox
-          v-model="form.toAccountId"
-          :options="toAccountChoices(form.accountId, currency)"
-          :invalid="missing(form.toAccountId)"
-          :placeholder="t('entry.account')"
+      <div class="details">
+        <div v-if="form.kind === 'debt'" class="detail">
+          <span class="label">
+            <UiMenu :items="debtWays" trigger="text" caret class="way">
+              {{ debtCaption(form.direction) }}
+            </UiMenu>
+          </span>
+          <UiCombobox
+            v-model="person"
+            v-model:search="personSearch"
+            :options="personChoices(personSearch)"
+            :invalid="missing(form.personId)"
+            :placeholder="t('entry.person_placeholder')"
+          />
+        </div>
+        <label v-else-if="form.kind !== 'transfer' && !form.split" class="detail">
+          <span class="label">{{ t("entry.category") }}</span>
+          <UiCombobox
+            v-model="category"
+            v-model:search="categorySearch"
+            :options="
+              categoryChoices(
+                form.kind === 'income' ? 'income' : 'expense',
+                categorySearch,
+                form.accountId,
+              )
+            "
+            :placeholder="t('entry.category_placeholder')"
+            :none="t('transaction.no_category')"
+          />
+        </label>
+
+        <SplitLines
+          v-if="form.split"
+          ref="splitLines"
+          v-model="form.lines"
+          class="split"
+          :kind="form.kind === 'income' ? 'income' : 'expense'"
+          :exponent="exponent"
+          :currency="currency"
+          :left="left"
+          :tried="tried"
         />
-      </UiField>
+        <label class="detail">
+          <span class="label">{{ accountCaption }}</span>
+          <UiCombobox
+            v-model="form.accountId"
+            :options="accountOptions"
+            :invalid="missing(form.accountId)"
+            :placeholder="t('entry.account')"
+          />
+        </label>
 
-      <UiField v-else-if="form.kind === 'debt'" as="div">
-        <template #label>
-          <UiMenu :items="debtWays" trigger="text" caret class="way">
-            {{ debtCaption(form.direction) }}
-          </UiMenu>
-        </template>
-        <UiCombobox
-          v-model="person"
-          v-model:search="personSearch"
-          :options="personChoices(personSearch)"
-          :invalid="missing(form.personId)"
-          :placeholder="t('entry.person_placeholder')"
-        />
-      </UiField>
+        <label v-if="form.kind === 'transfer'" class="detail">
+          <span class="label">{{ t("entry.to_account") }}</span>
+          <UiCombobox
+            v-model="form.toAccountId"
+            :options="toAccountChoices(form.accountId, currency)"
+            :invalid="missing(form.toAccountId)"
+            :placeholder="t('entry.account')"
+          />
+        </label>
 
-      <UiField v-else-if="!form.split" as="div" :label="t('entry.category')">
-        <UiCombobox
-          v-model="category"
-          v-model:search="categorySearch"
-          :options="
-            categoryChoices(
-              form.kind === 'income' ? 'income' : 'expense',
-              categorySearch,
-              form.accountId,
-            )
-          "
-          :placeholder="t('entry.category_placeholder')"
-          :none="t('transaction.no_category')"
-        />
-      </UiField>
-      <span v-else class="note split-note">{{ t("entry.split_below") }}</span>
-    </UiFieldRow>
+        <label v-if="isExchange" class="detail">
+          <span class="label">{{ t("entry.to_amount") }}</span>
+          <span class="with-note">
+            <UiAmountField
+              v-model="form.toAmount"
+              :exponent="toCurrency ? exponentOf(toCurrency) : 2"
+              :currency="toCurrency"
+              :invalid="missing(form.toAmount)"
+              placeholder="0"
+            />
+            <span v-if="rate" class="note">{{ rate }}</span>
+          </span>
+        </label>
 
-    <UiFieldRow v-if="isExchange" columns="var(--amount-w) minmax(0, 1fr) minmax(0, 1fr)">
-      <UiField :label="t('entry.to_amount')">
-        <UiAmountField
-          v-model="form.toAmount"
-          :exponent="toCurrency ? exponentOf(toCurrency) : 2"
-          :currency="toCurrency"
-          :invalid="missing(form.toAmount)"
-          placeholder="0"
-        />
-      </UiField>
-      <span class="note rate">{{ rate }}</span>
-    </UiFieldRow>
+        <div class="detail">
+          <span class="label">{{ t("entry.when") }}</span>
+          <UiDatePicker v-model="date" class="when" />
+        </div>
+        <div class="detail">
+          <span class="label">{{ t("entry.tags") }}</span>
+          <UiTagPicker
+            v-model="tags"
+            :tags="store.tags"
+            :create="newTag"
+            :add="t('tags.add_one')"
+            class="tags"
+          />
+        </div>
+      </div>
 
-    <SplitLines
-      v-if="form.split"
-      ref="splitLines"
-      v-model="form.lines"
-      :kind="form.kind === 'income' ? 'income' : 'expense'"
-      :exponent="exponent"
-      :currency="currency"
-      :left="left"
-      :tried="tried"
-    />
-
-    <UiTextField
-      v-model="form.description"
-      class="description"
-      :placeholder="t('entry.description_placeholder', { example: descriptionExample })"
-    />
-
-    <div class="extras">
-      <UiDatePicker v-model="date" with-icon chip />
-      <span class="sep" />
-      <UiTagPicker
-        v-model="tags"
-        :tags="store.tags"
-        :create="newTag"
-        :placeholder="t('entry.tags')"
-      />
-      <button
-        v-if="form.kind === 'expense' || form.kind === 'income'"
-        type="button"
-        class="link split-toggle"
-        @click="toggleSplit"
-      >
-        {{ form.split ? t("entry.unsplit") : t("entry.split") }}
-      </button>
-    </div>
-
-    <EntryQueue v-if="queue.length" v-model="queue" />
-
-    <footer class="foot">
-      <span v-if="editing" class="muted">{{ t("entry.hint_edit") }}</span>
-      <span v-else class="muted">
-        {{ queue.length ? t("entry.hint_send") : t("entry.hint_enter") }} ·
-        {{ t("entry.hint_queue") }}
-      </span>
-      <span class="foot-actions">
-        <UiButton v-if="editing" @click="close">{{ t("edit.cancel") }}</UiButton>
-        <UiButton variant="primary" :disabled="saving" @click="submit">
-          {{
-            editing
-              ? t("edit.save")
-              : queue.length
-                ? t("entry.submit_all", { count: queue.length + (form.amount ? 1 : 0) })
-                : t("entry.submit")
-          }}
-        </UiButton>
-      </span>
-    </footer>
-  </section>
+      <footer class="foot">
+        <button
+          v-if="form.kind === 'expense' || form.kind === 'income'"
+          type="button"
+          class="link"
+          @click="toggleSplit"
+        >
+          {{ form.split ? t("entry.unsplit") : t("entry.split") }}
+        </button>
+        <span class="foot-actions">
+          <UiButton v-if="editing" @click="close">{{ t("edit.cancel") }}</UiButton>
+          <UiButton variant="primary" :disabled="saving" @click="submit">
+            {{ editing ? t("edit.save") : t("entry.submit") }}
+          </UiButton>
+        </span>
+      </footer>
+    </section>
+    <p class="keys">
+      {{ editing ? t("entry.hint_edit") : t("entry.hint_enter") }}
+    </p>
+  </div>
 </template>
 
 <style scoped>
+/* A card of the feed's kind, in place of "Добавить операцию" (or of the
+   row it edits): the kind first, quietly; the amount large, as a figure,
+   the description under it; the details as a list's rows, a caption on the
+   left and the value after it; the split and the button at the foot. The
+   fields inside are bare: the card is their ground. */
 .entry {
-  --amount-w: 220px;
+  margin-bottom: var(--space-5);
+}
+.card {
+  --field: transparent;
+  --field-hover: var(--tile-hover);
+  --field-focus: var(--tile-hover);
+  --ring-width: 0px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  margin-bottom: var(--space-5);
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  border: 1px solid var(--rule);
-  border-radius: calc(var(--radius) + 2px);
+  border-radius: var(--radius-xl);
+  background: var(--tile);
 }
-.head {
+/* Editing, in place of its row inside the day's card: that card is its
+   ground; hairlines part it from the rows around. */
+.card.in-place {
+  border-block: 1px solid var(--rule-soft);
+  border-radius: 0;
+  background: none;
+}
+.in-place + .keys {
+  display: none;
+}
+.kinds-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-right: calc(-1 * var(--space-2));
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) 0;
 }
-.title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
+.lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  /* Less the fields' 1px frame: the figure starts on the text line. */
+  padding: var(--space-4) var(--space-4) var(--space-3) calc(var(--space-4) - 1px);
 }
-/* The kind is a choice within the form, not a place: buttons, not tabs. */
-/* Their text in line with the fields'. */
-.kinds {
-  margin: 0 calc(-1 * var(--space-2));
+.description {
+  margin-left: calc(-1 * var(--space-2));
+  color: var(--secondary);
+}
+.details {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--rule-soft);
+}
+.detail {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--rule-soft);
+}
+.label {
+  color: var(--secondary);
+}
+.with-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 .note {
+  padding-left: var(--space-2);
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-meta);
 }
-.split-note,
-.rate {
-  align-self: center;
-  padding-top: var(--space-4);
+.tags {
+  padding-left: var(--space-1);
 }
-.rate {
-  grid-column: span 2;
-}
-.extras {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
-}
-.sep {
-  width: 1px;
-  height: 16px;
-  margin: 0 var(--space-2);
-  background: var(--rule);
-}
-.link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 2px var(--space-2);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-.link:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-.split-toggle {
-  margin-left: auto;
-}
-.muted {
-  color: var(--muted);
-}
-.foot-actions {
-  display: flex;
-  gap: var(--space-2);
+/* The date's words where the fields' values start. */
+.detail > .when {
+  padding-left: var(--space-2);
 }
 .foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  font-size: var(--text-sm);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-2);
 }
-/* Narrow screens: one field under another. */
+.link {
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.link:hover {
+  background: var(--tile-hover);
+  color: var(--fg);
+}
+.foot-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+/* The keys, quietly under the card; on a wide screen only. */
+.keys {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
 @media (max-width: 640px) {
-  .foot .muted {
+  .keys {
     display: none;
+  }
+  .detail {
+    grid-template-columns: 96px minmax(0, 1fr);
   }
 }
 </style>

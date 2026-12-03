@@ -7,7 +7,7 @@ defineProps<{ plain?: boolean }>();
 </script>
 
 <template>
-  <UiCard as="ul" class="ui-list" :plain="plain"><slot /></UiCard>
+  <UiCard as="ul" class="ui-list" :plain="plain" rows><slot /></UiCard>
 </template>
 
 <style scoped>

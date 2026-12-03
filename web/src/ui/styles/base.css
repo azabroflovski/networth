@@ -110,14 +110,10 @@ kbd {
   background: none;
   box-shadow: none;
 }
-/* In a table's rows (quiet) every cell would carry one: the chevron shows
-   only under the pointer. */
+/* In rows (quiet) every cell would carry one: no chevron, the hover fill
+   says the value is chosen by a click. */
 .ui-inline-choice.quiet > svg {
   display: none;
-}
-.ui-inline-choice.quiet:hover > svg,
-.ui-inline-choice.quiet[data-state="open"] > svg {
-  display: block;
 }
 
 /* Text one can click: a link leads elsewhere (a solid line), an action
@@ -181,5 +177,38 @@ a:hover,
   color: var(--bg);
   font-size: var(--text-sm);
   line-height: 1.35;
+  /* A hint may set its parts on lines of their own ("\n"). */
+  white-space: pre-line;
   pointer-events: none;
+}
+
+/* A page's tools in its title's line (search, filters, settings): large and
+   soft, a pill with words or a circle with an icon (round). */
+.ui-tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 999px;
+  background: var(--tile);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text);
+  cursor: pointer;
+}
+.ui-tool:hover,
+.ui-tool[data-state="open"] {
+  background: var(--tile-hover);
+}
+.ui-tool.round {
+  width: 44px;
+  padding: 0;
+}
+.ui-tool > svg {
+  width: 20px;
+  height: 20px;
 }

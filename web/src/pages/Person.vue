@@ -2,6 +2,7 @@
 import { PhHandHeart } from "@phosphor-icons/vue";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import UiColumn from "@/ui/UiColumn.vue";
 import NotFoundPlace from "@/app/NotFoundPlace.vue";
 import type { Account, Transaction } from "@/lib/api/types";
 import { ask } from "@/ui/confirm";
@@ -17,10 +18,9 @@ import DebtHistory from "@/people/DebtHistory.vue";
 import DebtMoves from "@/people/DebtMoves.vue";
 import { steps, storyOf } from "@/people/history";
 import UiInlineText from "@/ui/UiInlineText.vue";
-import { type MenuItem } from "@/ui/UiMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
-import UiPageHeader from "@/ui/UiPageHeader.vue";
-import UiSettingsMenu from "@/ui/UiSettingsMenu.vue";
+import UiList from "@/ui/UiList.vue";
+import UiListItem from "@/ui/UiListItem.vue";
 
 // A person is a running settlement, not an account to browse by month: who
 // owes whom and how much, how it came about, and the moves that fit it.
@@ -59,12 +59,12 @@ function story(a: Account) {
     made && t(owesMe ? "person.story.gave" : "person.story.took", sum(made)),
     back && t(owesMe ? "person.story.got_back" : "person.story.paid_back", sum(back)),
   ].filter(Boolean);
-  return `${parts.join(", ")}.`;
+  return parts.join(", ");
 }
 
 // Forgiving closes a balance without money moving: what they owed me is
 // written off as an expense, what I owed them is forgiven as income. Rare
-// and weighty, it lives in the page's ⋯.
+// and weighty, apart under the moves.
 function forgiveLabel(a: Account) {
   const owesMe = stateOf(a.balance) === "owes_me";
   if (open.value.length > 1)
@@ -89,37 +89,34 @@ async function forgive(a: Account) {
   }).catch(failedToSave);
 }
 
-const menu = computed<MenuItem[]>(() =>
-  open.value.map((a) => ({ label: forgiveLabel(a), icon: PhHandHeart, select: () => forgive(a) })),
-);
-
 const save = (changes: { name?: string; description?: string | null }) =>
   person.value && updatePerson(person.value.id, changes).catch(failedToSave);
 </script>
 
 <template>
-  <template v-if="person">
-    <UiPageHeader>
-      <UiInlineText :value="person.name" @save="(name) => save({ name })" />
-      <template #subtitle>
-        <UiInlineText
-          :value="person.description ?? ''"
-          :placeholder="t('person.add_description')"
-          clearable
-          @save="(text) => save({ description: text || null })"
-        />
-      </template>
-      <template v-if="menu.length" #actions>
-        <UiSettingsMenu :items="menu" :label="t('row.actions')" />
-      </template>
-    </UiPageHeader>
-
+  <UiColumn v-if="person">
+    <!-- As an account's page: the person's name quietly over what is owed
+         (the page's heading; renamed by a click, a note after it), the
+         figure in the middle, what it is under it in one line. -->
     <section class="state">
+      <h1 class="caption">
+        <span class="name">
+          <UiInlineText :value="person.name" @save="(name) => save({ name })" />
+          <!-- A note after the name; with none, the way to add one shows only
+               under the pointer, beside the name, not moving it. -->
+          <span class="note" :class="{ empty: !person.description }">
+            ·
+            <UiInlineText
+              :value="person.description ?? ''"
+              :placeholder="t('person.add_description')"
+              clearable
+              @save="(text) => save({ description: text || null })"
+            />
+          </span>
+        </span>
+      </h1>
       <!-- Only what is owed; a closed currency says nothing, its story is below. -->
       <div v-for="a in open" :key="a.id" class="owed">
-        <p class="label">
-          {{ t(stateOf(a.balance) === "owes_me" ? "person.owes_me" : "person.i_owe") }}
-        </p>
         <UiMoney
           format="full"
           :value="plain(a.balance)"
@@ -127,7 +124,10 @@ const save = (changes: { name?: string; description?: string | null }) =>
           class="balance-amount"
           :class="stateOf(a.balance)"
         />
-        <p v-if="story(a)" class="story">{{ story(a) }}</p>
+        <p class="line">
+          {{ t(stateOf(a.balance) === "owes_me" ? "person.owes_me" : "person.i_owe")
+          }}<template v-if="story(a)"> · {{ story(a) }}</template>
+        </p>
       </div>
       <!-- Nothing owed: one plain sentence in place of a sum, with the one
            fact worth having, when it was settled; before any debt, what the
@@ -139,36 +139,71 @@ const save = (changes: { name?: string; description?: string | null }) =>
             : t("person.none_yet")
         }}
       </p>
-
-      <DebtMoves :person-id="person.id" :open="open" />
     </section>
 
-    <DebtHistory v-if="timeline.length" :timeline="timeline" />
-  </template>
+    <DebtMoves :person-id="person.id" :open="open" />
+    <!-- Rare and weighty, apart: closing a debt with no money moving. -->
+    <UiList v-if="open.length" class="apart">
+      <UiListItem
+        v-for="a in open"
+        :key="a.id"
+        button
+        :danger="stateOf(a.balance) === 'owes_me'"
+        :icon="PhHandHeart"
+        :title="forgiveLabel(a)"
+        @click="forgive(a)"
+      />
+    </UiList>
+
+    <DebtHistory class="history" :timeline="timeline" />
+  </UiColumn>
   <NotFoundPlace v-else :title="t('person.not_found')" />
 </template>
 
 <style scoped>
+/* In the middle, as an account's figure: the name, then how much. */
 .state {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-6);
+  text-align: center;
+}
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-1);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text);
+  font-weight: 400;
+}
+.name {
+  position: relative;
+  display: inline-flex;
   gap: var(--space-1);
-  margin-bottom: var(--space-5);
+}
+.note {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+.note.empty {
+  position: absolute;
+  left: 100%;
+  padding-left: var(--space-1);
+  white-space: nowrap;
+  opacity: 0;
+}
+.caption:hover .note.empty,
+.note.empty:focus-within {
+  opacity: 1;
 }
 .owed {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-}
-.story {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-/* As the net worth on the home page: a quiet label, the figure under it. */
-.label {
-  margin: 0;
-  color: var(--muted);
+  align-items: center;
 }
 .balance-amount {
   font-size: var(--text-figure);
@@ -178,7 +213,18 @@ const save = (changes: { name?: string; description?: string | null }) =>
 .balance-amount.i_owe {
   color: var(--danger);
 }
+.line {
+  margin: var(--space-1) 0 0;
+  color: var(--secondary);
+}
 .none {
   margin: 0;
+  font-size: var(--text-lg);
+}
+.apart {
+  margin-top: var(--space-3);
+}
+.history {
+  margin-top: var(--space-6);
 }
 </style>

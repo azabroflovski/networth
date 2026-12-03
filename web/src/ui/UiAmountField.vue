@@ -7,6 +7,8 @@ import { caretAfter, formatInput, groupTyped, keptBefore, parseAmount } from "@/
 // stays in the field after it, unless `code` is false (as UiMoney's: where
 // the currency goes without saying).
 // large: the amount a form is about, set bigger than the fields around it.
+// figure: that amount as the form's figure, bare: large, read from the left,
+// the code right after it.
 // inline: the field a value edited in place opens into, in the value's own
 // box (--inline-pad-*), so the row keeps still. `prefix`: the sign the shown
 // figure has ("−" of an expense), kept before the number while it is typed.
@@ -17,6 +19,7 @@ const props = withDefaults(
     code?: boolean;
     invalid?: boolean;
     large?: boolean;
+    figure?: boolean;
     inline?: boolean;
     prefix?: string;
   }>(),
@@ -80,7 +83,7 @@ function onBlur() {
 </script>
 
 <template>
-  <span class="group" :class="{ suffixed: shownCode || prefix, inline }">
+  <span class="group" :class="{ suffixed: shownCode || prefix, inline, figure }">
     <span v-if="prefix" class="prefix" aria-hidden="true" @mousedown.prevent="field?.focus()">{{
       prefix
     }}</span>
@@ -89,7 +92,7 @@ function onBlur() {
       v-bind="$attrs"
       :value="text"
       class="amount num"
-      :class="{ large, inline }"
+      :class="{ large, inline, figure }"
       inputmode="decimal"
       autocomplete="off"
       :aria-invalid="error || invalid ? true : undefined"
@@ -227,5 +230,29 @@ function onBlur() {
 .amount.large {
   font-size: var(--text-lg);
   font-weight: 600;
+}
+.group.figure,
+.group.figure:hover,
+.group.figure:focus-within,
+.amount.figure,
+.amount.figure:hover,
+.amount.figure:focus {
+  height: auto;
+  background: none;
+  outline: none;
+}
+.amount.figure {
+  flex: 0 1 auto;
+  field-sizing: content;
+  min-width: 1ch;
+  padding: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  text-align: left;
+}
+.figure .suffix {
+  padding-left: var(--space-2);
+  font-size: var(--text-lg);
 }
 </style>

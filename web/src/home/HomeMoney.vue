@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { PhPlus, PhUser } from "@phosphor-icons/vue";
+import { PhPlus } from "@phosphor-icons/vue";
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { newAccountDialog } from "@/accounts/NewAccountDialog.vue";
-import { kindIcon } from "@/accounts/kinds";
 import { isMoneyAccount, shownBalance } from "@/accounts/own";
 import { t } from "@/lib/i18n";
 import { owing, plain, stateOf } from "@/people/debt";
@@ -14,8 +13,8 @@ import UiSection from "@/ui/UiSection.vue";
 import UiTile from "@/ui/UiTile.vue";
 import { store } from "@/workspace/store";
 
-// Where the money is, at a glance: a tile per account with its balance, and
-// who owes what; each section's title leads to its page, a dashed tile at
+// Where the money is, at a glance: a tile per account with its balance (no
+// icons: the names say it), and who owes what; each section's title leads to its page, a dashed tile at
 // its end adds one more. A long list shows its first few and says how many
 // more. Debts are offered even with none yet.
 const SHOWN = 6;
@@ -34,7 +33,6 @@ const more = (n: number) => (n > SHOWN ? n - SHOWN + 1 : 0);
         v-for="a in accounts.slice(0, more(accounts.length) ? SHOWN - 1 : SHOWN)"
         :key="a.id"
         :to="{ name: 'account', params: { id: a.id } }"
-        :icon="kindIcon(a.type)"
         :label="a.name"
       >
         <UiMoney
@@ -62,7 +60,6 @@ const more = (n: number) => (n > SHOWN ? n - SHOWN + 1 : 0);
         v-for="{ person, accounts: owed } in debts"
         :key="person.id"
         :to="{ name: 'person', params: { id: person.id } }"
-        :icon="PhUser"
         :label="`${person.name} · ${t(`person.after.${stateOf(owed[0]!.balance)}`)}`"
       >
         <UiMoney

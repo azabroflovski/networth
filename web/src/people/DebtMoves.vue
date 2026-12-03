@@ -4,23 +4,23 @@ import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka
 import { computed, ref } from "vue";
 import type { Account } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
-import UiButton from "@/ui/UiButton.vue";
+import UiList from "@/ui/UiList.vue";
+import UiListItem from "@/ui/UiListItem.vue";
 import DebtCard from "./DebtCard.vue";
 import { plain, stateOf } from "./debt";
 
 // `open`: the person's accounts with something owed.
 const props = defineProps<{ personId: string; open: Account[] }>();
 
-// The moves fit the debt: what is owed is settled first (the whole sum,
-// to edit for a part), then more of the same; with nothing owed, either
-// way. One card at a time opens under its button.
+// The moves fit the debt, as the rows of a card: what is owed is settled
+// first (the whole sum, to edit for a part), then more of the same; with
+// nothing owed, either way. One card at a time opens under its row.
 type Move = {
   key: string;
   label: string;
   direction: "to" | "from";
   amount?: string;
   currency?: string;
-  primary: boolean;
 };
 const moves = computed<Move[]>(() => {
   const open = props.open;
@@ -34,7 +34,6 @@ const moves = computed<Move[]>(() => {
       direction: owesMe ? "from" : "to",
       amount: plain(a.balance),
       currency: a.currency,
-      primary: true,
     };
   });
   if (open.length === 1) {
@@ -46,21 +45,20 @@ const moves = computed<Move[]>(() => {
         label: t(owesMe ? "person.move.lend_more" : "person.move.borrow_more"),
         direction: owesMe ? "to" : "from",
         currency: open[0]!.currency,
-        primary: false,
       },
     ];
   }
   return [
     ...settling,
-    { key: "lend", label: t("person.move.lend"), direction: "to", primary: !several },
-    { key: "borrow", label: t("person.move.borrow"), direction: "from", primary: false },
+    { key: "lend", label: t("person.move.lend"), direction: "to" },
+    { key: "borrow", label: t("person.move.borrow"), direction: "from" },
   ];
 });
 const moving = ref<string | null>(null);
 </script>
 
 <template>
-  <div class="moves">
+  <UiList>
     <PopoverRoot
       v-for="m in moves"
       :key="m.key"
@@ -68,11 +66,11 @@ const moving = ref<string | null>(null);
       @update:open="(now: boolean) => (moving = now ? m.key : null)"
     >
       <PopoverTrigger as-child>
-        <UiButton :variant="m.primary ? 'primary' : 'outline'">
-          <PhArrowUpRight v-if="m.direction === 'to'" />
-          <PhArrowDownLeft v-else />
-          {{ m.label }}
-        </UiButton>
+        <UiListItem
+          button
+          :icon="m.direction === 'to' ? PhArrowUpRight : PhArrowDownLeft"
+          :title="m.label"
+        />
       </PopoverTrigger>
       <PopoverPortal>
         <PopoverContent class="debt-pop" side="bottom" align="start" :side-offset="6">
@@ -86,14 +84,5 @@ const moving = ref<string | null>(null);
         </PopoverContent>
       </PopoverPortal>
     </PopoverRoot>
-  </div>
+  </UiList>
 </template>
-
-<style scoped>
-.moves {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-</style>

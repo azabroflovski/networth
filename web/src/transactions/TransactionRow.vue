@@ -1,8 +1,5 @@
 <script setup lang="ts">
 import {
-  PhArrowDownLeft,
-  PhArrowRight,
-  PhArrowUpRight,
   PhCalendarBlank,
   PhClockCounterClockwise,
   PhLink,
@@ -15,6 +12,7 @@ import type { Transaction } from "@/lib/api/types";
 import { formatDay } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import { exponentOf } from "@/lib/money";
+import { moneyExact } from "@/lib/money/show";
 import { mainCurrency } from "@/rates/choice";
 import { repeat, repeatable } from "@/recurring/repeat";
 import { failedToSave } from "@/app/notice";
@@ -30,7 +28,6 @@ import { authorOf, store } from "@/workspace/store";
 import { update } from "@/workspace/transactions";
 import { otherText, title } from "./describe";
 import { copyLink } from "./link";
-import { otherArrow } from "./list";
 import { categoryName } from "./options";
 import type { Row } from "./rows";
 import { newTag } from "./targets";
@@ -130,6 +127,7 @@ async function changeDate(date: string) {
       class="row"
       :class="{
         opening: row.type === 'opening_balance',
+        move: row.other.kind === 'account' && row.other.arrow === 'move',
         fresh: store.fresh.includes(tx.id),
       }"
       :data-id="tx.id"
@@ -173,15 +171,13 @@ async function changeDate(date: string) {
           @save="(v: string) => cells.pickCell(tx, 'other', v)"
           @clear="cells.pickCell(tx, 'other', null)"
         >
-          <PhArrowUpRight v-if="otherArrow(row) === 'out'" :size="14" class="arrow" />
-          <PhArrowDownLeft v-else-if="otherArrow(row) === 'in'" :size="14" class="arrow" />
-          <PhArrowRight v-else-if="otherArrow(row) === 'move'" :size="14" class="arrow" />
           {{ otherText(row) }}
         </UiInlineCombobox>
         <UiTagPicker
           :model-value="tx.tag_ids ?? []"
           :tags="store.tags"
           :create="newTag"
+          :add="t('tags.add_one')"
           class="row-tags"
           @close="saveTags"
         />
@@ -221,7 +217,16 @@ async function changeDate(date: string) {
           @keydown="cells.onCellKey"
           @blur="cells.onCellBlur(tx.id, 'amount')"
         />
-        <span v-else class="money-cell" :class="row.tone">
+        <span
+          v-else
+          class="money-cell"
+          :class="row.tone"
+          v-tip="
+            balanceAfter !== null
+              ? t('list.balance_after', { amount: moneyExact(balanceAfter, row.money.currency) })
+              : undefined
+          "
+        >
           <UiMoney
             format="full"
             :value="row.money.amount"
@@ -241,16 +246,6 @@ async function changeDate(date: string) {
             <UiMoney format="full" :value="row.fee.amount" :currency="row.fee.currency" />
           </span>
         </span>
-      </span>
-
-      <span v-if="accountId" class="cell right muted balance-cell">
-        <UiMoney
-          format="full"
-          v-if="balanceAfter !== null"
-          :value="balanceAfter"
-          :currency="row.money.currency"
-          :code="false"
-        />
       </span>
 
       <div v-for="(line, i) in row.lines" :key="i" class="line">
@@ -326,10 +321,6 @@ async function changeDate(date: string) {
 .cell:not(.locked) .money-cell:hover {
   background: var(--inline-hover);
   box-shadow: var(--inline-hover-frame);
-}
-.arrow {
-  margin-right: var(--space-1);
-  vertical-align: -2px;
 }
 .with-tags {
   display: flex;
@@ -441,16 +432,25 @@ async function changeDate(date: string) {
   font-size: var(--text-sm);
 }
 /* In a column (the operations page) or a narrow window: a row in two lines,
-   what and how much above, where from and which account below, quieter. */
+   what and how much above; below, quieter, one line of the rest joined by
+   dots ("Топливо · Карта", "Карта → Вклад"), the tags at its end, where
+   one is added on hover. On the right only the figure. */
 @container (max-width: 720px) {
   .row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    position: relative;
+    grid-template-columns: minmax(0, max-content) minmax(0, max-content) minmax(0, 1fr) auto;
     grid-template-areas:
-      "what amount"
-      "other side";
+      "what what what amount"
+      "other side tags tags";
+    column-gap: 0;
     align-items: start;
     padding-block: var(--space-2);
     font-size: var(--text-lg);
+  }
+  .row.move {
+    grid-template-areas:
+      "what what what amount"
+      "side other tags tags";
   }
   .row > .cell {
     padding: 0;
@@ -460,30 +460,56 @@ async function changeDate(date: string) {
   }
   .row > .amount-cell {
     grid-area: amount;
+    padding-left: var(--space-3);
   }
+  /* The category and the tags take their own places in the line. */
   .row > .with-tags {
+    display: contents;
+  }
+  .with-tags > .ui-inline-choice {
     grid-area: other;
   }
-  .row > .account-cell,
-  .row > .balance-cell {
-    grid-area: side;
-    text-align: right;
+  /* The line's parts sit on one baseline, whatever their own padding. */
+  .with-tags > *,
+  .row > .account-cell {
+    align-self: baseline;
+  }
+  .with-tags > .row-tags,
+  .with-tags:has(.row-tags:not(.empty)) .row-tags {
+    grid-area: tags;
+    justify-self: start;
+    margin-left: var(--space-1);
+    font-size: inherit;
+  }
+  .row-tags :deep(.tag-trigger) {
+    font-size: inherit;
   }
   .row > .account-cell {
-    justify-content: flex-end;
+    grid-area: side;
+    gap: var(--space-1);
+    padding-left: var(--space-1);
+  }
+  .row > .account-cell::before {
+    content: "·";
+  }
+  .row.move > .account-cell {
+    padding: 0 var(--space-1) 0 0;
+  }
+  .row.move > .account-cell::before,
+  .row:has(> .with-tags > .ui-inline-choice.empty) > .account-cell::before {
+    content: none;
+  }
+  .row:has(> .with-tags > .ui-inline-choice.empty) > .account-cell {
+    padding-left: 0;
   }
   .row > .with-tags,
-  .row > .account-cell,
-  .row > .balance-cell {
+  .row > .account-cell {
     color: var(--muted);
     font-size: var(--text);
   }
   .row > .with-tags :deep(.muted),
   .row > .account-cell :deep(.muted) {
     color: inherit;
-  }
-  .with-tags:has(.row-tags:not(.empty)) {
-    padding-block: 0;
   }
   .line {
     grid-column: 1 / -1;

@@ -1,38 +1,31 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
-import { monthRange } from "@/lib/dates";
+import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import type { Range } from "@/workspace/transactionList";
-import FoundTotals from "./FoundTotals.vue";
+import MonthTotals from "./MonthTotals.vue";
 import { monthName } from "./months";
 
-// A month in the operations' feed: its name and what it came to in one
-// line, summed by the server over the whole month with the filters set
-// ("35 операций · потрачено … · пришло …"). It sticks to the top while its
-// month is read, the next one pushing it away: it says where one is. Only
-// says: going elsewhere is scrolling. Stuck, a faint line under it.
+// A month in the feed: a faint line with its name on it, as quiet as a day's
+// label, so the list reads on as one. What the month came to, with the
+// filters set, is a card on the name, by a click, as the "≈" explanation; loaded when
+// it opens. It sticks to
+// the top while its month is read, the next one pushing it away.
 defineProps<{ month: string; filters: Range }>();
-
-// Stuck when the top edge of the heading is held by the page's top.
-const head = ref<HTMLElement>();
-const stuck = ref(false);
-let observer: IntersectionObserver | undefined;
-onMounted(() => {
-  const top = matchMedia("(max-width: 899px)").matches ? 49 : 1;
-  observer = new IntersectionObserver(
-    ([entry]) =>
-      (stuck.value =
-        !!entry && entry.intersectionRatio < 1 && entry.boundingClientRect.top < top + 1),
-    { threshold: 1, rootMargin: `-${top}px 0px 0px 0px` },
-  );
-  if (head.value) observer.observe(head.value);
-});
-onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
-  <header ref="head" class="month" :class="{ stuck }" :data-month="month">
-    <h2 class="name">{{ monthName(month) }}</h2>
-    <FoundTotals plain :query="{ ...filters, ...monthRange(month) }" />
+  <header class="month" :data-month="month">
+    <h2 class="name">
+      <PopoverRoot>
+        <PopoverTrigger class="trigger">
+          {{ monthName(month) }}
+        </PopoverTrigger>
+        <PopoverPortal>
+          <PopoverContent class="month-card" side="bottom" :side-offset="6">
+            <MonthTotals :month="month" :filters="filters" />
+          </PopoverContent>
+        </PopoverPortal>
+      </PopoverRoot>
+    </h2>
   </header>
 </template>
 
@@ -43,17 +36,13 @@ onBeforeUnmount(() => observer?.disconnect());
   z-index: 2;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  margin: calc(var(--space-6) + var(--space-2)) calc(-1 * var(--row-pad-x)) 0;
-  padding: var(--space-2) var(--row-pad-x);
+  align-items: center;
+  margin: var(--space-6) calc(-1 * var(--row-pad-x)) 0;
+  padding: var(--space-1) var(--row-pad-x);
   background: var(--bg);
 }
 .month:first-child {
   margin-top: 0;
-}
-.month.stuck {
-  box-shadow: 0 1px 0 var(--rule-soft);
 }
 /* Under the page's top bar, when there is one. */
 @media (max-width: 899px) {
@@ -62,9 +51,51 @@ onBeforeUnmount(() => observer?.disconnect());
   }
 }
 .name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  align-self: stretch;
   margin: 0;
-  font-size: calc(var(--text-lg) * 1.25);
-  font-weight: 600;
-  letter-spacing: var(--tracking-tight);
+  color: var(--muted);
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+.name::before,
+.name::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--rule-soft);
+}
+.trigger {
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.trigger:hover,
+.trigger[data-state="open"] {
+  background: var(--tile);
+  color: var(--fg);
+}
+</style>
+
+<style>
+/* Over the page, in a portal: not scoped. */
+.month-card {
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  max-width: 360px;
+  padding: var(--space-3);
+  border: var(--surface-border);
+  border-radius: var(--surface-radius);
+  background: var(--raised);
+  color: var(--fg);
+  font-size: var(--text);
+  box-shadow: var(--surface-shadow);
 }
 </style>

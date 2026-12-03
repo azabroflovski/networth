@@ -59,3 +59,8 @@ function initialLocale(): Locale {
   if (saved === "ru" || saved === "en") return saved;
   return navigator.language.startsWith("ru") ? "ru" : "en";
 }
+
+// A word that stands alone, as a label or a choice, starts with a capital
+// ("Сегодня"); the dictionary keeps it as said in a sentence.
+export const capitalize = (text: string) =>
+  text.charAt(0).toLocaleUpperCase(locale.value) + text.slice(1);

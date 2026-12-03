@@ -20,6 +20,8 @@ const props = defineProps<{
   disabled?: boolean;
   // Shown next to the icon while no tag is chosen.
   placeholder?: string;
+  // Words in place of the icon while no tag is chosen ("+ добавить тег").
+  add?: string;
 }>();
 const model = defineModel<string[]>({ required: true });
 // class and style place it (they go on its root); the rest reach the button.
@@ -83,6 +85,7 @@ async function createTag() {
         <template v-if="names.length">
           <span v-for="name in names" :key="name" class="tag">#{{ name }}</span>
         </template>
+        <template v-else-if="add">{{ add }}</template>
         <template v-else><PhTag />{{ placeholder }}</template>
       </PopoverTrigger>
       <PopoverPortal>

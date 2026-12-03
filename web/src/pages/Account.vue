@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { PhArchive, PhArrowCounterClockwise, PhTrash } from "@phosphor-icons/vue";
+import {
+  PhArchive,
+  PhArrowCounterClockwise,
+  PhListBullets,
+  PhPencilSimple,
+  PhRepeat,
+  PhTrash,
+} from "@phosphor-icons/vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
@@ -12,37 +19,23 @@ import {
   deleteAccount,
   updateAccount,
 } from "@/workspace/accounts";
-import { loadMoreTransactions, loadTransactions } from "@/workspace/transactionList";
 import { store } from "@/workspace/store";
-import { t } from "@/lib/i18n";
-import { isZero, negate } from "@/lib/money";
-import { usePeriod } from "@/period/period";
+import { count, locale, t } from "@/lib/i18n";
+import { isZero, negate, sumDecimals } from "@/lib/money";
 import { failedToLoad, failedToSave } from "@/app/notice";
-import UiAddButton from "@/ui/UiAddButton.vue";
 import NotFoundPlace from "@/app/NotFoundPlace.vue";
-import EmptyMonth from "@/transactions/EmptyMonth.vue";
-import NothingFound from "@/transactions/NothingFound.vue";
-import EntryForm from "@/transactions/EntryForm.vue";
-import FilterBar from "@/transactions/FilterBar.vue";
-import FoundTotals from "@/transactions/FoundTotals.vue";
-import { useFilters } from "@/transactions/filters";
-import TransactionTable from "@/transactions/TransactionTable.vue";
 import { LIABILITY_TYPES } from "@/transactions/rows";
-import DueLine from "@/recurring/DueLine.vue";
+import UiList from "@/ui/UiList.vue";
+import UiListItem from "@/ui/UiListItem.vue";
+import { payableOn } from "@/recurring/due";
+import { localDate, monthRange } from "@/lib/dates";
 import BalanceForm from "@/accounts/BalanceForm.vue";
-import UiButton from "@/ui/UiButton.vue";
+import UiColumn from "@/ui/UiColumn.vue";
 import UiInlineText from "@/ui/UiInlineText.vue";
-import { type MenuItem } from "@/ui/UiMenu.vue";
-import UiSettingsMenu from "@/ui/UiSettingsMenu.vue";
 import UiMoney from "@/ui/UiMoney.vue";
-import UiPageHeader from "@/ui/UiPageHeader.vue";
 
 const route = useRoute();
 const router = useRouter();
-const { period, allTime, range, setAllTime } = usePeriod();
-const { active: filtered, params, sort } = useFilters();
-const entry = ref<InstanceType<typeof EntryForm>>();
-
 const account = computed(() => store.accounts.find((a) => a.id === route.params.id));
 const liability = computed(() => !!account.value && LIABILITY_TYPES.has(account.value.type));
 // The API speaks in the natural sign of the account; debts are shown negative.
@@ -51,24 +44,14 @@ const balance = computed(() => shown(account.value?.balance ?? "0"));
 
 const activity = ref<AccountActivity | null>(null);
 
+// The movement said under the balance: this month's in and out.
+const thisMonth = localDate().slice(0, 7);
 watch(
-  [range, () => account.value?.id, params, sort],
-  () => {
-    if (!account.value) return;
-    const account_id = account.value.id;
-    loadTransactions({ ...range.value, ...params.value, account_id, sort: sort.value }).catch(
-      failedToLoad,
-    );
-  },
-  { immediate: true },
-);
-
-watch(
-  [period, () => account.value?.id, () => account.value?.balance],
+  [() => account.value?.id, () => account.value?.balance],
   async () => {
     activity.value = null;
-    if (!period.value || !account.value) return;
-    const { from, to } = period.value;
+    if (!account.value) return;
+    const { from, to } = monthRange(thisMonth);
     activity.value = await accountActivity(account.value.id, from, to).catch((e) => {
       failedToLoad(e);
       return null;
@@ -87,15 +70,26 @@ const summary = computed(() => {
     outgo: down,
     adjusted: isZero(a.adjusted) ? null : shown(a.adjusted),
     end: shown(a.closing_balance),
+    change: sumDecimals([shown(a.closing_balance), negate(shown(a.opening_balance))]),
   };
 });
 
-const list = computed(() =>
-  store.transactions.filter(
-    (tx) =>
-      (!period.value ||
-        (period.value.from <= tx.occurred_on && tx.occurred_on <= period.value.to)) &&
-      tx.entries.some((e) => e.account_id === account.value?.id),
+// The month as said after "за" / "in": "ноябрь", "November".
+const monthWord = new Intl.DateTimeFormat(locale.value, { month: "long" }).format(new Date());
+const moves = computed(() =>
+  (["income", "outgo", "adjusted"] as const).filter((key) => summary.value?.[key] !== null),
+);
+
+// The kind after the name, unless the name already says it.
+const kind = computed(() => {
+  const name = account.value && t(`account_type.${account.value.type}`);
+  return name === account.value?.name ? undefined : name;
+});
+
+const due = computed(() => (account.value ? payableOn(account.value.id) : []));
+const hasRecurring = computed(() =>
+  store.recurring.some(
+    (r) => r.account_id === account.value?.id || r.to_account_id === account.value?.id,
   ),
 );
 
@@ -117,14 +111,6 @@ async function archive() {
 
 const unarchive = () =>
   account.value && updateAccount(account.value.id, { archived: false }).catch(failedToSave);
-
-const accountMenu = computed<MenuItem[]>(() => [
-  account.value?.archived_at
-    ? { label: t("account.unarchive"), icon: PhArrowCounterClockwise, select: unarchive }
-    : { label: t("account.archive"), icon: PhArchive, select: archive },
-  "separator",
-  { label: t("account.delete_more"), icon: PhTrash, danger: true, select: removeAccount },
-]);
 
 // An empty account (an input mistake) goes after a plain "sure?"; one with
 // history opens the choice of what becomes of its operations.
@@ -158,11 +144,13 @@ const settingBalance = ref(false);
 </script>
 
 <template>
-  <template v-if="account">
-    <UiPageHeader>
-      <UiInlineText :value="account.name" :disabled="!!account.person_id" @save="rename" />
-      <template #subtitle>
-        {{ t(`account_type.${account.type}`) }} · {{ account.currency }}
+  <UiColumn v-if="account">
+    <!-- The figure is the page: the account's name over it, quietly (the
+         page's heading; renamed by a click), its kind after it. -->
+    <section class="summary">
+      <h1 class="caption">
+        <UiInlineText :value="account.name" :disabled="!!account.person_id" @save="rename" />
+        <span v-if="kind">· {{ kind }}</span>
         <template v-if="account.person_id">
           ·
           <RouterLink
@@ -171,14 +159,8 @@ const settingBalance = ref(false);
             >{{ t("person.all_debts") }}</RouterLink
           >
         </template>
-        <template v-if="account.archived_at"> · {{ t("account.archived") }}</template>
-      </template>
-      <template #actions>
-        <UiSettingsMenu :items="accountMenu" :label="t('account.settings')" />
-      </template>
-    </UiPageHeader>
-
-    <section class="summary">
+        <span v-if="account.archived_at">· {{ t("account.archived") }}</span>
+      </h1>
       <!-- The number itself is what one corrects: a click opens a card
            under it; the page beneath does not move. -->
       <PopoverRoot v-model:open="settingBalance">
@@ -195,57 +177,71 @@ const settingBalance = ref(false);
           />
         </PopoverTrigger>
         <PopoverPortal>
-          <PopoverContent class="balance-pop" side="bottom" align="start" :side-offset="8">
+          <PopoverContent class="balance-pop" side="bottom" align="center" :side-offset="8">
             <BalanceForm :account="account" @done="settingBalance = false" />
           </PopoverContent>
         </PopoverPortal>
       </PopoverRoot>
-      <!-- The month's movement and, right after it, recording: what it
-           changes and the way to change it, in one line. -->
-      <div class="period-row">
-        <p v-if="summary && !filtered && !allTime" class="period">
-          <template
-            v-for="key in ['start', 'income', 'outgo', 'adjusted', 'end'] as const"
-            :key="key"
-          >
-            <span v-if="summary[key] !== null">
-              {{ t(`account.month_${key === "income" ? "in" : key === "outgo" ? "out" : key}`) }}
-              <UiMoney :value="summary[key]!" :currency="account.currency" :code="false" />
-            </span>
-          </template>
-        </p>
-        <UiAddButton
-          v-if="!entry?.isOpen"
-          link
-          :label="t('action.record')"
-          @click="entry?.open()"
-        />
-      </div>
+      <!-- What moved it this month, one line: the change, green or red as the
+           home page's, then what came in and went out. -->
+      <p v-if="summary" class="movement">
+        <template v-if="!isZero(summary.change)">
+          <UiMoney
+            :value="summary.change"
+            :currency="account.currency"
+            :code="false"
+            sign="always"
+            :class="summary.change.startsWith('-') ? 'down' : 'up'"
+          />
+          {{ t("account.over_month", { month: monthWord }) }}
+        </template>
+        <template v-for="(key, i) in moves" :key="key">
+          <template v-if="i || !isZero(summary.change)"> · </template>
+          {{ t(`account.month_${key === "income" ? "in" : key === "outgo" ? "out" : key}`) }}
+          <UiMoney :value="summary[key]!" :currency="account.currency" :code="false" />
+        </template>
+      </p>
     </section>
 
-    <EntryForm ref="entry" :account-id="account.id" />
-    <DueLine class="page-due" :account-id="account.id" />
-    <FilterBar />
-    <FoundTotals v-if="filtered" :query="{ ...range, ...params, account_id: account.id }" />
-    <TransactionTable
-      :transactions="list"
-      :account-id="account.id"
-      :balance="filtered || allTime ? undefined : summary?.end"
-      :by-amount="sort !== 'date'"
-    >
-      <template #empty>
-        <NothingFound v-if="filtered || allTime" :all-time="allTime" @all-time="setAllTime" />
-        <EmptyMonth v-else :account-id="account.id" />
-      </template>
-    </TransactionTable>
-    <UiButton
-      v-if="store.nextCursor"
-      class="more"
-      @click="loadMoreTransactions().catch(failedToLoad)"
-    >
-      {{ t("filter.more") }}
-    </UiButton>
-  </template>
+    <!-- What one does with it, as rows that lead on; the rare and weighty
+         apart, under it. -->
+    <UiList class="actions">
+      <UiListItem
+        :to="{ name: 'transactions', query: { account: account.id } }"
+        :icon="PhListBullets"
+        :title="t('account.ops')"
+      />
+      <UiListItem
+        v-if="!account.archived_at"
+        button
+        :icon="PhPencilSimple"
+        :title="t('balance.title')"
+        @click="settingBalance = true"
+      />
+      <UiListItem
+        v-if="hasRecurring"
+        :to="{ name: 'recurring' }"
+        :icon="PhRepeat"
+        :title="t('nav.recurring')"
+        :meta="due.length ? count('count.due', due.length) : undefined"
+      />
+    </UiList>
+    <UiList class="actions">
+      <UiListItem
+        button
+        :icon="account.archived_at ? PhArrowCounterClockwise : PhArchive"
+        :title="account.archived_at ? t('account.unarchive') : t('account.archive')"
+        @click="account.archived_at ? unarchive() : archive()"
+      />
+      <UiListItem
+        button
+        danger
+        :icon="PhTrash"
+        :title="t('account.delete_more')"
+        @click="removeAccount"
+      />
+    </UiList>
+  </UiColumn>
   <NotFoundPlace v-else :title="t('account.not_found')" />
   <!-- Outside the account's block: deleting it must not unmount the dialog
        before it reports back. -->
@@ -259,13 +255,35 @@ const settingBalance = ref(false);
 </template>
 
 <style scoped>
-/* The reminder is set apart from the list's tools: air under it, more
-   than over it, so it reads as what to do, not as part of the filters. */
-.page-due {
-  margin-bottom: var(--space-6);
+/* The page's heading, said quietly: the figure under it is the page. */
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-1);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text);
+  font-weight: 400;
 }
-.more {
+/* The figure in the middle, under the title, a clear step apart: what it
+   is, then how much. */
+.summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: var(--space-4) 0 var(--space-6);
+  text-align: center;
+}
+.actions + .actions {
   margin-top: var(--space-3);
+}
+
+.up {
+  color: var(--income);
+}
+.down {
+  color: var(--danger);
 }
 .summary {
   margin-bottom: var(--space-5);
@@ -282,19 +300,10 @@ const settingBalance = ref(false);
 .balance .negative {
   color: var(--danger);
 }
-.period-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  margin-top: var(--space-1);
-}
-.period {
-  display: flex;
-  gap: var(--space-4);
-  margin: 0;
+/* The month in one line: the change first, coloured, the rest quieter. */
+.movement {
+  margin: var(--space-1) 0 0;
   color: var(--secondary);
-  font-size: var(--text-meta);
 }
 .muted {
   color: var(--muted);

@@ -11,20 +11,25 @@ import type { Money } from "./rows";
 // was spent on it, always with its currency (days next to each other read
 // alike), estimated in the base currency when spent in several.
 // Sorted by amount, the list is grouped by currency instead: the heading is
-// the currency. `balance`: on an account, the name of the balance column,
-// said over the first day only (empty elsewhere, keeping the columns).
+// the currency.
 const props = defineProps<{
   date: string;
   currency?: string;
   spent: Money[];
   estimate: Total | null;
-  balance?: string;
+  // Under its month's heading (the feed): the year is said there.
+  inMonth?: boolean;
 }>();
 
 const { set: setPeriod } = usePeriod();
 
 function label() {
-  const text = formatDay(props.date, locale.value);
+  const [y = 0, m = 1, d = 1] = props.date.split("-").map(Number);
+  const text = props.inMonth
+    ? new Intl.DateTimeFormat(locale.value, { day: "numeric", month: "long" }).format(
+        new Date(y, m - 1, d),
+      )
+    : formatDay(props.date, locale.value);
   if (props.date === localDate()) return t("date.today", { date: text });
   if (props.date === shiftDays(localDate(), -1)) return t("date.yesterday", { date: text });
   return text;
@@ -32,7 +37,7 @@ function label() {
 </script>
 
 <template>
-  <div class="day-head" :class="{ 'with-balance': balance !== undefined }">
+  <div class="day-head">
     <span v-if="currency">{{ currency }}</span>
     <button
       v-else
@@ -55,7 +60,6 @@ function label() {
         />
       </template>
     </span>
-    <span v-if="balance !== undefined" class="day-balance">{{ balance }}</span>
   </div>
 </template>
 
@@ -82,8 +86,7 @@ function label() {
   font: inherit;
   cursor: pointer;
 }
-.day-spent,
-.day-balance {
+.day-spent {
   color: var(--muted);
   font-size: var(--text-meta);
   font-weight: 400;
@@ -92,25 +95,8 @@ function label() {
   display: flex;
   gap: var(--space-3);
 }
-/* On an account the heading names the balance column, above it. */
-.with-balance {
-  display: grid;
-  grid-template-columns: var(--cols);
-  gap: 0 var(--space-3);
-}
-.with-balance > :first-child {
-  grid-column: 1 / 3;
-  justify-self: start;
-}
-.with-balance .day-spent {
-  justify-content: flex-end;
-}
-.day-balance {
-  text-align: right;
-}
 @container (max-width: 640px) {
-  .day-head,
-  .with-balance {
+  .day-head {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-3);

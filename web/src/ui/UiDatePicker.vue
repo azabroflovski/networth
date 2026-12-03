@@ -21,7 +21,7 @@ import {
 } from "reka-ui";
 import { computed, useAttrs } from "vue";
 import { formatMonth, localDate, shiftDays } from "@/lib/dates";
-import { locale, t } from "@/lib/i18n";
+import { capitalize, locale, t } from "@/lib/i18n";
 
 // icon: the trigger is the calendar alone (the date is its title); withIcon:
 // the calendar before the date; chip: a soft chip, under a form's fields.
@@ -46,8 +46,8 @@ const own = computed(() => {
 
 const today = () => localDate();
 const label = computed(() => {
-  if (model.value === today()) return t("date.today_short");
-  if (model.value === shiftDays(today(), -1)) return t("date.yesterday_short");
+  if (model.value === today()) return capitalize(t("date.today_short"));
+  if (model.value === shiftDays(today(), -1)) return capitalize(t("date.yesterday_short"));
   const [y = 0, m = 1, d = 1] = model.value.split("-").map(Number);
   const sameYear = y === new Date().getFullYear();
   return new Intl.DateTimeFormat(locale.value, {
@@ -65,9 +65,9 @@ const calendarValue = computed({
 const minValue = computed(() => (props.min ? (parseDate(props.min) as DateValue) : undefined));
 const quick = computed(() =>
   [
-    { day: today(), label: t("date.today_short") },
-    { day: shiftDays(today(), -1), label: t("date.yesterday_short") },
-    { day: shiftDays(today(), -2), label: t("date.before_yesterday") },
+    { day: today(), label: capitalize(t("date.today_short")) },
+    { day: shiftDays(today(), -1), label: capitalize(t("date.yesterday_short")) },
+    { day: shiftDays(today(), -2), label: capitalize(t("date.before_yesterday")) },
   ].filter((q) => !props.min || q.day >= props.min),
 );
 

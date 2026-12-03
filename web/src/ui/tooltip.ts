@@ -9,6 +9,8 @@ const GAP = 6;
 
 let bubble: HTMLDivElement | null = null;
 let owner: HTMLElement | null = null;
+// The element whose hint is about to show.
+let waiting: HTMLElement | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 function show(el: HTMLElement) {
@@ -33,6 +35,7 @@ function hide() {
   clearTimeout(timer);
   bubble?.remove();
   owner = null;
+  waiting = null;
 }
 
 const handlers = new WeakMap<HTMLElement, Record<string, EventListener>>();
@@ -53,11 +56,15 @@ export const tip: Directive<HTMLElement, string | null | undefined> = {
   mounted(el, { value }) {
     setText(el, value);
     const on: Record<string, EventListener> = {
+      // A hint inside another's (an amount in a row's cell) with no text of
+      // its own leaves the outer one be.
       mouseenter: () => {
+        if (!el.dataset.tip) return;
         clearTimeout(timer);
+        waiting = el;
         timer = setTimeout(() => show(el), DELAY);
       },
-      mouseleave: hide,
+      mouseleave: () => (owner === el || waiting === el) && hide(),
       focus: () => el.matches(":focus-visible") && show(el),
       blur: hide,
       // The click opens a menu or changes the row: the hint is in the way.

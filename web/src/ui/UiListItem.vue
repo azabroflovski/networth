@@ -9,7 +9,7 @@ import { RouterLink, type RouteLocationRaw } from "vue-router";
 // it ("Оплатить"), at the text's size. An icon in a soft circle before it,
 // if given. A link with `to`; a button with `button` (its click); else still.
 // `quiet`: what matters less (archived, settled); `fresh`: just written,
-// marked for a moment.
+// marked for a moment. `danger`: what cannot be undone, its title red.
 defineProps<{
   to?: RouteLocationRaw;
   button?: boolean;
@@ -18,12 +18,13 @@ defineProps<{
   meta?: string;
   quiet?: boolean;
   fresh?: boolean;
+  danger?: boolean;
 }>();
 defineEmits<{ click: [] }>();
 </script>
 
 <template>
-  <li class="ui-list-item" :class="{ quiet, fresh }">
+  <li class="ui-list-item" :class="{ quiet, fresh, danger }">
     <component
       :is="to ? RouterLink : button ? 'button' : 'div'"
       :to="to"
@@ -71,11 +72,11 @@ defineEmits<{ click: [] }>();
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  width: calc(100% + 2 * var(--row-pad-x));
-  margin-inline: calc(-1 * var(--row-pad-x));
+  width: calc(100% + 2 * var(--row-out, var(--row-pad-x)));
+  margin-inline: calc(-1 * var(--row-out, var(--row-pad-x)));
   padding: var(--space-2) var(--row-pad-x);
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--row-radius, var(--radius-lg));
   background: none;
   color: inherit;
   font: inherit;
@@ -86,7 +87,7 @@ defineEmits<{ click: [] }>();
   cursor: pointer;
 }
 .body.lit:hover {
-  background: var(--hover-soft);
+  background: var(--row-hover, var(--hover-soft));
 }
 .fresh .body {
   background: var(--fresh);
@@ -153,5 +154,9 @@ defineEmits<{ click: [] }>();
 .quiet .title,
 .quiet .value {
   color: var(--muted);
+}
+.danger .title,
+.danger .mark {
+  color: var(--danger);
 }
 </style>

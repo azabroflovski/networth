@@ -1,27 +1,32 @@
 <script setup lang="ts">
-import { PhMagnifyingGlass, PhPlus } from "@phosphor-icons/vue";
+import { PhMagnifyingGlass, PhSlidersHorizontal, PhX } from "@phosphor-icons/vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { store } from "@/workspace/store";
 import { t } from "@/lib/i18n";
 import PeriodSwitch from "@/period/PeriodSwitch.vue";
-import { usePeriod } from "@/period/period";
+import { type Preset, preset, usePeriod } from "@/period/period";
+import { localDate } from "@/lib/dates";
 import { useRoute } from "vue-router";
 import UiChip from "@/ui/UiChip.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import { accountOptions, categoryOptions } from "./options";
 import { type FilterKey, SORTS, TYPES, useFilters } from "./filters";
 
-// The list's narrowing as a row of soft chips over it: the search (a chip
-// that opens into a field), what the page puts after it (the feed's month),
-// the filters chosen, each by its choice with a cross, and "+ Фильтр" for
-// another, its menu by kind; the order as words at the row's end. Account pages already show
-// one account: they filter without it.
-// `periodFilter`: the period is a filter (the operations' feed): its chip
-// says "Всё время" for the feed, and a chosen period has a cross back to it;
-// else (a report, an account) a period is always chosen.
+// The list's narrowing, in the line of the page's title (the slot): a round
+// search button and "Фильтры" beside it, large and soft (ui-tool); the page's
+// own tools after them (slot `tools`). The search opens
+// into a field in the title's place (a click, or / from anywhere), and
+// stays open while it has text. "Фильтры" is a menu of what to narrow by
+// (the period, category, tag, type, account; the order last). What is
+// chosen shows under the line as chips, each with a cross; nothing chosen,
+// nothing there. Account pages already show one account: they filter
+// without it.
+// `periodFilter`: the period is a filter (the operations' feed): chosen, a
+// chip with arrows and a cross back to the feed; else a period is always
+// chosen, its switch first under the field.
 const props = defineProps<{ withAccount?: boolean; periodFilter?: boolean }>();
 const route = useRoute();
-const { setAllTime } = usePeriod();
+const { set: setPeriod, setAllTime } = usePeriod();
 const periodChosen = computed(
   () => typeof route.query.from === "string" && typeof route.query.to === "string",
 );
@@ -91,12 +96,23 @@ const menus = computed(() => {
   return list;
 });
 
-// The kinds not chosen yet, each a submenu of its choices.
-const addMenu = computed<MenuItem[]>(() =>
-  menus.value
-    .filter((m) => !m.selected)
-    .map((m) => ({ label: m.label, items: m.items, empty: m.empty })),
-);
+// Ready periods; other dates open the chip's calendar.
+const PRESETS: Preset[] = ["this_month", "last_month", "this_week", "this_year", "last_year"];
+const periodSwitch = ref<InstanceType<typeof PeriodSwitch>>();
+const periodMenu = computed(() => [
+  ...PRESETS.map((name) => ({
+    label: t(`period.${name}`),
+    select: () => setPeriod(preset(name, localDate())),
+  })),
+  {
+    label: t("filter.dates"),
+    select: async () => {
+      setPeriod(preset("this_month", localDate()));
+      await nextTick();
+      periodSwitch.value?.pick();
+    },
+  },
+]);
 
 const sorts = computed<MenuItem[]>(() =>
   SORTS.map((value) => ({
@@ -106,15 +122,33 @@ const sorts = computed<MenuItem[]>(() =>
   })),
 );
 
+// What to narrow by, the kinds not chosen yet; the order last.
+const filterMenu = computed<MenuItem[]>(() => [
+  ...(props.periodFilter && !periodChosen.value
+    ? [{ label: t("filter.period"), items: periodMenu.value }]
+    : []),
+  ...menus.value
+    .filter((m) => !m.selected)
+    .map((m) => ({ label: m.label, items: m.items, empty: m.empty })),
+  "separator" as const,
+  { heading: t("filter.order") },
+  ...sorts.value,
+]);
+
 // Typing searches after a pause, not on every key.
 const search = ref(filters.value.q ?? "");
-// How many are set: past one, a way to take them all off.
-const setCount = computed(
-  () => menus.value.filter((m) => m.selected).length + (search.value ? 1 : 0),
+// The chips under the field: how many, for "Фильтры · N" and, past one, a
+// way to take them all off.
+const chipCount = computed(
+  () =>
+    menus.value.filter((m) => m.selected).length +
+    (props.periodFilter && periodChosen.value ? 1 : 0) +
+    (sort.value !== "date" ? 1 : 0),
 );
-function clearSearch() {
-  search.value = "";
-  searching.value = false;
+function resetAll() {
+  clear();
+  closeSearch();
+  if (props.periodFilter && periodChosen.value) setAllTime();
 }
 let timer: ReturnType<typeof setTimeout> | undefined;
 watch(search, (value) => {
@@ -129,8 +163,7 @@ watch(
   },
 );
 
-// The search is a magnifier until wanted (a click, or / from anywhere out of
-// a field); with text in it, it stays open.
+// The search: a button until wanted; with text in it, it stays open.
 const searching = ref(!!search.value);
 const input = ref<HTMLInputElement>();
 async function openSearch() {
@@ -138,12 +171,12 @@ async function openSearch() {
   await nextTick();
   input.value?.focus();
 }
+function closeSearch() {
+  search.value = "";
+  searching.value = false;
+}
 function closeIfEmpty() {
   if (!search.value.trim()) searching.value = false;
-}
-function onEsc() {
-  if (search.value) search.value = "";
-  else searching.value = false;
 }
 function onKey(event: KeyboardEvent) {
   if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -157,28 +190,52 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 
 <template>
   <div class="filters">
-    <PeriodSwitch v-if="!periodFilter" allow-all-time />
-    <div class="chips">
-      <UiChip :selected="!!search" @clear="clearSearch">
+    <div class="line">
+      <label v-if="searching" class="search">
+        <PhMagnifyingGlass class="glass" />
         <input
-          v-if="searching"
           ref="input"
           v-model="search"
           type="search"
-          :placeholder="t('filter.search')"
+          :placeholder="t('filter.find')"
           :aria-label="t('filter.search')"
-          @keydown.esc="onEsc"
+          @keydown.esc="closeSearch"
           @blur="closeIfEmpty"
         />
-        <button v-else type="button" v-tip="t('filter.search_hint')" @click="openSearch">
-          <PhMagnifyingGlass />{{ t("filter.search") }}
+        <button type="button" class="close" :aria-label="t('filter.reset')" @click="closeSearch">
+          <PhX />
         </button>
-      </UiChip>
+      </label>
+      <template v-else>
+        <div class="lead"><slot /></div>
+        <button
+          type="button"
+          class="ui-tool round"
+          :aria-label="t('filter.search')"
+          v-tip="t('filter.search_hint')"
+          @click="openSearch"
+        >
+          <PhMagnifyingGlass />
+        </button>
+      </template>
+      <UiMenu :items="filterMenu" align="end">
+        <template #trigger>
+          <button type="button" class="ui-tool">
+            <PhSlidersHorizontal />{{ t("filter.title")
+            }}<template v-if="chipCount"> · {{ chipCount }}</template>
+          </button>
+        </template>
+      </UiMenu>
+      <slot name="tools" />
+    </div>
+    <div v-if="!periodFilter || chipCount" class="chips">
+      <PeriodSwitch v-if="!periodFilter" allow-all-time />
       <PeriodSwitch
-        v-if="periodFilter"
+        v-else-if="periodChosen"
+        ref="periodSwitch"
         allow-all-time
         feed
-        :clearable="periodChosen"
+        clearable
         @clear="setAllTime"
       />
       <template v-for="menu in menus" :key="menu.key">
@@ -190,47 +247,97 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
           </UiMenu>
         </UiChip>
       </template>
-      <UiChip v-if="addMenu.length">
-        <UiMenu :items="addMenu">
+      <UiChip v-if="sort !== 'date'" selected @clear="set('sort', null)">
+        <UiMenu :items="sorts">
           <template #trigger>
-            <button type="button"><PhPlus />{{ t("filter.add") }}</button>
+            <button type="button">{{ t(`sort.${sort}`) }}</button>
           </template>
         </UiMenu>
       </UiChip>
-      <button v-if="setCount > 1" type="button" class="reset" @click="(clear(), clearSearch())">
+      <button v-if="chipCount > 1" type="button" class="reset" @click="resetAll">
         {{ t("filter.reset") }}
       </button>
     </div>
-    <UiMenu :items="sorts" align="end" trigger="text" caret class="sort">
-      {{ t(`sort.${sort}`) }}
-    </UiMenu>
   </div>
 </template>
 
 <style scoped>
-/* One row: the chips scroll sideways when they do not fit, the order stays
-   at the end. The tools, then clear air before the data under them. */
+/* The title's line with the tools, then what is chosen; air before the
+   list. */
 .filters {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-3);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-5);
 }
-.chips {
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+.lead {
+  flex: 1;
+  min-width: 0;
+}
+/* The search open, in the title's place: the same pill, wide. */
+.search {
   display: flex;
   flex: 1;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  height: 44px;
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-radius: 999px;
+  background: var(--tile);
+  cursor: text;
 }
-/* Cut off at the end, the row fades out: there is more to scroll to. */
-.chips:has(> :nth-child(5)) {
-  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+.glass {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
 }
-.chips::-webkit-scrollbar {
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text);
+}
+input::placeholder {
+  color: var(--muted);
+}
+input::-webkit-search-cancel-button {
   display: none;
+}
+.close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.close:hover {
+  background: var(--tile-hover);
+  color: var(--fg);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 .reset {
   flex: none;
@@ -243,10 +350,5 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 }
 .reset:hover {
   color: var(--fg);
-}
-.sort {
-  flex: none;
-  color: var(--secondary);
-  white-space: nowrap;
 }
 </style>

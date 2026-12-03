@@ -1,20 +1,12 @@
 <script setup lang="ts">
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
-import { computed, ref } from "vue";
-import type { DuePayment } from "@/lib/api/types";
+import { computed } from "vue";
 import { localDate } from "@/lib/dates";
 import { t } from "@/lib/i18n";
-import { dayText } from "@/lib/i18n/days";
 import { money } from "@/lib/money/show";
-import { mainCurrency } from "@/rates/choice";
 import { payableNow } from "@/recurring/due";
-import DuePay from "@/recurring/DuePay.vue";
+import DueList from "@/recurring/DueList.vue";
 import { soonSpent } from "@/recurring/soon";
-import { dueTitle, recurringTitle } from "@/recurring/targets";
-import UiMoney from "@/ui/UiMoney.vue";
-import UiLink from "@/ui/UiLink.vue";
-import UiList from "@/ui/UiList.vue";
-import UiListItem from "@/ui/UiListItem.vue";
+import { recurringTitle } from "@/recurring/targets";
 import UiSection from "@/ui/UiSection.vue";
 import { store } from "@/workspace/store";
 
@@ -45,12 +37,6 @@ const weekNames = computed(() => {
     ? `${named} ${t("recurring.and")} ${t("due.more", { n: all.length - NAMED })}`
     : named;
 });
-
-const when = (d: DuePayment) =>
-  d.due_on === today ? dayText(d.due_on) : t("due.since", { date: dayText(d.due_on) });
-
-// The payment whose paying card is open.
-const paying = ref<string | null>(null);
 </script>
 
 <template>
@@ -59,37 +45,7 @@ const paying = ref<string | null>(null);
     :title="t('nav.recurring')"
     :to="{ name: 'recurring' }"
   >
-    <UiList v-if="due.length">
-      <UiListItem v-for="d in due.slice(0, SHOWN)" :key="d.recurring.id" :title="dueTitle(d)">
-        <template #inline>
-          <UiMoney
-            v-if="d.recurring.amount"
-            format="full"
-            :class="{ income: d.recurring.type === 'income' }"
-            :value="d.recurring.amount"
-            :currency="d.recurring.currency"
-            :code="d.recurring.currency !== mainCurrency"
-          />
-          <template v-else>{{ t("recurring.amount_varies") }}</template>
-        </template>
-        <template #meta>
-          <span :class="{ late: d.due_on < today }">{{ when(d) }}</span>
-        </template>
-        <template #action>
-          <PopoverRoot
-            :open="paying === d.recurring.id"
-            @update:open="(now: boolean) => (paying = now ? d.recurring.id : null)"
-          >
-            <PopoverTrigger as-child><UiLink>{{ t("due.pay") }}</UiLink></PopoverTrigger>
-            <PopoverPortal>
-              <PopoverContent class="due-pop" side="bottom" align="end" :side-offset="6">
-                <DuePay :due="d" @done="paying = null" />
-              </PopoverContent>
-            </PopoverPortal>
-          </PopoverRoot>
-        </template>
-      </UiListItem>
-    </UiList>
+    <DueList v-if="due.length" :due="due.slice(0, SHOWN)" />
     <RouterLink v-if="rest" :to="{ name: 'recurring' }" class="more">
       {{ t("due.more", { n: rest }) }}
     </RouterLink>
@@ -101,12 +57,6 @@ const paying = ref<string | null>(null);
 </template>
 
 <style scoped>
-.late {
-  color: var(--danger);
-}
-.income {
-  color: var(--income);
-}
 .more {
   display: inline-block;
   margin-top: var(--space-2);

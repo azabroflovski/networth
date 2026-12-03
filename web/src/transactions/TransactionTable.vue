@@ -111,7 +111,7 @@ watch(
 </script>
 
 <template>
-  <div ref="table" class="table" :class="{ 'with-balance': accountId }">
+  <div ref="table" class="table">
     <div v-if="rows.length === 0" class="empty">
       <UiLoading v-if="store.loading" />
       <slot v-else name="empty">{{ t("list.empty") }}</slot>
@@ -126,26 +126,17 @@ watch(
         "
         name="month"
         :month="day.row.date.slice(0, 7)"
+        :first="i === 0"
       />
-      <section
-        class="day"
-        :class="{
-          opens:
-            months &&
-            !byAmount &&
-            (i === 0 || days[i - 1]!.row.date.slice(0, 7) !== day.row.date.slice(0, 7)),
-        }"
-      >
+      <section class="day">
         <DayHead
           :date="day.row.date"
           :currency="byAmount ? day.row.money.currency : undefined"
           :spent="spent.get(day.row.date) ?? []"
           :estimate="dayEstimate(day.row.date)"
-          :balance="
-            accountId && balance && !byAmount ? (i === 0 ? t('list.balance') : '') : undefined
-          "
+          :in-month="months && !byAmount"
         />
-        <UiCard class="day-rows" :plain="!!accountId">
+        <UiCard class="day-rows" rows>
           <template v-for="{ tx, row, balanceAfter } in day.rows" :key="tx.id">
             <EntryForm
               v-if="cells.formEditing.value === tx.id"
@@ -182,18 +173,21 @@ watch(
 .table {
   --cols: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 170px;
 }
-.table.with-balance {
-  --cols: minmax(0, 1.7fr) minmax(0, 1fr) 150px 150px;
+/* A day's operations apart by a faint line, inset like the text. */
+.day-rows :deep(.ui-table-row + .ui-table-row)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: var(--row-pad-x);
+  left: var(--row-pad-x);
+  height: 1px;
+  background: var(--rule-soft);
 }
-/* The first day of a month, closer to the month's heading over it. */
-.day.opens :deep(.day-head) {
-  padding-top: var(--space-4);
-}
-/* A day's operations lie on one card, as the home page's blocks; on an
-   account's page, where the list is the page, on the page itself. */
-/* The form editing a row takes its place, with air around it. */
+/* A day's operations lie on one card, as the home page's blocks: days are
+   many on a page, the card keeps each together. */
+/* The form editing a row takes its place. */
 .row-form {
-  margin: var(--space-2) 0;
+  margin: 0;
 }
 /* Lined up with the page title: there is no table to indent it into. */
 .empty {
