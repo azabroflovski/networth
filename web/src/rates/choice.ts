@@ -37,16 +37,6 @@ export function mostAccountsFirst<T>(items: T[], currencyOf: (item: T) => string
   return items.toSorted((x, y) => accountsIn(currencyOf(y)) - accountsIn(currencyOf(x)));
 }
 
-// The currency most accounts are in: amounts in it go without their code
-// in lists (the sidebar, tables), the others keep it and so stand out.
-export const mainCurrency = computed(
-  () =>
-    mostAccountsFirst(
-      [...new Set(store.accounts.filter((a) => !a.archived_at).map((a) => a.currency))],
-      (c) => c,
-    )[0],
-);
-
 // Every currency to pick from, each with its name in the interface's
 // language and found by either: those of the workspace's accounts first
 // (most accounts first) with `first` before them, then the rest by code.

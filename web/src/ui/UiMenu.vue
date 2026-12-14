@@ -64,36 +64,36 @@ defineProps<{
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
       <DropdownMenuContent
-        class="ui-menu-content"
+        class="ui-popover ui-menu-content"
         :side="side ?? 'bottom'"
         :align="align ?? 'start'"
         :side-offset="4"
       >
-        <p v-if="!items.length && empty" class="ui-menu-empty">{{ empty }}</p>
+        <p v-if="!items.length && empty" class="ui-popover-empty">{{ empty }}</p>
         <template v-for="(item, i) in items" :key="i">
-          <DropdownMenuSeparator v-if="item === 'separator'" class="ui-menu-separator" />
-          <DropdownMenuLabel v-else-if="'heading' in item" class="ui-menu-heading">
+          <DropdownMenuSeparator v-if="item === 'separator'" class="ui-popover-separator" />
+          <DropdownMenuLabel v-else-if="'heading' in item" class="ui-popover-heading">
             {{ item.heading }}
           </DropdownMenuLabel>
           <DropdownMenuSub v-else-if="'items' in item">
-            <DropdownMenuSubTrigger class="ui-menu-item">
-              <component :is="item.icon" v-if="item.icon" class="ui-menu-icon" />
-              <span class="ui-menu-label">{{ item.label }}</span>
-              <span v-if="item.value" class="ui-menu-value">{{ item.value }}</span>
-              <PhCaretRight class="ui-menu-icon" />
+            <DropdownMenuSubTrigger class="ui-option">
+              <component :is="item.icon" v-if="item.icon" class="ui-option-icon" />
+              <span class="ui-option-label">{{ item.label }}</span>
+              <span v-if="item.value" class="ui-option-hint">{{ item.value }}</span>
+              <PhCaretRight class="ui-option-icon" />
             </DropdownMenuSubTrigger>
             <DropdownMenuPortal>
-              <DropdownMenuSubContent class="ui-menu-content" :side-offset="4">
-                <p v-if="!item.items.length && item.empty" class="ui-menu-empty">
+              <DropdownMenuSubContent class="ui-popover ui-menu-content" :side-offset="4">
+                <p v-if="!item.items.length && item.empty" class="ui-popover-empty">
                   {{ item.empty }}
                 </p>
                 <template v-for="(sub, j) in item.items" :key="j">
-                  <DropdownMenuLabel v-if="'heading' in sub" class="ui-menu-heading">
+                  <DropdownMenuLabel v-if="'heading' in sub" class="ui-popover-heading">
                     {{ sub.heading }}
                   </DropdownMenuLabel>
-                  <DropdownMenuItem v-else class="ui-menu-item" @select="sub.select">
-                    <span class="ui-menu-label">{{ sub.label }}</span>
-                    <PhCheck v-if="sub.checked" class="ui-menu-check" />
+                  <DropdownMenuItem v-else class="ui-option" @select="sub.select">
+                    <span class="ui-option-label">{{ sub.label }}</span>
+                    <PhCheck v-if="sub.checked" class="ui-option-check" />
                   </DropdownMenuItem>
                 </template>
               </DropdownMenuSubContent>
@@ -101,13 +101,13 @@ defineProps<{
           </DropdownMenuSub>
           <DropdownMenuItem
             v-else
-            class="ui-menu-item"
+            class="ui-option"
             :class="{ danger: item.danger }"
             @select="(event: Event) => (item.keep && event.preventDefault(), item.select())"
           >
-            <component :is="item.icon" v-if="item.icon" class="ui-menu-icon" />
-            <span class="ui-menu-label">{{ item.label }}</span>
-            <PhCheck v-if="item.checked" class="ui-menu-check" />
+            <component :is="item.icon" v-if="item.icon" class="ui-option-icon" />
+            <span class="ui-option-label">{{ item.label }}</span>
+            <PhCheck v-if="item.checked" class="ui-option-check" />
           </DropdownMenuItem>
         </template>
       </DropdownMenuContent>
@@ -164,69 +164,9 @@ defineProps<{
   width: 0.8em;
   height: 0.8em;
 }
+/* Its surface and rows: styles/popover.css. */
 .ui-menu-content {
-  z-index: 30;
   min-width: max(220px, var(--reka-dropdown-menu-trigger-width));
   max-height: min(360px, var(--reka-dropdown-menu-content-available-height));
-  overflow-y: auto;
-  padding: var(--space-1);
-  border: var(--surface-border);
-  border-radius: var(--surface-radius);
-  background: var(--raised);
-  color: var(--fg);
-  font-size: var(--text);
-  box-shadow: var(--surface-shadow);
-}
-.ui-menu-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 5px var(--space-2);
-  border-radius: 3px;
-  outline: none;
-  cursor: default;
-}
-.ui-menu-item[data-highlighted],
-.ui-menu-item[data-state="open"] {
-  background: var(--hover);
-}
-.ui-menu-icon {
-  flex: none;
-  color: var(--muted);
-}
-.ui-menu-item.danger,
-.ui-menu-item.danger .ui-menu-icon {
-  color: var(--danger);
-}
-.ui-menu-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ui-menu-value {
-  color: var(--muted);
-  white-space: nowrap;
-}
-.ui-menu-check {
-  flex: none;
-}
-.ui-menu-empty {
-  max-width: 260px;
-  margin: 0;
-  padding: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.ui-menu-heading {
-  padding: var(--space-1) var(--space-2) 2px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.ui-menu-separator {
-  height: 1px;
-  margin: var(--space-1) 0;
-  background: var(--rule);
 }
 </style>

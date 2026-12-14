@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { PhArrowRight } from "@phosphor-icons/vue";
 
-// What an empty place says. By default it is the place itself, nothing there
-// yet: a dashed frame where the content will be, saying what it will be, and
-// its one way to begin (the slot). A `line` is empty here but not everywhere,
-// and where to look instead (`action`).
+// What is not there. By default a thing that is gone (a wrong link): said
+// as a title and a quiet sentence, with the way back (the slot). A `line` is
+// empty here but not everywhere, and where to look instead (`action`). A
+// page with nothing yet has its add card (UiAddCard) instead.
 defineProps<{ title: string; text?: string; line?: boolean; action?: string }>();
 const emit = defineEmits<{ action: [] }>();
 </script>
@@ -27,15 +27,12 @@ const emit = defineEmits<{ action: [] }>();
 .ui-empty-place {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-5);
-  border: 1px dashed var(--rule-strong);
-  border-radius: var(--radius);
+  gap: var(--space-2);
 }
 h2 {
   margin: 0;
   color: var(--fg);
-  font-size: var(--text);
+  font-size: var(--text-lg);
   font-weight: 600;
 }
 p {

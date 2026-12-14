@@ -1,0 +1,123 @@
+/* What drops down or pops up from a control (a menu, a select, a combobox's
+   list, the tags, the quick days): one surface and one row for all. The
+   surface floats above the page (no frame in light, a faint edge in dark);
+   the rows are as roomy and rounded as the controls they come from. A
+   chosen row is ticked in the accent, not set in bold: the word keeps its
+   width. Classes, since the content is portalled to body. */
+.ui-popover {
+  z-index: 30;
+  overflow-y: auto;
+  padding: 6px;
+  border: var(--surface-border);
+  border-radius: var(--surface-radius);
+  background: var(--raised);
+  color: var(--fg);
+  font-size: var(--text);
+  box-shadow: var(--surface-shadow);
+}
+
+.ui-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--option-h);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  outline: none;
+  cursor: default;
+}
+button.ui-option {
+  cursor: pointer;
+}
+.ui-option[data-highlighted],
+.ui-option[data-state="open"],
+button.ui-option:hover {
+  background: var(--hover);
+}
+.ui-option[data-disabled] {
+  color: var(--muted);
+}
+.ui-option.danger,
+.ui-option.danger .ui-option-icon {
+  color: var(--danger);
+}
+.ui-option-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+.ui-option-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* What a row adds on its right: a balance, a currency's name, a value. */
+.ui-option-hint {
+  flex: none;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ui-option-check {
+  display: inline-flex;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: var(--accent);
+}
+.ui-option-check svg {
+  width: 100%;
+  height: 100%;
+}
+.ui-option-hint + .ui-option-check {
+  margin-left: 0;
+}
+/* What takes a choice back ("Без категории"): quiet. */
+.ui-option.quiet {
+  color: var(--muted);
+}
+
+.ui-popover-heading {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+.ui-popover-separator {
+  height: 1px;
+  margin: 6px var(--space-3);
+  background: var(--rule);
+}
+.ui-popover-empty {
+  max-width: 280px;
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-meta);
+  text-align: center;
+}
+/* A search at the top of a long list: a filled field, as a form's. */
+.ui-popover-search {
+  width: 100%;
+  height: var(--option-h);
+  margin-bottom: 6px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--field);
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+.ui-popover-search::placeholder {
+  color: var(--muted);
+}

@@ -1,8 +1,9 @@
 <script setup lang="ts" generic="T extends string">
-import { PhCaretDown } from "@phosphor-icons/vue";
+import { PhCaretDown, PhCheck } from "@phosphor-icons/vue";
 import {
   SelectContent,
   SelectItem,
+  SelectItemIndicator,
   SelectItemText,
   SelectPortal,
   SelectRoot,
@@ -33,16 +34,22 @@ defineOptions({ inheritAttrs: false });
       <PhCaretDown class="chevron" :size="12" />
     </SelectTrigger>
     <SelectPortal>
-      <SelectContent class="ui-select-content" position="popper" :side-offset="2" align="start">
-        <SelectViewport class="ui-select-viewport">
+      <SelectContent
+        class="ui-popover ui-select-content"
+        position="popper"
+        :side-offset="2"
+        align="start"
+      >
+        <SelectViewport>
           <SelectItem
             v-for="option in options"
             :key="option.value"
             :value="option.value"
-            class="ui-select-item"
+            class="ui-option"
           >
-            <SelectItemText>{{ option.label }}</SelectItemText>
-            <span v-if="option.hint" class="ui-select-hint">{{ option.hint }}</span>
+            <SelectItemText class="ui-option-label">{{ option.label }}</SelectItemText>
+            <span v-if="option.hint" class="ui-option-hint">{{ option.hint }}</span>
+            <SelectItemIndicator class="ui-option-check"><PhCheck /></SelectItemIndicator>
           </SelectItem>
         </SelectViewport>
       </SelectContent>
@@ -59,7 +66,7 @@ defineOptions({ inheritAttrs: false });
   width: 100%;
   min-width: 0;
   height: var(--control-h);
-  padding: 0 var(--space-2);
+  padding: var(--field-pad-top, 0) var(--field-pad-x) 0;
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: var(--field);
@@ -90,42 +97,11 @@ defineOptions({ inheritAttrs: false });
 </style>
 
 <style>
-/* Unscoped: content is portalled to body. */
+/* Unscoped: content is portalled to body; its surface and rows are
+   styles/popover.css. As wide as the field, never narrow under a short
+   word. */
 .ui-select-content {
-  z-index: 30;
-  /* As wide as the field, and never narrow under a short word. */
   min-width: max(var(--reka-select-trigger-width), 12rem);
   max-height: min(320px, var(--reka-select-content-available-height));
-  overflow: auto;
-  border: var(--surface-border);
-  border-radius: var(--surface-radius);
-  background: var(--raised);
-  color: var(--fg);
-  font-size: var(--text);
-  box-shadow: var(--surface-shadow);
-}
-.ui-select-viewport {
-  padding: var(--space-1);
-}
-.ui-select-item {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: 5px var(--space-2);
-  border-radius: 3px;
-  outline: none;
-  cursor: default;
-}
-.ui-select-item:focus-visible {
-  outline: none;
-}
-.ui-select-item[data-highlighted] {
-  background: var(--hover);
-}
-.ui-select-item[data-state="checked"] {
-  font-weight: 600;
-}
-.ui-select-hint {
-  color: var(--muted);
 }
 </style>

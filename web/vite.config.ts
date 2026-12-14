@@ -7,7 +7,7 @@ const { version } = JSON.parse(readFileSync(new URL("./package.json", import.met
 
 export default defineConfig({
   plugins: [vue()],
-  // The app version, shown in the settings.
+  // The app version, shown at the sidebar's foot.
   define: { "import.meta.env.APP_VERSION": JSON.stringify(version) },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },

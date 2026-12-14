@@ -5,7 +5,9 @@ import { failedToLoad, notice, noticeAction, noticeKind, runNoticeAction } from 
 import { useRoute, useRouter } from "vue-router";
 import { t } from "@/lib/i18n";
 import NewAccountDialog, { newAccountDialog } from "@/accounts/NewAccountDialog.vue";
+import AppLogo from "@/app/AppLogo.vue";
 import AppSidebar from "@/app/AppSidebar.vue";
+import AccountMenu from "@/app/sidebar/AccountMenu.vue";
 import CommandPalette from "@/command/CommandPalette.vue";
 import ConfirmDialog from "@/ui/ConfirmDialog.vue";
 import SettingsDialog from "./settings/SettingsDialog.vue";
@@ -30,6 +32,14 @@ const closeOnEsc = (event: KeyboardEvent) => event.key === "Escape" && (drawer.v
 onMounted(() => window.addEventListener("keydown", closeOnEsc));
 onUnmounted(() => window.removeEventListener("keydown", closeOnEsc));
 
+// The logo over the sidebar scrolls away with the page, as Yandex ID's; the
+// pages sit under what is left of it and rise as it goes, the foot stays put.
+const BRAND_H = 72;
+const brandShown = ref(BRAND_H);
+const trackBrand = () => (brandShown.value = Math.max(0, BRAND_H - window.scrollY));
+onMounted(() => window.addEventListener("scroll", trackBrand, { passive: true }));
+onUnmounted(() => window.removeEventListener("scroll", trackBrand));
+
 watch(
   () => session.workspaceId,
   async (id) => {
@@ -46,7 +56,11 @@ watch(
 
 <template>
   <RouterView v-if="route.meta.public || route.meta.open || (route.meta.bare && session.user)" />
-  <div v-else-if="session.user" class="app">
+  <div
+    v-else-if="session.user"
+    class="app"
+    :style="{ '--brand-h': `${BRAND_H}px`, '--brand-shown': `${brandShown}px` }"
+  >
     <header class="topbar">
       <button
         type="button"
@@ -65,7 +79,11 @@ watch(
       >
         <PhMagnifyingGlass />
       </button>
+      <AccountMenu compact />
     </header>
+    <RouterLink :to="{ name: 'home' }" class="app-brand" :aria-label="t('nav.home')">
+      <AppLogo />
+    </RouterLink>
     <AppSidebar :class="{ open: drawer }" />
     <div v-if="drawer" class="scrim" @click="drawer = false" />
     <main class="content">
@@ -99,15 +117,43 @@ watch(
 
 <style scoped>
 .app {
+  --sidebar-w: 224px;
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   min-height: 100vh;
 }
+/* The logo on top of the sidebar's column, scrolling away with the page. */
+.app-brand {
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  height: var(--brand-h);
+  padding: 0 calc(6px + var(--space-4));
+  background: var(--bg);
+  text-decoration: none;
+}
+/* The sidebar beside the page, as tall as the window from its very top,
+   held in view as the page scrolls: the pages start under what is left of
+   the logo, the foot stays at the window's bottom. */
+.app > .sidebar {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  height: 100vh;
+  padding-top: calc(var(--brand-shown) + var(--space-2));
+}
 .content {
+  grid-column: 2;
+  grid-row: 1 / -1;
   width: 100%;
   max-width: 1040px;
-  margin-inline: auto;
-  padding: var(--space-5) var(--space-6) var(--space-6);
+  /* Centered on the window, not beside the sidebar, while there is room. */
+  margin-left: max(0px, calc((100vw - 1040px) / 2 - var(--sidebar-w)));
+  margin-right: auto;
+  padding: var(--space-6) var(--space-6) var(--space-6);
   container-type: inline-size;
 }
 .topbar {
@@ -118,6 +164,9 @@ watch(
   .app {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
+  }
+  .app-brand {
+    display: none;
   }
   .topbar {
     position: sticky;
@@ -160,6 +209,7 @@ watch(
     top: 0;
     left: 0;
     z-index: 19;
+    height: 100vh;
     display: none;
     width: min(300px, 85vw);
     background: var(--raised);
@@ -171,10 +221,15 @@ watch(
     position: fixed;
     inset: 0;
     z-index: 18;
-    background: rgb(0 0 0 / 0.28);
+    background: var(--scrim);
   }
   .content {
+    grid-column: 1;
+    grid-row: 2;
     padding: var(--space-4) var(--space-4) var(--space-6);
+  }
+  .app > .sidebar {
+    padding-top: var(--space-2);
   }
 }
 /* Above everything, open dialogs too. One look for news and failures; a

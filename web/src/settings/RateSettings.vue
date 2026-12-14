@@ -5,7 +5,7 @@ import { useRoute, useRouter } from "vue-router";
 import type { Rate, Rates } from "@/lib/api/types";
 import { clearRate, currencyRates, setRate } from "@/workspace/rates";
 import { refresh } from "@/workspace/load";
-import { locale, t } from "@/lib/i18n";
+import { locale, sentences, t } from "@/lib/i18n";
 import { retryText, useJob, when } from "@/workspace/jobs";
 import { failedToLoad, failedToSave } from "@/app/notice";
 import { rateSource } from "@/rates/describe";
@@ -81,7 +81,8 @@ const status = computed(() => {
   if (!j) return "";
   if (j.running) return t("rates.status.running");
   if (!j.last_run_at) return t("rates.status.never");
-  if (j.failed) return `${t("rates.status.failed", { when: when(j.last_run_at) })} ${retryText(j)}`;
+  if (j.failed)
+    return sentences(t("rates.status.failed", { when: when(j.last_run_at) }), retryText(j));
   return t("rates.status.done", { when: when(j.last_run_at) });
 });
 </script>

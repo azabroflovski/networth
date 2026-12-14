@@ -28,7 +28,7 @@ async function save(debt: DebtValues) {
 </script>
 
 <template>
-  <UiDialog v-model:open="open" :title="t('debt.new_title')">
-    <DebtForm :save="save" :cancel="t('edit.cancel')" @cancel="open = false" />
+  <UiDialog v-model:open="open" :title="t('debt.new_title')" narrow>
+    <DebtForm :save="save" />
   </UiDialog>
 </template>

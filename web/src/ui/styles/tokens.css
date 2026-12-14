@@ -2,22 +2,24 @@
   --bg: oklch(100% 0 0);
   /* What floats above the page: menus, dialogs, popovers. */
   --raised: oklch(100% 0 0);
-  --hover: oklch(0% 0 0 / 0.04);
+  /* The greys are cool, a blue-violet tint (as Yandex ID's), not neutral:
+     softer beside the ink-blue text. */
+  --hover: rgb(180 184 204 / 0.14);
   /* A row of a long list under the pointer: quieter than a control. */
-  --hover-soft: oklch(0% 0 0 / 0.022);
+  --hover-soft: rgb(180 184 204 / 0.08);
   /* Hover on something already on --hover (a grey panel). */
-  --hover-strong: oklch(0% 0 0 / 0.07);
-  --fg: oklch(23.2% 0.0038 286.1);
+  --hover-strong: rgb(180 184 204 / 0.26);
+  --fg: rgb(38 38 51);
   /* What a line says besides its main word (a row's category and account,
      a period's figures): readable, not competing. Muted is for the truly
      incidental (hints, placeholders, column labels). */
-  --secondary: oklch(38.6% 0.006 286);
-  --muted: oklch(54% 0.0077 286.1);
+  --secondary: rgb(82 84 104);
+  --muted: rgb(133 136 158);
   /* Fields are filled, not framed: a translucent shade, so a field stays a
      little darker than whatever it sits on; while typing it keeps its fill
      and only its frame turns the accent. */
-  --field: oklch(0% 0 0 / 0.04);
-  --field-hover: oklch(0% 0 0 / 0.065);
+  --field: rgb(180 184 204 / 0.16);
+  --field-hover: rgb(180 184 204 / 0.26);
   --field-focus: var(--field);
   /* A value changed in place, under the pointer: the fill of the field it
      opens into. A table's row, lit itself, makes it a framed window instead. */
@@ -31,8 +33,8 @@
   --ring-danger: color-mix(in oklch, var(--danger) 55%, transparent);
   --ring-width: 2px;
   --ring-offset: 2px;
-  --rule: oklch(92.3% 0.0067 286.3);
-  --rule-strong: oklch(86.2% 0.0068 286.3);
+  --rule: rgb(229 230 237);
+  --rule-strong: rgb(214 216 226);
   /* The line under text one can click: pale, set a little below it. */
   --link-line: var(--rule-strong);
   --link-offset: 0.25em;
@@ -72,6 +74,8 @@
   --space-6: 40px;
 
   --control-h: 40px;
+  /* Where a field's text starts from its edge; a form's fields more. */
+  --field-pad-x: var(--space-2);
   /* A small control: an icon button by a title or in a field, a row's own. */
   --control-h-sm: 32px;
   /* A control on the page's ground (a toolbar's search, period, chips; a
@@ -86,6 +90,8 @@
      the column; where the browser cannot size it, the column. */
   --inline-min-w: 8ch;
   --row-h: 52px;
+  /* A row of what drops down from a control (styles/popover.css). */
+  --option-h: 40px;
   /* A page of one list reads in a column this wide (UiColumn). */
   --column-w: 560px;
   /* A row's band reaches this far past the column on either side, so its
@@ -98,18 +104,27 @@
      on hover round more. */
   --radius-lg: 16px;
   /* A tile of a page's section (the accounts on the home page). */
-  --radius-xl: 20px;
+  --radius-xl: 24px;
   /* What floats over the page (popovers, menus, lists, cards, dialogs): one
-     look for all, softly rounded as boxes are; a deeper shadow for windows. */
+     look for all, softly rounded as boxes are, held up by a soft shadow, no
+     frame; a deeper shadow for windows. */
   --surface-radius: var(--radius-lg);
-  --surface-border: 1px solid var(--rule);
-  --surface-shadow: 0 8px 24px oklch(0% 0 0 / 0.12);
+  --surface-border: 0;
+  --surface-shadow: 0 2px 6px oklch(0% 0 0 / 0.04), 0 12px 32px oklch(0% 0 0 / 0.12);
   --surface-shadow-lg: 0 16px 48px oklch(0% 0 0 / 0.14);
+  /* Under a dialog or the drawer: the page dimmed. */
+  --scrim: oklch(0% 0 0 / 0.24);
   /* A line that only parts rows, softer than --rule; follows the theme. */
   --rule-soft: color-mix(in oklch, var(--rule) 60%, transparent);
+  /* The line between rows on a card (lists, a day's operations): off for
+     now, the rows parted by air; var(--rule-soft) brings it back. */
+  --row-rule: transparent;
   /* A tile's soft grey ground, a step darker under the pointer. */
-  --tile: oklch(97.8% 0.0022 286.3);
-  --tile-hover: oklch(95.9% 0.0029 286.3);
+  --tile: rgb(245 245 248);
+  --tile-hover: rgb(237 238 243);
+
+  --logo: url("/logo/logo.svg");
+  --logo-mark: url("/logo/mark-blue-bare.svg");
 
   color-scheme: light;
 }
@@ -119,52 +134,77 @@
    is repeated because CSS cannot name it once. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: oklch(22.7% 0.0038 286.1);
-    --raised: oklch(29.4% 0.0036 286.2);
-    --hover: oklch(100% 0 0 / 0.06);
-    --hover-soft: oklch(100% 0 0 / 0.035);
-    --hover-strong: oklch(100% 0 0 / 0.1);
-    --field: oklch(0% 0 0 / 0.22);
-    --field-hover: oklch(0% 0 0 / 0.3);
-    --fg: oklch(96.3% 0.0066 286.3);
-    --secondary: oklch(82.2% 0.008 286);
-    --muted: oklch(68.2% 0.0102 286.1);
-    --rule: oklch(34.1% 0.0034 286.2);
-    --rule-strong: oklch(40.2% 0.0033 286.3);
-    --tile: oklch(26.5% 0.0038 286.1);
-    --tile-hover: oklch(29.8% 0.0038 286.1);
-    --accent: oklch(68.5% 0.1681 256);
-    --accent-fg: oklch(18.6% 0.0294 259.8);
-    --income: oklch(72.6% 0.1643 149.5);
-    --fresh: color-mix(in oklch, var(--income) 8%, transparent);
-    --danger: oklch(70.7% 0.1847 25.9);
-    --danger-fg: oklch(22.7% 0.0038 286.1);
+    /* Height is lightness: the page lowest, cards a step up, what floats
+       (menus, dialogs) higher still; shadows barely show on dark, so they
+       deepen and floating surfaces get a faint light edge. Never pure black
+       or white: the ground a dark grey with the accent's cool tint, text
+       off-white. Colours lighter and calmer than in light, so they do not
+       glow: the accent, income and danger. */
+    --bg: oklch(17.5% 0.008 268);
+    --tile: oklch(21.5% 0.009 268);
+    --tile-hover: oklch(24.5% 0.01 268);
+    --raised: oklch(24% 0.01 268);
+    --hover: oklch(85% 0.02 268 / 0.07);
+    --hover-soft: oklch(85% 0.02 268 / 0.045);
+    --hover-strong: oklch(85% 0.02 268 / 0.12);
+    --field: oklch(85% 0.02 268 / 0.075);
+    --field-hover: oklch(85% 0.02 268 / 0.11);
+    --fg: oklch(93% 0.006 268);
+    --secondary: oklch(79% 0.012 268);
+    --muted: oklch(64% 0.016 268);
+    --rule: oklch(29% 0.01 268);
+    --rule-strong: oklch(35% 0.012 268);
+    --accent: oklch(71% 0.15 258);
+    --accent-fg: oklch(18% 0.03 258);
+    --income: oklch(75% 0.15 150);
+    --fresh: color-mix(in oklch, var(--income) 10%, transparent);
+    --danger: oklch(71% 0.17 25);
+    --danger-fg: oklch(17.5% 0.008 268);
+    --surface-border: 1px solid oklch(100% 0 0 / 0.08);
+    --surface-shadow: 0 8px 24px oklch(0% 0 0 / 0.45);
+    --surface-shadow-lg: 0 16px 48px oklch(0% 0 0 / 0.55);
+    --scrim: oklch(0% 0 0 / 0.55);
+
+    --logo: url("/logo/logo-light.svg");
+    --logo-mark: url("/logo/mark-light-blue-bare.svg");
 
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: oklch(22.7% 0.0038 286.1);
-  --raised: oklch(29.4% 0.0036 286.2);
-  --hover: oklch(100% 0 0 / 0.06);
-  --hover-soft: oklch(100% 0 0 / 0.035);
-  --hover-strong: oklch(100% 0 0 / 0.1);
-  --field: oklch(0% 0 0 / 0.22);
-  --field-hover: oklch(0% 0 0 / 0.3);
-  --fg: oklch(96.3% 0.0066 286.3);
-  --secondary: oklch(82.2% 0.008 286);
-  --muted: oklch(68.2% 0.0102 286.1);
-  --rule: oklch(34.1% 0.0034 286.2);
-  --rule-strong: oklch(40.2% 0.0033 286.3);
-  --tile: oklch(26.5% 0.0038 286.1);
-  --tile-hover: oklch(29.8% 0.0038 286.1);
-  --accent: oklch(68.5% 0.1681 256);
-  --accent-fg: oklch(18.6% 0.0294 259.8);
-  --income: oklch(72.6% 0.1643 149.5);
-  --fresh: color-mix(in oklch, var(--income) 8%, transparent);
-  --danger: oklch(70.7% 0.1847 25.9);
-  --danger-fg: oklch(22.7% 0.0038 286.1);
+  /* Height is lightness: the page lowest, cards a step up, what floats
+     (menus, dialogs) higher still; shadows barely show on dark, so they
+     deepen and floating surfaces get a faint light edge. Never pure black
+     or white: the ground a dark grey with the accent's cool tint, text
+     off-white. Colours lighter and calmer than in light, so they do not
+     glow: the accent, income and danger. */
+  --bg: oklch(17.5% 0.008 268);
+  --tile: oklch(21.5% 0.009 268);
+  --tile-hover: oklch(24.5% 0.01 268);
+  --raised: oklch(24% 0.01 268);
+  --hover: oklch(85% 0.02 268 / 0.07);
+  --hover-soft: oklch(85% 0.02 268 / 0.045);
+  --hover-strong: oklch(85% 0.02 268 / 0.12);
+  --field: oklch(85% 0.02 268 / 0.075);
+  --field-hover: oklch(85% 0.02 268 / 0.11);
+  --fg: oklch(93% 0.006 268);
+  --secondary: oklch(79% 0.012 268);
+  --muted: oklch(64% 0.016 268);
+  --rule: oklch(29% 0.01 268);
+  --rule-strong: oklch(35% 0.012 268);
+  --accent: oklch(71% 0.15 258);
+  --accent-fg: oklch(18% 0.03 258);
+  --income: oklch(75% 0.15 150);
+  --fresh: color-mix(in oklch, var(--income) 10%, transparent);
+  --danger: oklch(71% 0.17 25);
+  --danger-fg: oklch(17.5% 0.008 268);
+  --surface-border: 1px solid oklch(100% 0 0 / 0.08);
+  --surface-shadow: 0 8px 24px oklch(0% 0 0 / 0.45);
+  --surface-shadow-lg: 0 16px 48px oklch(0% 0 0 / 0.55);
+  --scrim: oklch(0% 0 0 / 0.55);
+  --logo: url("/logo/logo-light.svg");
+  --logo-mark: url("/logo/mark-light-blue-bare.svg");
 
   color-scheme: dark;
 }
@@ -183,6 +223,7 @@
   --control-h: 32px;
   --control-h-sm: 26px;
   --row-h: 40px;
+  --option-h: 34px;
   --space-5: 24px;
   --space-6: 32px;
 }
@@ -196,6 +237,7 @@
   --control-h: 44px;
   --control-h-sm: 36px;
   --row-h: 58px;
+  --option-h: 46px;
   --space-5: 32px;
   --space-6: 48px;
 }

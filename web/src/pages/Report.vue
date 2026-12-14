@@ -1,32 +1,31 @@
 <script setup lang="ts">
-import { PhPlus } from "@phosphor-icons/vue";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { newAccountDialog } from "@/accounts/NewAccountDialog.vue";
 import { isOpenOwn } from "@/accounts/own";
 import { formatDate, monthRange } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
-import PeriodSwitch from "@/period/PeriodSwitch.vue";
 import { usePeriod } from "@/period/period";
 import CategoriesSection from "@/report/CategoriesSection.vue";
-import FlowSection from "@/report/FlowSection.vue";
+import FlowRow from "@/report/FlowRow.vue";
 import ReportScope from "@/report/ReportScope.vue";
 import { useReport } from "@/report/useReport";
 import { capital } from "@/report/words";
-import WorthSection from "@/report/WorthSection.vue";
+import WorthHead from "@/report/WorthHead.vue";
 import EmptyMonth from "@/transactions/EmptyMonth.vue";
-import UiButton from "@/ui/UiButton.vue";
+import UiAddCard from "@/ui/UiAddCard.vue";
 import UiCallout from "@/ui/UiCallout.vue";
-import UiEmpty from "@/ui/UiEmpty.vue";
 import UiLink from "@/ui/UiLink.vue";
 import UiLoading from "@/ui/UiLoading.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 import { store } from "@/workspace/store";
 
-// The period at a glance: figures in their places, short ("57,2 млн", the
-// exact one on hover), and under each block at most one sentence on what
-// they mean, with at most one figure in it and none repeated from beside it.
-// Before the two parts, what needs doing for the report to be whole.
+// From the outcome to its detail: under the title the chips of what it
+// counts (period, accounts, currency); then the net worth at the period's
+// end, how it moved and its months; what came, went and is left, three
+// figures; what needs doing for the report to be whole; where the money
+// went (and came from, if from more than one place). A column, as the
+// home page.
 const router = useRouter();
 const route = useRoute();
 const { set: setPeriod } = usePeriod();
@@ -55,76 +54,92 @@ const nothing = computed(
 </script>
 
 <template>
-  <UiPageHeader>
-    {{ t("nav.report") }}
-    <template v-if="store.hasTransactions !== false" #subtitle><ReportScope :r="r" /></template>
-    <template #actions>
-      <PeriodSwitch v-if="store.hasTransactions !== false" allow-all-time />
+  <div class="page">
+    <UiPageHeader class="title">{{ t("nav.report") }}</UiPageHeader>
+    <!-- Nothing yet: what the report will be, and the first step towards it,
+         an account before anything can be written. -->
+    <template v-if="store.hasTransactions === false">
+      <UiAddCard
+        v-if="hasAccount"
+        :title="t('action.record_one')"
+        :hint="t('empty.report_text')"
+        @click="router.push({ name: 'transactions', query: { entry: 'new' } })"
+      />
+      <UiAddCard
+        v-else
+        :title="t('account.new_title')"
+        :hint="t('empty.report_no_account')"
+        @click="newAccountDialog.open = true"
+      />
     </template>
-  </UiPageHeader>
-  <!-- Nothing yet: what the report will be, and the first step towards it,
-       an account before anything can be written. -->
-  <UiEmpty
-    v-if="store.hasTransactions === false"
-    :title="t('empty.report')"
-    :text="t(hasAccount ? 'empty.report_text' : 'empty.report_no_account')"
-  >
-    <UiButton
-      v-if="hasAccount"
-      variant="primary"
-      @click="router.push({ name: 'transactions', query: { entry: 'new' } })"
-    >
-      <PhPlus /> {{ t("empty.write") }}
-    </UiButton>
-    <UiButton v-else variant="primary" @click="newAccountDialog.open = true">
-      <PhPlus /> {{ t("empty.add_account") }}
-    </UiButton>
-  </UiEmpty>
-  <!-- Before history began: say so, and where it begins. -->
-  <p v-else-if="beforeStart" class="before">
-    {{ t("report.before_start", { day: formatDate(startedOn!, locale) }) }}
-    <UiLink arrow @click="setPeriod(monthRange(startedOn!.slice(0, 7)))">{{
-      t("report.to_start")
-    }}</UiLink>
-  </p>
-  <EmptyMonth
-    v-else-if="!started || nothing"
-    :title="
-      capital(t(started ? 'report.empty_period' : 'report.empty_future', { period: periodTitle }))
-    "
-  />
-  <UiLoading v-else-if="!report" />
-  <div v-else class="report">
-    <!-- What needs doing for the report to be whole: one thing at a time. -->
-    <UiCallout
-      v-if="missing.length"
-      :action="t('callout.add_rate')"
-      :to="{ query: { ...route.query, settings: 'rates' } }"
-    >
-      {{ t("callout.no_rate", { codes: missing.join(", ") }) }}
-    </UiCallout>
-    <UiCallout
-      v-else-if="unsorted"
-      :action="t('report.sort_out')"
-      :to="{ name: 'transactions', query: { category: 'none', ...range } }"
-    >
-      {{ t("callout.unsorted", { n: unsorted }) }}
-    </UiCallout>
-    <FlowSection :r="r" />
-    <WorthSection :r="r" />
-    <CategoriesSection :r="r" />
+    <template v-else>
+      <ReportScope :r="r" class="scope" />
+      <!-- Before history began: say so, and where it begins. -->
+      <p v-if="beforeStart" class="before">
+        {{ t("report.before_start", { day: formatDate(startedOn!, locale) }) }}
+        <UiLink arrow @click="setPeriod(monthRange(startedOn!.slice(0, 7)))">{{
+          t("report.to_start")
+        }}</UiLink>
+      </p>
+      <EmptyMonth
+        v-else-if="!started || nothing"
+        :title="
+          capital(
+            t(started ? 'report.empty_period' : 'report.empty_future', { period: periodTitle }),
+          )
+        "
+      />
+      <UiLoading v-else-if="!report" />
+      <div v-else class="report">
+        <WorthHead :r="r" />
+        <FlowRow :r="r" class="flow" />
+        <!-- What needs doing for the report to be whole: one thing at a time. -->
+        <UiCallout
+          v-if="missing.length"
+          :action="t('callout.add_rate')"
+          :to="{ query: { ...route.query, settings: 'rates' } }"
+        >
+          {{ t("callout.no_rate", { codes: missing.join(", ") }) }}
+        </UiCallout>
+        <UiCallout
+          v-else-if="unsorted"
+          :action="t('report.sort_out')"
+          :to="{ name: 'transactions', query: { category: 'none', ...range } }"
+        >
+          {{ t("callout.unsorted", { n: unsorted }) }}
+        </UiCallout>
+        <CategoriesSection :r="r" />
+      </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
-/* Rows across the page's width, each a section under its title: what the
-   period did, what there is, where the money went, where it came from. */
+/* A column as wide as the home page's: the sentence reads, the chart fits. */
+.page {
+  max-width: 640px;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+.page .title {
+  margin-bottom: var(--space-3);
+}
+.scope {
+  margin-bottom: var(--space-5);
+}
 .report {
   display: flex;
   flex-direction: column;
+  gap: var(--space-4);
+}
+.report :deep(.ui-section) {
+  margin-top: var(--space-3);
 }
 .report > :first-child {
   margin-top: 0;
+}
+.flow {
+  margin-top: var(--space-4);
 }
 .before {
   margin: 0;

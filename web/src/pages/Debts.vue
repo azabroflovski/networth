@@ -5,24 +5,27 @@ import { shownBalance } from "@/accounts/own";
 import type { Account } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
 import { isZero } from "@/lib/money";
+import { plain, type State, stateOf } from "@/people/debt";
 import NewDebtDialog from "@/people/NewDebtDialog.vue";
-import UiAddButton from "@/ui/UiAddButton.vue";
+import UiAddCard from "@/ui/UiAddCard.vue";
 import UiCollapsible from "@/ui/UiCollapsible.vue";
 import UiColumn from "@/ui/UiColumn.vue";
-import UiMoney from "@/ui/UiMoney.vue";
-import UiNote from "@/ui/UiNote.vue";
-import UiPageHeader from "@/ui/UiPageHeader.vue";
 import UiList from "@/ui/UiList.vue";
 import UiListItem from "@/ui/UiListItem.vue";
+import UiMoney from "@/ui/UiMoney.vue";
+import UiPageHeader from "@/ui/UiPageHeader.vue";
+import UiSection from "@/ui/UiSection.vue";
 import { store } from "@/workspace/store";
 
-// What is owed: one row per person, a balance per currency (plus when they
-// owe me), and the loans. Those with nothing owed wait under "settled".
+// What is owed, adding a debt first, as a card. Then two cards: who owes
+// me, and whom I owe (the loans too), the amounts without a sign: the title
+// says which way. A person goes by their first currency; another one owed
+// the other way keeps its sign. Those with nothing owed wait under
+// "settled".
 const router = useRouter();
 const creating = ref(false);
 
 const active = computed(() => store.accounts.filter((a) => !a.archived_at));
-const loans = computed(() => active.value.filter((a) => a.type === "loan"));
 const everyone = computed(() =>
   store.people
     .map((person) => ({
@@ -32,60 +35,87 @@ const everyone = computed(() =>
     }))
     .filter((row) => row.known),
 );
-const people = computed(() => everyone.value.filter((row) => row.accounts.length));
+const owing = (state: State) =>
+  everyone.value.filter((row) => row.accounts[0] && stateOf(row.accounts[0].balance) === state);
+const owesMe = computed(() => owing("owes_me"));
+const iOwe = computed(() => owing("i_owe"));
+const loans = computed(() => active.value.filter((a) => a.type === "loan"));
 const settled = computed(() => everyone.value.filter((row) => !row.accounts.length));
 
-const owesMe = (accounts: Account[]) => !accounts[0]!.balance.startsWith("-");
+const amount = (a: Account, state: State) =>
+  stateOf(a.balance) === state ? plain(a.balance) : a.balance;
 </script>
 
 <template>
   <UiColumn>
-    <UiPageHeader>
-      {{ t("sidebar.debts") }}
-      <template #actions>
-        <UiAddButton :label="t('debt.new_title')" collapse @click="creating = true" />
-      </template>
-    </UiPageHeader>
+    <UiPageHeader>{{ t("sidebar.debts") }}</UiPageHeader>
 
-    <UiNote v-if="!people.length && !loans.length">
-      {{ settled.length ? t("sidebar.no_debts_now") : t("sidebar.no_debts") }}
-    </UiNote>
-    <UiList plain v-if="people.length || loans.length">
-      <UiListItem
-        v-for="{ person, accounts } in people"
-        :key="person.id"
-        :to="{ name: 'person', params: { id: person.id } }"
-        :title="person.name"
-        :meta="t(owesMe(accounts) ? 'person.after.owes_me' : 'person.after.i_owe')"
-      >
-        <UiMoney
-          v-for="a in accounts"
+    <UiAddCard
+      :title="t('debt.new')"
+      :hint="everyone.length || loans.length ? undefined : t('debts.empty')"
+      @click="creating = true"
+    />
+
+    <UiSection v-if="owesMe.length" :title="t('person.owes_me')">
+      <UiList>
+        <UiListItem
+          v-for="{ person, accounts } in owesMe"
+          :key="person.id"
+          :to="{ name: 'person', params: { id: person.id } }"
+          :title="person.name"
+        >
+          <UiMoney
+            v-for="a in accounts"
+            :key="a.id"
+            format="full"
+            :value="amount(a, 'owes_me')"
+            :currency="a.currency"
+            code
+          />
+        </UiListItem>
+      </UiList>
+    </UiSection>
+
+    <UiSection v-if="iOwe.length || loans.length" :title="t('person.i_owe')">
+      <UiList>
+        <UiListItem
+          v-for="{ person, accounts } in iOwe"
+          :key="person.id"
+          :to="{ name: 'person', params: { id: person.id } }"
+          :title="person.name"
+        >
+          <UiMoney
+            v-for="a in accounts"
+            :key="a.id"
+            format="full"
+            :value="amount(a, 'i_owe')"
+            :currency="a.currency"
+            code
+          />
+        </UiListItem>
+        <UiListItem
+          v-for="a in loans"
           :key="a.id"
-          format="full"
-          :value="shownBalance(a)"
-          :currency="a.currency"
-          code
-        />
-      </UiListItem>
-      <UiListItem
-        v-for="a in loans"
-        :key="a.id"
-        :to="{ name: 'account', params: { id: a.id } }"
-        :title="a.name"
-        :meta="t('account_type.loan')"
-      >
-        <UiMoney format="full" :value="shownBalance(a)" :currency="a.currency" code />
-      </UiListItem>
-    </UiList>
+          :to="{ name: 'account', params: { id: a.id } }"
+          :title="a.name"
+          :meta="t('account_type.loan')"
+        >
+          <UiMoney format="full" :value="plain(shownBalance(a))" :currency="a.currency" code />
+        </UiListItem>
+      </UiList>
+    </UiSection>
 
-    <UiCollapsible v-if="settled.length" :label="t('sidebar.settled', { count: settled.length })">
-      <UiList plain>
+    <UiCollapsible
+      v-if="settled.length"
+      class="settled"
+      :label="t('sidebar.settled', { count: settled.length })"
+    >
+      <UiList>
         <UiListItem
           v-for="{ person } in settled"
           :key="person.id"
           :to="{ name: 'person', params: { id: person.id } }"
           :title="person.name"
-          :meta="t('person.after.settled')"
           quiet
         />
       </UiList>
@@ -97,3 +127,9 @@ const owesMe = (accounts: Account[]) => !accounts[0]!.balance.startsWith("-");
     />
   </UiColumn>
 </template>
+
+<style scoped>
+.settled {
+  margin-top: var(--space-5);
+}
+</style>

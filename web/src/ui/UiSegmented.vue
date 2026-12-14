@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string">
-// A switch between two or three answers to one question: "Мне должны | Я должен".
+// A switch between a few answers to one question: "Мне должны | Я должен",
+// an operation's kind.
 defineProps<{ options: { value: T; label: string }[] }>();
 const model = defineModel<T>({ required: true });
 </script>

@@ -22,12 +22,6 @@ async function save(values: NewRecurring) {
     :title="recurring ? t('recurring.edit_title') : t('recurring.new_title')"
     @open-auto-focus="(e: Event) => e.preventDefault()"
   >
-    <RecurringForm
-      :key="recurring?.id"
-      :recurring="recurring"
-      :save="save"
-      :cancel="t('edit.cancel')"
-      @cancel="open = false"
-    />
+    <RecurringForm :key="recurring?.id" :recurring="recurring" :save="save" />
   </UiDialog>
 </template>

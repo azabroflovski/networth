@@ -60,7 +60,7 @@ defineExpose({ focus: () => input.value?.focus() });
   width: 100%;
   min-width: 0;
   height: var(--control-h);
-  padding: 0 var(--space-2);
+  padding: var(--field-pad-top, 0) var(--field-pad-x) 0;
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: var(--field);

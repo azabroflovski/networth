@@ -74,6 +74,6 @@ export function when(at: string): string {
   return t("jobs.at", { date, time: time(at) });
 }
 
-// "Попробуем снова в 09:21." after a failed run that will be retried.
+// "Попробуем снова в 09:21" after a failed run that will be retried.
 export const retryText = (job: JobStatus) =>
   job.retry_at ? t("jobs.retry", { time: time(job.retry_at) }) : "";

@@ -30,7 +30,7 @@ function focusFirst(event: Event) {
     @open-auto-focus="focusFirst"
   >
     <p v-if="question.current?.text" class="text">{{ question.current.text }}</p>
-    <div class="actions">
+    <div class="actions ui-dialog-actions">
       <UiButton ref="cancelButton" @click="answer(false)">{{
         question.current?.cancel ?? t("confirm.cancel")
       }}</UiButton>

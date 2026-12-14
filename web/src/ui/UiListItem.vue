@@ -66,7 +66,7 @@ defineEmits<{ click: [] }>();
   right: var(--row-pad-x);
   left: var(--row-pad-x);
   height: 1px;
-  background: var(--rule-soft);
+  background: var(--row-rule);
 }
 .body {
   display: flex;

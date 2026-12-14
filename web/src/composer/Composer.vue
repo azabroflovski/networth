@@ -319,12 +319,12 @@ defineExpose({ focus });
   position: relative;
 }
 .composer-box {
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-lg);
   background: var(--raised);
 }
 .composer-box:focus-within {
-  border-color: var(--muted);
+  border-color: var(--rule-strong);
 }
 .composer-field {
   display: block;

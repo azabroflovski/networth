@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhArrowRight, PhCheck, PhX } from "@phosphor-icons/vue";
+import { PhCheck, PhX } from "@phosphor-icons/vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -15,7 +15,7 @@ import { invitations, members } from "@/workspace/workspaces";
 import { isOpenOwn } from "@/accounts/own";
 
 // What a new workspace is set up with: a card at the foot of the sidebar
-// naming the next step, all the steps in a panel by it. Each step opens the app's own dialog and makes
+// with how far one is, all the steps in a panel by it. Each step opens the app's own dialog and makes
 // the real thing (the first expense, the entry form on the operations page),
 // and is ticked by what there is (an account, an expense, a payment, a debt,
 // someone else in the workspace). Gone when all is done or closed; closing is
@@ -124,8 +124,6 @@ const steps = computed<Step[]>(() => [
 ]);
 const done = computed(() => steps.value.filter((s) => s.done).length);
 const shown = computed(() => !closed.value && done.value < steps.value.length);
-const next = computed(() => steps.value.find((s) => !s.done && !s.blocked));
-
 function take(step: Step) {
   open.value = false;
   step.run();
@@ -148,10 +146,6 @@ function close() {
       <span class="start-head">
         <span class="start-title">{{ t("start.title") }}</span>
         <span class="count">{{ t("start.count", { done, total: steps.length }) }}</span>
-      </span>
-      <span v-if="next" class="start-next">
-        <span class="start-step">{{ t(`start.${next.key}`) }}</span>
-        <PhArrowRight class="start-arrow" />
       </span>
     </PopoverTrigger>
     <PopoverPortal>
@@ -216,33 +210,19 @@ function close() {
 .start-trigger[data-state="open"] {
   background: var(--hover-strong);
 }
-.start-head,
-.start-next {
+.start-head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
+/* Only the title and how far one is: the steps are in the panel. */
 .start-title {
   flex: 1;
-  font-size: var(--text-sm);
-  color: var(--muted);
+  font-weight: 500;
 }
 .count {
   color: var(--muted);
   font-size: var(--text-sm);
-}
-.start-step {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--accent);
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.start-arrow {
-  flex: none;
-  color: var(--accent);
 }
 </style>
 

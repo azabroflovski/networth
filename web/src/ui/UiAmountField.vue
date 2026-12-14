@@ -76,6 +76,15 @@ function onKeydown(event: KeyboardEvent) {
     input.setSelectionRange(at + 1, at + 1);
 }
 
+// The figure is one value, typed over whole: focus selects it (after the
+// click that focused it, which would put the caret back).
+function onFocus(event: FocusEvent) {
+  touched.value = false;
+  if (!props.figure) return;
+  const input = event.target as HTMLInputElement;
+  requestAnimationFrame(() => input.select());
+}
+
 function onBlur() {
   touched.value = true;
   if (result.value.ok) text.value = format(result.value.value);
@@ -99,7 +108,7 @@ function onBlur() {
       :title="error ? t(`amount.${error}`, { exponent }) : undefined"
       @input="onInput"
       @keydown="onKeydown"
-      @focus="touched = false"
+      @focus="onFocus"
       @blur="onBlur"
     />
     <span v-if="shownCode" class="suffix" aria-hidden="true" @mousedown.prevent="field?.focus()">{{
@@ -149,7 +158,7 @@ function onBlur() {
   background: none;
 }
 .suffix {
-  padding: 0 var(--space-2) 0 var(--space-1);
+  padding: var(--field-pad-top, 0) var(--space-2) 0 var(--space-1);
   color: var(--muted);
   font-size: var(--text-sm);
   cursor: text;
@@ -158,7 +167,7 @@ function onBlur() {
   width: 100%;
   min-width: 0;
   height: var(--control-h);
-  padding: 0 var(--space-2);
+  padding: var(--field-pad-top, 0) var(--field-pad-x) 0;
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: var(--field);
@@ -243,6 +252,7 @@ function onBlur() {
 }
 .amount.figure {
   flex: 0 1 auto;
+  width: auto;
   field-sizing: content;
   min-width: 1ch;
   padding: 0;

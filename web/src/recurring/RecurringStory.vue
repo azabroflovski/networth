@@ -113,12 +113,12 @@ const share = computed(() => {
         <Estimate v-if="side.estimated" :total="side.estimated" />
         <template v-for="(m, j) in side.amounts" :key="m.currency">
           {{ j ? ", " : "" }}<UiMoney :value="m.amount" :currency="m.currency" />
-        </template> </span
-      ><template v-if="i === sides.length - 1">.</template>
+        </template>
+      </span>
     </template>
   </UiLead>
   <p v-if="sides.length && share !== null" class="share">
-    {{ t("recurring.share", { percent: share }) }}.
+    {{ t("recurring.share", { percent: share }) }}
   </p>
 </template>
 

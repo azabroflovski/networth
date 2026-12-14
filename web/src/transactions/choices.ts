@@ -10,21 +10,10 @@ import { currencyOf } from "./targets";
 // switches the kind, so a transfer needs no trip to the tabs (values `acc:`
 // and `person:`). A new category comes last (`new:`): "Саша" means the
 // person, not a category to create.
-export function categoryChoices(
-  kind: "expense" | "income",
-  search: string,
-  accountId: string | null,
-): Option[] {
+export function categoryChoices(kind: "expense" | "income", search: string): Option[] {
   const options: Option[] = categoryOptions(kind);
   const name = search.trim();
-  if (!name) return options;
-  const same = (label: string) => label.toLowerCase() === name.toLowerCase();
-  for (const a of accountOptions.value)
-    if (a.value !== accountId)
-      options.push({ value: `acc:${a.value}`, label: a.label, group: t("target.group.transfer") });
-  for (const p of store.people)
-    options.push({ value: `person:${p.id}`, label: p.name, group: t("target.group.debt") });
-  if (!options.some((o) => same(o.label)))
+  if (name && !options.some((o) => o.label.toLowerCase() === name.toLowerCase()))
     options.push({
       value: `new:${name}`,
       label: t(`target.new_${kind}`, { name }),

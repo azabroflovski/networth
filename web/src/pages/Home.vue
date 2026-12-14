@@ -14,9 +14,8 @@ import NetWorthHead from "@/home/NetWorthHead.vue";
 import RecentList from "@/home/RecentList.vue";
 import type { Transaction } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
-import UiAddButton from "@/ui/UiAddButton.vue";
+import UiAddCard from "@/ui/UiAddCard.vue";
 import UiCallout from "@/ui/UiCallout.vue";
-import UiEmpty from "@/ui/UiEmpty.vue";
 import { failedToLoad } from "@/app/notice";
 import { store } from "@/workspace/store";
 import { recentTransactions } from "@/workspace/transactions";
@@ -60,13 +59,12 @@ const again = computed(() => againTexts(recent.value));
 
     <Composer ref="field" :placeholder="t('home.placeholder')" :recent="again" />
 
-    <UiEmpty
+    <UiAddCard
       v-if="!hasAccount"
-      :title="t('empty.transactions')"
-      :text="t('empty.transactions_no_account')"
-    >
-      <UiAddButton :label="t('empty.add_account')" @click="newAccountDialog.open = true" />
-    </UiEmpty>
+      :title="t('account.new_title')"
+      :hint="t('empty.transactions_no_account')"
+      @click="newAccountDialog.open = true"
+    />
     <HomePayments v-else />
 
     <!-- The net worth is told by currency for want of a rate: say how to

@@ -42,7 +42,8 @@ const link = (row: Row) =>
       :since="since"
     />
   </UiSection>
-  <UiSection v-if="incomes.length" :title="t('report.income')">
+  <!-- One income category is said in the first sentence. -->
+  <UiSection v-if="incomes.length > 1" :title="t('report.where_from')">
     <CategoryList
       :rows="incomes"
       :currency="shownIn"

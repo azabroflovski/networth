@@ -89,31 +89,31 @@ async function createTag() {
         <template v-else><PhTag />{{ placeholder }}</template>
       </PopoverTrigger>
       <PopoverPortal>
-        <PopoverContent class="ui-tags-content" side="bottom" align="start" :side-offset="4">
+        <PopoverContent
+          class="ui-popover ui-tags-content"
+          side="bottom"
+          align="start"
+          :side-offset="4"
+        >
           <ListboxRoot v-model="selected" multiple>
             <ListboxFilter
               v-model="search"
               auto-focus
-              class="ui-tags-search"
+              class="ui-popover-search"
               :placeholder="t('tags.search')"
               @keydown.enter="onEnter"
             />
             <ListboxContent class="ui-tags-list">
-              <ListboxItem
-                v-for="tag in visible"
-                :key="tag.id"
-                :value="tag.id"
-                class="ui-tags-item"
-              >
-                <span>{{ tag.name }}</span>
-                <ListboxItemIndicator><PhCheck /></ListboxItemIndicator>
+              <ListboxItem v-for="tag in visible" :key="tag.id" :value="tag.id" class="ui-option">
+                <span class="ui-option-label">{{ tag.name }}</span>
+                <ListboxItemIndicator class="ui-option-check"><PhCheck /></ListboxItemIndicator>
               </ListboxItem>
             </ListboxContent>
           </ListboxRoot>
-          <button v-if="canCreate" type="button" class="ui-tags-create" @click="createTag">
-            <PhPlus /> {{ t("tags.create", { name: search.trim() }) }}
+          <button v-if="canCreate" type="button" class="ui-option" @click="createTag">
+            <PhPlus class="ui-option-icon" /> {{ t("tags.create", { name: search.trim() }) }}
           </button>
-          <p v-if="!tags.length && !canCreate" class="ui-tags-empty">{{ t("tags.empty") }}</p>
+          <p v-if="!tags.length && !canCreate" class="ui-popover-empty">{{ t("tags.empty") }}</p>
         </PopoverContent>
       </PopoverPortal>
     </PopoverRoot>
@@ -160,66 +160,13 @@ async function createTag() {
 </style>
 
 <style>
-/* Unscoped: content is portalled to body. */
+/* Unscoped: content is portalled to body; its surface and rows are
+   styles/popover.css. */
 .ui-tags-content {
-  z-index: 30;
-  width: 240px;
-  padding: var(--space-1);
-  border: var(--surface-border);
-  border-radius: var(--surface-radius);
-  background: var(--raised);
-  color: var(--fg);
-  font-size: var(--text);
-  box-shadow: var(--surface-shadow);
-}
-.ui-tags-search {
-  width: 100%;
-  height: var(--control-h);
-  padding: 0 var(--space-2);
-  margin-bottom: var(--space-1);
-  border: 0;
-  border-bottom: 1px solid var(--rule);
-  background: none;
-  color: inherit;
-  font: inherit;
-  outline: none;
+  width: 260px;
 }
 .ui-tags-list {
   max-height: 240px;
   overflow: auto;
-}
-.ui-tags-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 5px var(--space-2);
-  border-radius: 3px;
-  cursor: default;
-  outline: none;
-}
-.ui-tags-item[data-highlighted] {
-  background: var(--hover);
-}
-.ui-tags-create {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: 5px var(--space-2);
-  border: 0;
-  border-radius: 3px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.ui-tags-create:hover {
-  background: var(--hover);
-}
-.ui-tags-empty {
-  margin: 0;
-  padding: var(--space-2);
-  color: var(--muted);
 }
 </style>

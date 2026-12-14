@@ -25,8 +25,10 @@ import { capitalize, locale, t } from "@/lib/i18n";
 
 // icon: the trigger is the calendar alone (the date is its title); withIcon:
 // the calendar before the date; chip: a soft chip, under a form's fields.
+// field: a form's field, filled as the others.
 // min: no day before it is offered (the quick days included).
 const props = defineProps<{
+  field?: boolean;
   min?: string;
   disabled?: boolean;
   icon?: boolean;
@@ -83,7 +85,7 @@ function pick(date: string) {
       <PopoverTrigger
         v-bind="own"
         class="date-trigger"
-        :class="{ icon: props.icon, chip: props.chip }"
+        :class="{ icon: props.icon, chip: props.chip, field: props.field }"
         :disabled="props.disabled"
         v-tip="props.icon ? label : undefined"
       >
@@ -94,7 +96,7 @@ function pick(date: string) {
         <!-- Shut by a click outside, Esc or a pick, not by focus moving: opened
            from a menu, the focus goes back to it as the calendar opens. -->
         <PopoverContent
-          class="ui-date-content"
+          class="ui-popover ui-date-content"
           side="bottom"
           align="start"
           :side-offset="4"
@@ -185,6 +187,18 @@ function pick(date: string) {
   background: var(--hover-strong);
   color: var(--fg);
 }
+/* A form's field: filled, as tall as the others, the day from its left. */
+.date-trigger.field {
+  width: 100%;
+  height: var(--control-h);
+  margin: 0;
+  padding: var(--field-pad-top, 0) var(--field-pad-x) 0;
+  background: var(--field);
+}
+.date-trigger.field:hover:not(:disabled),
+.date-trigger.field[data-state="open"] {
+  background: var(--field-hover);
+}
 .date-trigger.icon {
   display: inline-grid;
   place-items: center;
@@ -204,35 +218,30 @@ function pick(date: string) {
 </style>
 
 <style>
-/* Unscoped: content is portalled to body. The calendar inside is styled
-   in styles/calendar.css, shared with the period switch. */
+/* Unscoped: content is portalled to body; its surface is styles/popover.css,
+   the calendar inside styles/calendar.css, shared with the period switch.
+   The quick days over it are soft chips. */
 .ui-date-content {
-  z-index: 30;
   padding: var(--space-3);
-  border: var(--surface-border);
-  border-radius: var(--surface-radius);
-  background: var(--raised);
-  color: var(--fg);
-  font-size: var(--text);
-  box-shadow: var(--surface-shadow);
 }
 .ui-date-quick {
   display: flex;
-  gap: var(--space-1);
-  margin-bottom: var(--space-2);
+  gap: 6px;
+  margin-bottom: var(--space-3);
 }
 .ui-date-quick button {
   display: inline-flex;
   align-items: center;
-  padding: var(--space-1) var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius);
-  background: none;
+  background: var(--hover);
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
 .ui-date-quick button:hover {
-  background: var(--hover);
+  background: var(--hover-strong);
 }
 </style>

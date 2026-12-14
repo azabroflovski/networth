@@ -1,31 +1,33 @@
 <script setup lang="ts">
+import { PhCaretDown } from "@phosphor-icons/vue";
 import { computed } from "vue";
 import type { Account } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
-import ShownCurrency from "@/rates/ShownCurrency.vue";
+import PeriodSwitch from "@/period/PeriodSwitch.vue";
+import { useShownCurrency } from "@/rates/choice";
+import UiChip from "@/ui/UiChip.vue";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import type { ReportState } from "./useReport";
 
-// What the report counts, said in words under its title, each part a choice
-// as "Каждый месяц" on the recurring page: "Собран по всем вашим счетам,
-// суммы в UZS", "Собран по счетам «Карта» и «Вклад», суммы в USD по курсу". The accounts are ticked in their menu, which stays open; the
-// currency is one of the workspace's (ShownCurrency).
+// What the report counts, as chips under its title, as the feed's filters:
+// the period, the accounts (all unless some are ticked; their menu stays
+// open, the cross takes the choice off), and the currency the sums are in,
+// when there is more than one.
 const props = defineProps<{ r: ReportState }>();
 const { accounts, accountIds, setAccounts } = props.r.scope;
+const { shownIn, currencies, setIn } = useShownCurrency();
 
 // Two accounts of one name ("Наличные" in UZS and in USD) say their currency.
 const label = (a: Account) =>
   accounts.value.filter((x) => x.name === a.name).length > 1 ? `${a.name} ${a.currency}` : a.name;
 
-const chosenAccounts = computed(() =>
-  accounts.value.filter((a) => accountIds.value.includes(a.id)),
-);
+const chosen = computed(() => accounts.value.filter((a) => accountIds.value.includes(a.id)));
 const accountsText = computed(() => {
-  const names = chosenAccounts.value.map(label);
-  if (!names.length) return t("report.all_your_accounts");
-  if (names.length === 1) return t("report.one_account", { name: names[0]! });
-  if (names.length === 2) return t("report.accounts_two", { a: names[0]!, b: names[1]! });
-  return t("report.accounts_more", { a: names[0]!, b: names[1]!, n: names.length - 2 });
+  const names = chosen.value.map(label);
+  if (!names.length) return t("report.all_accounts");
+  return names.length > 2
+    ? `${names.slice(0, 2).join(", ")} +${names.length - 2}`
+    : names.join(", ");
 });
 
 function toggle(id: string) {
@@ -50,33 +52,39 @@ const accountItems = computed<MenuItem[]>(() => [
     select: () => toggle(a.id),
   })),
 ]);
-const many = computed(() => accounts.value.length > 1);
+const currencyItems = computed<MenuItem[]>(() =>
+  currencies.value.map((code) => ({
+    label: code,
+    checked: code === shownIn.value,
+    select: () => setIn(code),
+  })),
+);
 </script>
 
 <template>
-  <!-- "Собран по всем вашим счетам, суммы в UZS"; "по курсу" when some of
-       it was estimated. The names stand in quotes after "счёту"/"счетам",
-       as written: nothing declines them. -->
-  <p class="scope">
-    {{ t("report.here") }}
-    <UiMenu v-if="many" :items="accountItems" :aria-label="t('report.which_accounts')">
-      <template #trigger>
-        <button type="button" class="part ui-action">{{ accountsText }}</button>
-      </template>
-    </UiMenu>
-    <template v-else>{{ accountsText }}</template>{{ `, ${t("report.sums_in")} `
-    }}<ShownCurrency />{{ r.estimated.value ? ` ${t("report.by_rate")}` : "" }}
-  </p>
+  <div class="scope">
+    <PeriodSwitch allow-all-time />
+    <UiChip v-if="accounts.length > 1" :selected="!!chosen.length" @clear="setAccounts([])">
+      <UiMenu :items="accountItems" :aria-label="t('report.which_accounts')">
+        <template #trigger>
+          <button type="button">{{ accountsText }}<PhCaretDown v-if="!chosen.length" /></button>
+        </template>
+      </UiMenu>
+    </UiChip>
+    <UiChip v-if="currencies.length > 1">
+      <UiMenu :items="currencyItems" :aria-label="t('total.in')">
+        <template #trigger>
+          <button type="button">{{ shownIn }}<PhCaretDown /></button>
+        </template>
+      </UiMenu>
+    </UiChip>
+  </div>
 </template>
 
 <style scoped>
 .scope {
-  margin: 0;
-}
-.part {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 </style>

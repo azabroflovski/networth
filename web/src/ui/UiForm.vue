@@ -13,7 +13,12 @@ const emit = defineEmits<{ submit: [] }>();
 </template>
 
 <style scoped>
+/* A form's fields are large and soft, as the dialogs that hold them; the
+   page's tools and values edited in place keep the usual size. */
 .ui-form {
+  --control-h: 48px;
+  --radius: 12px;
+  --field-pad-x: var(--space-4);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);

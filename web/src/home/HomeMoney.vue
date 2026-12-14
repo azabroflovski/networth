@@ -7,7 +7,6 @@ import { isMoneyAccount, shownBalance } from "@/accounts/own";
 import { t } from "@/lib/i18n";
 import { owing, plain, stateOf } from "@/people/debt";
 import NewDebtDialog from "@/people/NewDebtDialog.vue";
-import { mainCurrency } from "@/rates/choice";
 import UiMoney from "@/ui/UiMoney.vue";
 import UiSection from "@/ui/UiSection.vue";
 import UiTile from "@/ui/UiTile.vue";
@@ -35,11 +34,7 @@ const more = (n: number) => (n > SHOWN ? n - SHOWN + 1 : 0);
         :to="{ name: 'account', params: { id: a.id } }"
         :label="a.name"
       >
-        <UiMoney
-          :value="shownBalance(a)"
-          :currency="a.currency"
-          :code="a.currency !== mainCurrency"
-        />
+        <UiMoney :value="shownBalance(a)" :currency="a.currency" />
       </UiTile>
       <UiTile
         v-if="more(accounts.length)"
@@ -62,13 +57,7 @@ const more = (n: number) => (n > SHOWN ? n - SHOWN + 1 : 0);
         :to="{ name: 'person', params: { id: person.id } }"
         :label="`${person.name} · ${t(`person.after.${stateOf(owed[0]!.balance)}`)}`"
       >
-        <UiMoney
-          v-for="a in owed"
-          :key="a.id"
-          :value="plain(a.balance)"
-          :currency="a.currency"
-          :code="a.currency !== mainCurrency"
-        />
+        <UiMoney v-for="a in owed" :key="a.id" :value="plain(a.balance)" :currency="a.currency" />
       </UiTile>
       <UiTile add :icon="PhPlus" @click="creatingDebt = true">{{ t("debt.new") }}</UiTile>
     </div>

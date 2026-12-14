@@ -149,7 +149,7 @@ async function apply() {
         </UiRadio>
       </div>
 
-      <div class="actions">
+      <div class="actions ui-dialog-actions">
         <UiButton @click="open = false">{{ t("edit.cancel") }}</UiButton>
         <UiButton
           type="submit"

@@ -3,7 +3,6 @@ import { computed } from "vue";
 import { dayText } from "@/lib/i18n/days";
 import type { Transaction } from "@/lib/api/types";
 import { t } from "@/lib/i18n";
-import { mainCurrency } from "@/rates/choice";
 import { categoryName } from "@/transactions/options";
 import { toRow } from "@/transactions/rows";
 import UiMoney from "@/ui/UiMoney.vue";
@@ -48,7 +47,6 @@ const latest = computed(() =>
           :value="row.money.amount"
           :currency="row.money.currency"
           :sign="row.signed ? 'always' : 'auto'"
-          :code="row.money.currency !== mainCurrency"
         />
       </UiListItem>
     </UiList>

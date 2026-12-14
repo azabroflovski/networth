@@ -1,17 +1,26 @@
 <script setup lang="ts">
-import { PhPaintBrush, PhPlus, PhSignOut, PhTranslate, PhUserCircle } from "@phosphor-icons/vue";
+import {
+  PhCaretUpDown,
+  PhPaintBrush,
+  PhPlus,
+  PhSignOut,
+  PhTranslate,
+  PhUserCircle,
+} from "@phosphor-icons/vue";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { LANGUAGES, locale, t } from "@/lib/i18n";
 import UiMenu, { type MenuItem } from "@/ui/UiMenu.vue";
 import { logout, selectWorkspace, session, setLanguage, workspace } from "../session";
 import { THEMES, theme } from "../theme";
-import SidebarSwitcher from "./SidebarSwitcher.vue";
 
-// At the sidebar's foot: where one is and who one is, the workspace's first
-// letter in a square, its name over the person's. Its menu, in two parts
-// under their headings: the account (the profile, the theme, the language), the workspaces to switch to or a new
-// one, signing out.
+// At the sidebar's foot, across it: where one is and who one is, the
+// workspace's first letter in a square, its name over the person's, ⇅ at
+// the end; the menu opens upwards (`compact`: the square alone, a phone's
+// top bar, opening down). The settings are a row of their own above it. Its
+// menu: the workspace's settings, the account (the profile, the theme, the
+// language), the workspaces to switch to or a new one, signing out.
+defineProps<{ compact?: boolean }>();
 const route = useRoute();
 const router = useRouter();
 
@@ -71,33 +80,61 @@ const menu = computed<MenuItem[]>(() => [
 </script>
 
 <template>
-  <UiMenu :items="menu" side="top">
+  <UiMenu :items="menu" :side="compact ? 'bottom' : 'top'" :align="compact ? 'end' : 'start'">
     <template #trigger>
-      <SidebarSwitcher class="account">
+      <button type="button" class="account" :class="{ compact }" :aria-label="session.user?.name">
         <span class="mark" aria-hidden="true">{{ initial }}</span>
-        <span class="who">
-          <span class="where">{{ workspace?.name }}</span>
-          <span class="name">{{ session.user?.name }}</span>
-        </span>
-      </SidebarSwitcher>
+        <template v-if="!compact">
+          <span class="who">
+            <span class="where">{{ workspace?.name }}</span>
+            <span class="name">{{ session.user?.name }}</span>
+          </span>
+          <PhCaretUpDown class="caret" />
+        </template>
+      </button>
     </template>
   </UiMenu>
 </template>
 
 <style scoped>
 .account {
-  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 56px;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.account.compact {
+  width: auto;
+  min-height: var(--btn-h);
+  padding: 0 4px;
+}
+.account:hover,
+.account[data-state="open"] {
+  background: var(--hover);
 }
 .mark {
   display: grid;
   flex: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius);
   background: var(--fg);
   color: var(--bg);
   font-weight: 600;
+}
+.compact .mark {
+  width: 28px;
+  height: 28px;
 }
 .who {
   display: flex;
@@ -105,6 +142,7 @@ const menu = computed<MenuItem[]>(() => [
   flex-direction: column;
   min-width: 0;
   line-height: 1.3;
+  text-align: left;
 }
 .where,
 .name {
@@ -112,11 +150,13 @@ const menu = computed<MenuItem[]>(() => [
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.where {
-  font-weight: 500;
-}
 .name {
   color: var(--muted);
   font-size: var(--text-meta);
+  font-weight: 400;
+}
+.caret {
+  flex: none;
+  color: var(--muted);
 }
 </style>

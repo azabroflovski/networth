@@ -13,7 +13,6 @@ import { formatDay } from "@/lib/dates";
 import { locale, t } from "@/lib/i18n";
 import { exponentOf } from "@/lib/money";
 import { moneyExact } from "@/lib/money/show";
-import { mainCurrency } from "@/rates/choice";
 import { repeat, repeatable } from "@/recurring/repeat";
 import { failedToSave } from "@/app/notice";
 import UiAmountField from "@/ui/UiAmountField.vue";
@@ -53,7 +52,7 @@ const props = defineProps<{
   accountId?: string;
   byAmount?: boolean;
 }>();
-const emit = defineEmits<{ remove: []; history: [] }>();
+const emit = defineEmits<{ remove: []; history: []; open: [] }>();
 
 // What the form does not edit (an opening balance) changes its date from the
 // menu: the calendar opens by the row. A reconciliation keeps its date: the
@@ -88,13 +87,6 @@ const menu = computed<InstanceType<typeof UiContextMenu>["$props"]["items"]>(() 
   ];
 });
 
-// The amount says its currency only where it is not the obvious one: not on
-// an account's page, not the main one. Its field says it the same, so the
-// number stays where it was as it opens.
-const showsCode = computed(
-  () => !props.accountId && props.row.money.currency !== mainCurrency.value,
-);
-
 // The sign the figure shows stays before the number while it is typed (the
 // typed amount has none). An opening balance is typed with its own sign.
 const amountSign = computed(() => {
@@ -119,6 +111,15 @@ async function changeDate(date: string) {
   if (date !== props.tx.occurred_on)
     await update(props.tx, { occurred_on: date }).catch(failedToSave);
 }
+
+// A click on the row itself, beside its values (each edited in place),
+// opens the operation: what it is and what can be done with it.
+function openOnRow(event: MouseEvent) {
+  const target = event.target as HTMLElement;
+  if (target.closest("button, a, input, [tabindex], [role='button'], [contenteditable]")) return;
+  if (window.getSelection()?.toString()) return;
+  emit("open");
+}
 </script>
 
 <template>
@@ -131,6 +132,7 @@ async function changeDate(date: string) {
         fresh: store.fresh.includes(tx.id),
       }"
       :data-id="tx.id"
+      @click="openOnRow"
     >
       <!-- The date of what the form edits is in the form; of the rest, the
          calendar is opened from the menu, here by the row. -->
@@ -212,7 +214,6 @@ async function changeDate(date: string) {
           v-model="cells.cellDraft.value.amount"
           :exponent="exponentOf(row.money.currency)"
           :currency="row.money.currency"
-          :code="showsCode"
           :prefix="amountSign"
           @keydown="cells.onCellKey"
           @blur="cells.onCellBlur(tx.id, 'amount')"
@@ -232,7 +233,6 @@ async function changeDate(date: string) {
             :value="row.money.amount"
             :currency="row.money.currency"
             :sign="row.signed ? 'always' : 'auto'"
-            :code="showsCode"
           />
           <UiMoney
             format="full"
@@ -250,12 +250,7 @@ async function changeDate(date: string) {
 
       <div v-for="(line, i) in row.lines" :key="i" class="line">
         <span>{{ categoryName(line.categoryId) ?? t("transaction.no_category") }}</span>
-        <UiMoney
-          format="full"
-          :value="line.money.amount"
-          :currency="line.money.currency"
-          :code="false"
-        />
+        <UiMoney format="full" :value="line.money.amount" :currency="line.money.currency" />
       </div>
     </UiTableRow>
   </UiContextMenu>

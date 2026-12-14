@@ -21,7 +21,7 @@ import {
   DialogTitle,
 } from "reka-ui";
 import { type Component, computed, ref } from "vue";
-import { type LocationQueryRaw, useRoute, useRouter } from "vue-router";
+import { type LocationQueryRaw, RouterLink, useRoute, useRouter } from "vue-router";
 import { t } from "@/lib/i18n";
 import UiButton from "@/ui/UiButton.vue";
 import { session, workspace } from "@/app/session";
@@ -64,7 +64,6 @@ const icons = {
 } as const;
 
 const version = import.meta.env.APP_VERSION;
-
 const route = useRoute();
 const router = useRouter();
 
@@ -150,7 +149,16 @@ function focusWindow(event: Event) {
               {{ t(`settings.section.${item}`) }}
             </button>
           </section>
-          <p class="ui-settings-version">networth v{{ version }}</p>
+          <!-- At the foot, quietly: the terms, the privacy policy, the
+               version. -->
+          <footer class="ui-settings-legal">
+            <p>
+              <RouterLink :to="{ name: 'terms' }">{{ t("auth.terms") }}</RouterLink>
+              <span aria-hidden="true"> · </span>
+              <RouterLink :to="{ name: 'privacy' }">{{ t("auth.privacy") }}</RouterLink>
+            </p>
+            <p>v{{ version }}</p>
+          </footer>
         </nav>
         <div class="ui-settings-body">
           <header class="ui-settings-head">
@@ -249,11 +257,21 @@ function focusWindow(event: Event) {
   background: var(--raised);
   font-weight: 500;
 }
-.ui-settings-version {
-  margin: auto 0 0;
+.ui-settings-legal {
+  margin-top: auto;
   padding: 0 var(--space-2);
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-meta);
+}
+.ui-settings-legal p {
+  margin: 0;
+}
+.ui-settings-legal a {
+  color: inherit;
+  text-decoration: none;
+}
+.ui-settings-legal a:hover {
+  color: var(--fg);
 }
 .ui-settings-body {
   padding: var(--space-4) var(--space-5) var(--space-5);

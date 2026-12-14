@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { PhPlus } from "@phosphor-icons/vue";
 import { computed, nextTick, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getTransaction } from "@/workspace/transactions";
@@ -20,11 +19,8 @@ import { useFilters } from "@/transactions/filters";
 import { useEntryQuery } from "@/transactions/prefill";
 import TransactionTable from "@/transactions/TransactionTable.vue";
 import { session } from "@/app/session";
-import UiAddButton from "@/ui/UiAddButton.vue";
-import UiList from "@/ui/UiList.vue";
-import UiListItem from "@/ui/UiListItem.vue";
+import UiAddCard from "@/ui/UiAddCard.vue";
 import { newAccountDialog } from "@/accounts/NewAccountDialog.vue";
-import UiEmpty from "@/ui/UiEmpty.vue";
 import UiColumn from "@/ui/UiColumn.vue";
 import UiPageHeader from "@/ui/UiPageHeader.vue";
 import { isOpenOwn, shownBalance } from "@/accounts/own";
@@ -130,33 +126,29 @@ const monthly = computed(() => !!list.value.length && !explicit.value && sort.va
                not show. The form opens in its place. -->
           <template v-if="first && monthly">
             <EntryForm ref="entry" :account-id="accountId" />
-            <UiList v-if="!entry?.isOpen && (!filtered || onlyAccount) && !explicit" class="add">
-              <UiListItem
-                button
-                :icon="PhPlus"
-                :title="t('action.record_one')"
-                @click="entry?.open()"
-              />
-            </UiList>
+            <UiAddCard
+              v-if="!entry?.isOpen && (!filtered || onlyAccount) && !explicit"
+              class="add"
+              :title="t('action.record_one')"
+              @click="entry?.open()"
+            />
           </template>
         </template>
         <template #empty>
           <NothingFound v-if="filtered" :all-time="!explicit" @all-time="setAllTime" />
           <template v-else-if="store.hasTransactions === false">
-            <UiEmpty
+            <UiAddCard
               v-if="hasAccount"
-              :title="t('empty.transactions')"
-              :text="t('empty.transactions_text')"
-            >
-              <UiAddButton :label="t('empty.write')" @click="entry?.open()" />
-            </UiEmpty>
-            <UiEmpty
+              :title="t('action.record_one')"
+              :hint="t('empty.transactions_text')"
+              @click="entry?.open()"
+            />
+            <UiAddCard
               v-else
-              :title="t('empty.transactions')"
-              :text="t('empty.transactions_no_account')"
-            >
-              <UiAddButton :label="t('empty.add_account')" @click="newAccountDialog.open = true" />
-            </UiEmpty>
+              :title="t('account.new_title')"
+              :hint="t('empty.transactions_no_account')"
+              @click="newAccountDialog.open = true"
+            />
           </template>
           <EmptyMonth v-else-if="explicit" />
         </template>

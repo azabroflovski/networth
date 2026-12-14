@@ -16,6 +16,7 @@ import { toRow } from "./rows";
 import { accountById } from "./targets";
 import TransactionHistory from "./TransactionHistory.vue";
 import TransactionRow from "./TransactionRow.vue";
+import TransactionView from "./TransactionView.vue";
 import { useCellEditing } from "./useCellEditing";
 import { useUndoDelete } from "./useUndoDelete";
 
@@ -92,6 +93,8 @@ const dayEstimate = (date: string) => {
 
 // The row's history, in a window.
 const history = ref<string | null>(null);
+// The operation opened by a click on its row.
+const viewing = ref<string | null>(null);
 
 const deletedTitle = computed(() => {
   const tx = props.transactions.find((x) => x.id === pending.value?.tx.id);
@@ -138,14 +141,21 @@ watch(
         />
         <UiCard class="day-rows" rows>
           <template v-for="{ tx, row, balanceAfter } in day.rows" :key="tx.id">
+            <TransactionView
+              v-if="viewing === tx.id"
+              :tx="tx"
+              :row="row"
+              @close="viewing = null"
+              @edit="((viewing = null), cells.openForm(tx))"
+              @remove="((viewing = null), removeRow(tx))"
+              @history="((viewing = null), (history = tx.id))"
+            />
             <EntryForm
               v-if="cells.formEditing.value === tx.id"
               :transaction="tx"
-              class="row-form"
               @close="cells.formEditing.value = null"
             />
             <TransactionRow
-              v-else
               :tx="tx"
               :row="row"
               :cells="cells"
@@ -154,6 +164,7 @@ watch(
               :by-amount="byAmount"
               @remove="removeRow(tx)"
               @history="history = tx.id"
+              @open="viewing = tx.id"
             />
           </template>
         </UiCard>
@@ -181,14 +192,10 @@ watch(
   right: var(--row-pad-x);
   left: var(--row-pad-x);
   height: 1px;
-  background: var(--rule-soft);
+  background: var(--row-rule);
 }
 /* A day's operations lie on one card, as the home page's blocks: days are
    many on a page, the card keeps each together. */
-/* The form editing a row takes its place. */
-.row-form {
-  margin: 0;
-}
 /* Lined up with the page title: there is no table to indent it into. */
 .empty {
   margin: 0;
@@ -220,6 +227,6 @@ watch(
   cursor: pointer;
 }
 .toast button:hover {
-  background: rgb(127 127 127 / 0.25);
+  background: oklch(60% 0 0 / 0.25);
 }
 </style>

@@ -9,7 +9,6 @@ import { login, providerSignInUrl, providers, sendCode, signInWithCode } from "@
 import UiButton from "@/ui/UiButton.vue";
 import UiLink from "@/ui/UiLink.vue";
 import UiSelect from "@/ui/UiSelect.vue";
-import AppLogo from "@/app/AppLogo.vue";
 import CodeStep from "@/auth/CodeStep.vue";
 import EmailStep from "@/auth/EmailStep.vue";
 import NameStep from "@/auth/NameStep.vue";
@@ -184,84 +183,91 @@ function signInWith(provider: Provider) {
 </script>
 
 <template>
+  <!-- One column: the whole logo large, the way in under it, the language
+       and terms at the foot of the screen. -->
   <main class="auth">
-    <div class="column">
-      <AppLogo class="logo" />
-      <form ref="form" class="form" novalidate @submit.prevent="submit">
-        <h1>{{ heading }}</h1>
+    <span class="wordmark" role="img" aria-label="networth" />
 
-        <EmailStep
-          v-if="step === 'email'"
-          v-model:email="email"
-          v-model:password="password"
-          v-model:with-password="withPassword"
-          :error="fieldErrors.email"
-        />
-        <CodeStep
-          v-else-if="step === 'code'"
-          v-model="code"
-          :email="email.trim()"
-          :error="fieldErrors.code"
-          :state="codeState"
-        />
-        <NameStep v-else v-model="name" :email="email.trim()" :error="fieldErrors.name" />
+    <div class="side">
+      <div class="column">
+        <form ref="form" class="form" novalidate @submit.prevent="submit">
+          <h1>{{ heading }}</h1>
 
-        <p v-if="error" class="bad" role="alert">{{ error }}</p>
+          <EmailStep
+            v-if="step === 'email'"
+            v-model:email="email"
+            v-model:password="password"
+            v-model:with-password="withPassword"
+            :error="fieldErrors.email"
+          />
+          <CodeStep
+            v-else-if="step === 'code'"
+            v-model="code"
+            :email="email.trim()"
+            :error="fieldErrors.code"
+            :state="codeState"
+          />
+          <NameStep v-else v-model="name" :email="email.trim()" :error="fieldErrors.name" />
 
-        <UiButton type="submit" variant="primary" class="submit" :disabled="busy">
-          <template v-if="step === 'email' && !withPassword">{{ t("auth.get_code") }}</template>
-          <template v-else-if="step === 'name'">{{ t("auth.register") }}</template>
-          <template v-else>{{ t("auth.login") }}</template>
-        </UiButton>
+          <p v-if="error" class="bad" role="alert">{{ error }}</p>
 
-        <!-- The other way in, quiet under the button: the code is the usual one. -->
-        <p v-if="step === 'email'" class="other-way">
-          <UiLink @click="withPassword = !withPassword">
-            {{ withPassword ? t("auth.with_code") : t("auth.with_password") }}
-          </UiLink>
-        </p>
-        <p v-if="step === 'code'" class="links">
-          <UiLink :disabled="wait > 0 || busy" @click="askCode">
-            {{ wait > 0 ? t("auth.resend_in", { seconds: wait }) : t("auth.resend") }}
-          </UiLink>
-          <UiLink @click="step = 'email'">{{ t("auth.other_email") }}</UiLink>
-        </p>
-      </form>
-
-      <template v-if="step === 'email' && ways.length">
-        <div class="or">
-          <span>{{ t("auth.or") }}</span>
-        </div>
-        <div class="providers">
-          <UiButton
-            v-for="p in ways"
-            :key="p.key"
-            variant="outline"
-            class="provider"
-            @click="signInWith(p)"
-          >
-            <component :is="providerLook(p.key).icon" :size="18" />
-            {{ t("auth.continue_with", { provider: providerLook(p.key).name }) }}
+          <UiButton type="submit" variant="primary" class="submit" :disabled="busy">
+            <template v-if="step === 'email' && !withPassword">{{ t("auth.get_code") }}</template>
+            <template v-else-if="step === 'name'">{{ t("auth.register") }}</template>
+            <template v-else>{{ t("auth.login") }}</template>
           </UiButton>
-        </div>
-      </template>
-    </div>
 
-    <footer class="foot">
-      <UiSelect v-model="locale" inline :options="LANGUAGES" :aria-label="t('profile.language')" />
-      <RouterLink :to="{ name: 'terms' }" class="ui-quiet-line">{{ t("auth.terms") }}</RouterLink>
-      <RouterLink :to="{ name: 'privacy' }" class="ui-quiet-line">{{
-        t("auth.privacy")
-      }}</RouterLink>
-      <span>© {{ year }} {{ t("app.name") }}</span>
-    </footer>
+          <!-- The other way in, quiet under the button: the code is the usual one. -->
+          <p v-if="step === 'email'" class="other-way">
+            <UiLink @click="withPassword = !withPassword">
+              {{ withPassword ? t("auth.with_code") : t("auth.with_password") }}
+            </UiLink>
+          </p>
+          <p v-if="step === 'code'" class="links">
+            <UiLink :disabled="wait > 0 || busy" @click="askCode">
+              {{ wait > 0 ? t("auth.resend_in", { seconds: wait }) : t("auth.resend") }}
+            </UiLink>
+            <UiLink @click="step = 'email'">{{ t("auth.other_email") }}</UiLink>
+          </p>
+        </form>
+
+        <template v-if="step === 'email' && ways.length">
+          <div class="or">
+            <span>{{ t("auth.or") }}</span>
+          </div>
+          <div class="providers">
+            <UiButton
+              v-for="p in ways"
+              :key="p.key"
+              variant="outline"
+              class="provider"
+              @click="signInWith(p)"
+            >
+              <component :is="providerLook(p.key).icon" :size="18" />
+              {{ t("auth.continue_with", { provider: providerLook(p.key).name }) }}
+            </UiButton>
+          </div>
+        </template>
+      </div>
+
+      <footer class="foot">
+        <UiSelect
+          v-model="locale"
+          inline
+          :options="LANGUAGES"
+          :aria-label="t('profile.language')"
+        />
+        <RouterLink :to="{ name: 'terms' }" class="ui-quiet-line">{{ t("auth.terms") }}</RouterLink>
+        <RouterLink :to="{ name: 'privacy' }" class="ui-quiet-line">{{
+          t("auth.privacy")
+        }}</RouterLink>
+        <span>© {{ year }} {{ t("app.name") }}</span>
+      </footer>
+    </div>
   </main>
 </template>
 
 <style scoped>
-/* One narrow column in the middle of the screen, on a phone near the top
-   so the keyboard does not cover the field; the language at the foot,
-   below the column however short the screen. */
 .auth {
   display: flex;
   flex-direction: column;
@@ -269,25 +275,35 @@ function signInWith(provider: Provider) {
   min-height: 100vh;
   padding: var(--space-6) var(--space-4) var(--space-5);
 }
+/* The logo in the theme's colours (--logo), over the form, not a banner. */
+.wordmark {
+  width: min(300px, 80%);
+  aspect-ratio: 2538 / 846;
+  margin-top: 8vh;
+  background: var(--logo) center / contain no-repeat;
+}
+.side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
 .column {
-  margin-block: auto;
+  margin-top: var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   width: min(360px, 100%);
-}
-/* Over the heading, quiet: where one signs in, not a banner. */
-.logo {
-  align-self: flex-start;
 }
 .form {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
-/* The step's name, under the app's: a heading, not a second title. */
 h1 {
   margin: 0;
+  text-align: center;
   font-size: var(--text-lg);
   font-weight: 600;
 }
@@ -324,14 +340,13 @@ h1 {
   flex-direction: column;
   gap: var(--space-2);
 }
-/* At the foot of the screen, apart from the form, small and quiet: the
-   language, the terms, the copyright. */
 .foot {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: var(--space-1) var(--space-4);
+  margin-top: auto;
   padding-top: var(--space-6);
   color: var(--muted);
   font-size: var(--text-sm);
@@ -341,11 +356,15 @@ h1 {
   font-size: var(--text-sm);
   text-align: center;
 }
-/* On a phone near the top, after the rules above: the keyboard does not
-   cover the field. */
+/* On a phone the logo smaller and higher, so the keyboard does not cover
+   the field. */
 @media (max-width: 599px) {
+  .wordmark {
+    width: min(220px, 70%);
+    margin-top: 2vh;
+  }
   .column {
-    margin-top: 6vh;
+    margin-top: var(--space-5);
   }
 }
 </style>

@@ -96,29 +96,29 @@ function label(value: unknown) {
       />
     </ComboboxAnchor>
     <ComboboxPortal>
-      <ComboboxContent class="ui-combobox-content" position="popper" :side-offset="2" align="start">
-        <ComboboxViewport class="ui-combobox-viewport">
-          <ComboboxEmpty class="ui-combobox-empty">{{ t("combobox.empty") }}</ComboboxEmpty>
-          <ComboboxItem
-            v-if="offersNone"
-            :value="NONE"
-            :text-value="none"
-            class="ui-combobox-item ui-combobox-none"
-          >
+      <ComboboxContent
+        class="ui-popover ui-combobox-content"
+        position="popper"
+        :side-offset="2"
+        align="start"
+      >
+        <ComboboxViewport>
+          <ComboboxEmpty class="ui-popover-empty">{{ t("combobox.empty") }}</ComboboxEmpty>
+          <ComboboxItem v-if="offersNone" :value="NONE" :text-value="none" class="ui-option quiet">
             {{ none }}
           </ComboboxItem>
           <ComboboxGroup v-for="[group, items] in groups" :key="group">
-            <ComboboxLabel v-if="group" class="ui-combobox-group">{{ group }}</ComboboxLabel>
+            <ComboboxLabel v-if="group" class="ui-popover-heading">{{ group }}</ComboboxLabel>
             <ComboboxItem
               v-for="option in items"
               :key="option.value"
               :value="option.value"
               :text-value="option.label"
-              class="ui-combobox-item"
+              class="ui-option"
             >
-              <span>{{ option.label }}</span>
-              <span v-if="option.hint" class="ui-combobox-hint num">{{ option.hint }}</span>
-              <ComboboxItemIndicator class="ui-combobox-check"><PhCheck /></ComboboxItemIndicator>
+              <span class="ui-option-label">{{ option.label }}</span>
+              <span v-if="option.hint" class="ui-option-hint">{{ option.hint }}</span>
+              <ComboboxItemIndicator class="ui-option-check"><PhCheck /></ComboboxItemIndicator>
             </ComboboxItem>
           </ComboboxGroup>
         </ComboboxViewport>
@@ -149,7 +149,7 @@ function label(value: unknown) {
 .input {
   flex: 1;
   min-width: 0;
-  padding: 0 var(--space-2);
+  padding: var(--field-pad-top, 0) var(--field-pad-x) 0;
   border: 0;
   background: none;
   outline: none;
@@ -181,60 +181,10 @@ function label(value: unknown) {
 </style>
 
 <style>
-/* Unscoped: content is portalled to body. */
-/* Above dialogs (20–21), like the other popups. */
+/* Unscoped: content is portalled to body; its surface and rows are
+   styles/popover.css. As wide as the field at least. */
 .ui-combobox-content {
-  z-index: 30;
   min-width: max(var(--reka-combobox-trigger-width), 12rem);
   max-height: min(320px, var(--reka-combobox-content-available-height));
-  overflow: auto;
-  border: var(--surface-border);
-  border-radius: var(--surface-radius);
-  background: var(--raised);
-  color: var(--fg);
-  font-size: var(--text);
-  box-shadow: var(--surface-shadow);
-}
-.ui-combobox-viewport {
-  padding: var(--space-1);
-}
-.ui-combobox-group {
-  padding: var(--space-2) var(--space-2) var(--space-1);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.ui-combobox-item {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: 5px var(--space-2);
-  border-radius: 3px;
-  cursor: default;
-}
-.ui-combobox-item:focus-visible {
-  outline: none;
-}
-.ui-combobox-item[data-highlighted] {
-  background: var(--hover);
-}
-.ui-combobox-item[data-state="checked"] {
-  font-weight: 600;
-}
-.ui-combobox-check {
-  display: inline-flex;
-  align-items: center;
-  margin-left: auto;
-  color: var(--fg);
-}
-.ui-combobox-hint + .ui-combobox-check {
-  margin-left: 0;
-}
-.ui-combobox-hint,
-.ui-combobox-none {
-  color: var(--muted);
-}
-.ui-combobox-empty {
-  padding: var(--space-2);
-  color: var(--muted);
 }
 </style>

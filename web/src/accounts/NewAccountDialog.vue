@@ -28,9 +28,9 @@ async function save(values: AccountValues) {
   <UiDialog
     v-model:open="open"
     :title="t('account.new_title')"
-    wide
+    narrow
     @open-auto-focus="(e: Event) => e.preventDefault()"
   >
-    <AccountForm :save="save" :cancel="t('edit.cancel')" @cancel="open = false" />
+    <AccountForm :save="save" />
   </UiDialog>
 </template>

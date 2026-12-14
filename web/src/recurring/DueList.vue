@@ -5,7 +5,6 @@ import type { DuePayment } from "@/lib/api/types";
 import { localDate } from "@/lib/dates";
 import { t } from "@/lib/i18n";
 import { dayText } from "@/lib/i18n/days";
-import { mainCurrency } from "@/rates/choice";
 import UiLink from "@/ui/UiLink.vue";
 import UiList from "@/ui/UiList.vue";
 import UiListItem from "@/ui/UiListItem.vue";
@@ -35,7 +34,6 @@ const paying = ref<string | null>(null);
           :class="{ income: d.recurring.type === 'income' }"
           :value="d.recurring.amount"
           :currency="d.recurring.currency"
-          :code="d.recurring.currency !== mainCurrency"
         />
         <template v-else>{{ t("recurring.amount_varies") }}</template>
       </template>

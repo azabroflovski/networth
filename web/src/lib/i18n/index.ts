@@ -64,3 +64,5 @@ function initialLocale(): Locale {
 // ("Сегодня"); the dictionary keeps it as said in a sentence.
 export const capitalize = (text: string) =>
   text.charAt(0).toLocaleUpperCase(locale.value) + text.slice(1);
+
+export { sentences } from "./sentences";

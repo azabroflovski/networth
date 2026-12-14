@@ -47,6 +47,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import("./pages/AccountBalance.vue"),
   },
   { path: "/report", name: "report", component: () => import("./pages/Report.vue") },
+  { path: "/map", name: "map", component: () => import("./pages/Map.vue") },
   { path: "/recurring", name: "recurring", component: () => import("./pages/Recurring.vue") },
   { path: "/categories/:id", name: "category", component: () => import("./pages/Category.vue") },
   // Settings are a window over the current page (?settings=…); old
