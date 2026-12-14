@@ -28,7 +28,7 @@ systemctl start networth-dev
 **Демо-данные на dev** (`demo@networth.local` / `demo-password`, то же, что `mix db.seed`; повтор ничего не меняет):
 
 ```sh
-ssh hetzner 'set -a; . /etc/networth-dev.env; RELEASE_DISTRIBUTION=none RELEASE_TMP=/tmp /srv/networth-dev/current/server/bin/networth eval "Networth.Release.seed()"'
+ssh hetzner 'set -a; . /etc/networth-dev.env; LANG=C.UTF-8 RELEASE_DISTRIBUTION=none RELEASE_TMP=/tmp /srv/networth-dev/current/server/bin/networth eval "Networth.Release.seed()"'
 ```
 
 **Установка руками, под root** (один раз и после правки файлов здесь):
