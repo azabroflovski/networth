@@ -1,0 +1,92 @@
+# After CI passes on master or dev: build the release and the web client on
+# GitHub, upload them to the server and switch to them (hetzner-infra README,
+# "Deploy"). master → networth.money, dev → dev.networth.money.
+
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master, dev]
+  workflow_dispatch:
+
+# Two deploys of one branch at once would race each other switching `current`.
+concurrency:
+  group: deploy-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  SERVER: deploy@78.47.118.245
+  # The server's host key: GitHub checks it is talking to this exact server.
+  KNOWN_HOST: 78.47.118.245 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINe3mlBnauRZK0KNjhdpWPFwQKD6jo6D738fEm84QYwn
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # The server's Ubuntu: the release carries an Erlang built against its libraries.
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Which server
+        id: target
+        run: |
+          branch=${{ github.event.workflow_run.head_branch || github.ref_name }}
+          case "$branch" in
+            master) echo "project=networth" >> "$GITHUB_OUTPUT" ;;
+            dev) echo "project=networth-dev" >> "$GITHUB_OUTPUT" ;;
+            *) echo "no server for $branch" >&2; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.20"
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+
+      - name: Server release
+        working-directory: server
+        env:
+          MIX_ENV: prod
+        run: |
+          mix deps.get --only prod
+          mix release
+
+      - name: Web client
+        working-directory: web
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+
+      - name: The build
+        run: |
+          mkdir dist
+          cp -a server/_build/prod/rel/networth dist/server
+          cp -a web/dist dist/web
+
+      - name: Deploy key
+        run: |
+          install -d -m 700 ~/.ssh
+          echo "$KNOWN_HOST" > ~/.ssh/known_hosts
+          echo "$KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+        env:
+          KEY: ${{ steps.target.outputs.project == 'networth' && secrets.DEPLOY_KEY_PROD || secrets.DEPLOY_KEY_DEV }}
+
+      # A build is named after the short commit hash: it shows what is running
+      # and is what you roll back to. Permissions let DynamicUser services read it.
+      - name: Upload
+        env:
+          PROJECT: ${{ steps.target.outputs.project }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          release=${SHA::12}
+          rsync -az --delete --chmod=Da+rx,Fa+r ./dist/ "$SERVER:/srv/$PROJECT/releases/$release/"
+          ssh "$SERVER" sudo deploy-activate "$PROJECT" "$release"

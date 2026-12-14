@@ -10,7 +10,8 @@
 server/              JSON API на Elixir — запуск, API, код: server/README.md
 web/                 веб-клиент на Vue — запуск и скрипты: web/README.md
 docs/                общая документация продукта
-docker-compose.yml   PostgreSQL 18 для разработки
+deploy/              развёртывание: networth.money и dev.networth.money — deploy/README.md
+docker-compose.yml   PostgreSQL 19 для разработки
 AGENTS.md            правила работы в репозитории (CLAUDE.md импортирует его)
 bin/dev              запуск API и веб-клиента одной командой
 ```

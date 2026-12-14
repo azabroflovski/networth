@@ -1,13 +1,13 @@
 # networth — сервер
 
-JSON API на Elixir: Plug + Bandit, Postgrex и явный SQL, PostgreSQL 18, тесты ExUnit на реальной БД. Модель — [DOMAIN](../docs/DOMAIN.md), решения — [DECISIONS](../docs/DECISIONS.md), контракт API — [`openapi.json`](../docs/openapi.json).
+JSON API на Elixir: Plug + Bandit, Postgrex и явный SQL, PostgreSQL 19, тесты ExUnit на реальной БД. Модель — [DOMAIN](../docs/DOMAIN.md), решения — [DECISIONS](../docs/DECISIONS.md), контракт API — [`openapi.json`](../docs/openapi.json).
 
 Команды выполняются в `server/`. API вместе с клиентом проще поднять из корня: `bin/dev`.
 
 ## Запуск
 
 ```sh
-docker compose up -d --wait   # PostgreSQL 18 из корня репозитория, если своей нет
+docker compose up -d --wait   # PostgreSQL 19 из корня репозитория, если своей нет
 mix deps.get
 mix db.setup                  # создать БД и применить миграции
 mix db.seed                   # демо-данные: demo@networth.local / demo-password («Войти с паролем»)
@@ -18,7 +18,7 @@ mix run --no-halt             # API на http://localhost:4000
 |---|---|---|
 | `DATABASE_URL` | БД для dev/prod | dev: `postgres://postgres:postgres@localhost:5432/networth_dev`, prod: обязательна |
 | `TEST_DATABASE_URL` | БД для тестов (отдельная, чтобы тесты с `TRUNCATE` не попали в рабочую) | `…/networth_test` |
-| `PORT`, `POOL_SIZE` | порт HTTP, размер пула | `4000`, `10` |
+| `HOST`, `PORT`, `POOL_SIZE` | адрес и порт HTTP, размер пула | `0.0.0.0`, `4000`, `10` |
 | `PUBLIC_URL` | адрес приложения, куда провайдеры возвращают человека (`…/api/auth/<provider>/callback`) | dev: `http://localhost:5173`, prod: обязательна |
 | `RESEND_API_KEY`, `MAIL_FROM` | ключ Resend и отправитель (домен подтверждается в Resend); без ключа письма пишутся в лог | —, `networth <onboarding@resend.dev>` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | ключи OAuth-клиентов Google и GitHub; без ключей провайдер выключен | — |
@@ -31,7 +31,7 @@ mix run --no-halt             # API на http://localhost:4000
 | `mix test` | тесты на тестовой БД, последовательно, с очисткой таблиц |
 | `mix jobs.run <вид> [json]` | выполнить фоновую задачу сейчас, через очередь, и показать итог (`mix jobs.run recurring.post`) |
 
-**Миграции** — `priv/migrations/NNNN_name.sql`, каждая в одной транзакции, только вперёд. Пока нет развёрнутых баз, правятся на месте (`mix db.reset`).
+**Миграции** — `priv/migrations/NNNN_name.sql`, каждая в одной транзакции, только вперёд. Пока нет пользователей, правятся на месте (`mix db.reset`; развёрнутые базы — `deploy/README.md`).
 
 ## Production
 
@@ -40,6 +40,7 @@ MIX_ENV=prod mix release
 _build/prod/rel/networth/bin/networth eval "Networth.Release.migrate()"
 _build/prod/rel/networth/bin/networth start
 _build/prod/rel/networth/bin/networth eval 'Networth.Release.run_job("recurring.post")'  # задача вручную
+_build/prod/rel/networth/bin/networth eval "Networth.Release.seed()"                     # демо-данные, как mix db.seed
 ```
 
 Или `docker build -t networth .` (Debian slim). `GET /health` — 200 или 503 без БД. Каждый запрос пишется в лог с `request_id`, он же — в заголовке `x-request-id`.

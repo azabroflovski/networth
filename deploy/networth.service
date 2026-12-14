@@ -1,0 +1,47 @@
+# /etc/systemd/system/networth.service — installed by root by hand (deploy/README.md).
+# networth, branch master: the API on 127.0.0.1:3069 behind nginx (networth.money).
+
+[Unit]
+Description=networth (master): API
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/srv/networth/current/server
+# Migrations first; a failed one fails the start, and the deploy rolls back.
+ExecStartPre=/srv/networth/current/server/bin/networth eval "Networth.Release.migrate()"
+ExecStart=/srv/networth/current/server/bin/networth start
+Environment=HOST=127.0.0.1
+Environment=PORT=3069
+Environment=LANG=C.UTF-8
+# No Erlang distribution (no epmd); the release writes its temp files here.
+Environment=RELEASE_DISTRIBUTION=none
+Environment=RELEASE_TMP=/tmp
+Environment=HOME=/tmp
+# DATABASE_URL, PUBLIC_URL; RESEND_API_KEY, MAIL_FROM and the providers' keys when set.
+EnvironmentFile=/etc/networth.env
+
+DynamicUser=yes
+Restart=always
+RestartSec=5
+
+# Hardening. No MemoryDenyWriteExecute: the BEAM's JIT needs W+X pages.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

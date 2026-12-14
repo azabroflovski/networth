@@ -12,3 +12,4 @@ erl_crash.dump
 .env
 # One's own data for development (mix db.seed runs it)
 server/priv/local/
+.DS_Store
