@@ -4,4403 +4,4443 @@
  */
 
 export interface paths {
-    "/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Database health */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description ok */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @constant */
-                            status: "ok";
-                        };
-                    };
-                };
-                /** @description database_unavailable */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            /** @constant */
-                            status: "database_unavailable";
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/currencies": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Supported currencies */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            currencies: components["schemas"]["Currency"][];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/email/code": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Send a six-digit sign-in code to the email (a new one replaces the old)
-         * @description The same answer whether the email has an account or not. The mail goes through Resend when RESEND_API_KEY is set, otherwise the code is written to the server log.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        email: string;
-                        /**
-                         * @description The language of the mail; anything else is English
-                         * @default en
-                         * @enum {string}
-                         */
-                        language?: "en" | "ru";
-                    };
-                };
-            };
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                422: components["responses"]["422"];
-                /** @description Too many codes for this email or address; Retry-After says when */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description The mail could not be sent (`mail_failed`); no code was made */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/email/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sign in, or up, with the code; returns a token or sets the session cookie
-         * @description A code lives ten minutes and takes five tries (errors code: wrong, expired). An email without an account needs a name; asked without one the answer is name: required and the code stays good.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        email: string;
-                        code: string;
-                        /** @description For an email without an account */
-                        name?: string;
-                        /**
-                         * @description Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned
-                         * @enum {string}
-                         */
-                        session?: "cookie";
-                        /**
-                         * @description For an email without an account: the language of the sign-in screen
-                         * @default en
-                         * @enum {string}
-                         */
-                        language?: "en" | "ru";
-                    };
-                };
-            };
-            responses: {
-                /** @description Signed in */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            user: components["schemas"]["User"];
-                            /** @description Absent when session is cookie */
-                            token?: string;
-                        };
-                    };
-                };
-                /** @description A new user, signed in (without a workspace: create one with POST /api/workspaces) */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            user: components["schemas"]["User"];
-                            /** @description Absent when session is cookie */
-                            token?: string;
-                        };
-                    };
-                };
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Sign in; returns a token or sets the session cookie */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        email: string;
-                        password: string;
-                        /**
-                         * @description Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned
-                         * @enum {string}
-                         */
-                        session?: "cookie";
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            user: components["schemas"]["User"];
-                            /** @description Absent when session is cookie */
-                            token?: string;
-                        };
-                    };
-                };
-                /** @description invalid_credentials */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["Error"];
-                    };
-                };
-                429: components["responses"]["429"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/providers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The providers one may sign in with: those whose keys are set */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            providers: components["schemas"]["Provider"][];
-                        };
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/{provider}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Leave for the provider to sign in (redirect); its state is kept in the cookie networth_oauth */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description A path in the app to come back to */
-                    return_to?: string;
-                    /** @description The sign-in screen's language, for a new person */
-                    language?: "en" | "ru";
-                };
-                header?: never;
-                path: {
-                    provider: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Redirect */
-                302: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/{provider}/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Back from the provider: signs in (the session cookie) or links, then redirects to return_to; on failure to /login?auth_error=<reason> (invalid_state, cancelled, provider_failed, email_unconfirmed, identity_taken, provider_linked) or to return_to when linking */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    provider: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Redirect */
-                302: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        /** Back from the provider: signs in (the session cookie) or links, then redirects to return_to; on failure to /login?auth_error=<reason> (invalid_state, cancelled, provider_failed, email_unconfirmed, identity_taken, provider_linked) or to return_to when linking */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    provider: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Redirect */
-                302: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Revoke the current token and clear the session cookie */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The signed-in user and their workspaces */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            user: components["schemas"]["User"];
-                            workspaces: components["schemas"]["Workspace"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Change the user's name, language or settings, whichever is given */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        /** @enum {string} */
-                        language?: "en" | "ru";
-                        /** @description Settings to change, merged into the user's; others stay */
-                        settings?: {
-                            /** @enum {string} */
-                            money_format?: "compact" | "full";
-                        };
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            user: components["schemas"]["User"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                422: components["responses"]["422"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/workspaces": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create a workspace (I become its owner), with the accounts it starts with
-         * @description The accounts are made with the workspace in one transaction: an invalid one makes nothing, and its error is keyed by its path, e.g. accounts.1.name.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name: string;
-                        timezone?: string;
-                        /**
-                         * @description Language of the default categories; en when absent
-                         * @enum {string}
-                         */
-                        language?: "en" | "ru";
-                        /** @description Names must differ */
-                        accounts?: {
-                            /** @enum {string} */
-                            type: "cash" | "bank" | "card" | "deposit" | "savings" | "credit_card" | "loan";
-                            name: string;
-                            currency: string;
-                            /** @description Natural sign */
-                            opening_balance?: components["schemas"]["Money"];
-                        }[];
-                        /** @description A retry with the same key returns the workspace made by the first request; the same key with other params is 409 */
-                        idempotency_key?: string;
-                        /** @description What its total is shown in; default: the first account's currency, else USD */
-                        base_currency?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            workspace: components["schemas"]["Workspace"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                409: components["responses"]["409"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invitations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Invitations addressed to me */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            invitations: components["schemas"]["Invitation"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invitations/{id}/accept": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Accept an invitation */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            workspace: components["schemas"]["Workspace"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/invitations/{id}/decline": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Decline an invitation */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The workspace */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            workspace: components["schemas"]["Workspace"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        post?: never;
-        /** Schedule deletion in 7 days (owner) */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description Exact workspace name */
-                        confirm: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            workspace: components["schemas"]["Workspace"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                403: components["responses"]["403"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Change name/timezone (owner) */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        timezone?: string;
-                        /** @description Case-insensitive. Owner only, like the rest */
-                        base_currency?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            workspace: components["schemas"]["Workspace"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                403: components["responses"]["403"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel a scheduled deletion (owner) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            workspace: components["schemas"]["Workspace"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                403: components["responses"]["403"];
-                404: components["responses"]["404"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Members */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            members: components["schemas"]["Member"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/members/{user_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove a member (owner) or leave (own id) */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    user_id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-                403: components["responses"]["403"];
-                404: components["responses"]["404"];
-                409: components["responses"]["409"];
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Change a member's role (owner) */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    user_id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @enum {unknown} */
-                        role: "owner" | "member";
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            member: components["schemas"]["Member"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                403: components["responses"]["403"];
-                404: components["responses"]["404"];
-                409: components["responses"]["409"];
-                422: components["responses"]["422"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/invitations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Pending invitations (owner) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            invitations: components["schemas"]["Invitation"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                403: components["responses"]["403"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        /** Invite by email (owner) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        email: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            invitation: components["schemas"]["Invitation"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                403: components["responses"]["403"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/invitations/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Revoke an invitation (owner) */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-                403: components["responses"]["403"];
-                404: components["responses"]["404"];
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Activity log, newest first */
-        get: {
-            parameters: {
-                query?: {
-                    subject_id?: components["schemas"]["Id"];
-                    actor_id?: components["schemas"]["Id"];
-                    cursor?: string;
-                    limit?: number;
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            events: components["schemas"]["ActivityEvent"][];
-                            next_cursor: string | null;
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/accounts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Accounts with balances */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            accounts: components["schemas"]["Account"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        /** Create an account */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        /** @enum {unknown} */
-                        type: "cash" | "bank" | "card" | "deposit" | "savings" | "person" | "credit_card" | "loan";
-                        currency: string;
-                        /** @description Natural sign */
-                        opening_balance?: components["schemas"]["Money"];
-                        opened_on?: components["schemas"]["Date"];
-                        idempotency_key?: string;
-                        /** @description Required for person; the person's open account in that currency is returned if it exists */
-                        person_id?: components["schemas"]["Id"];
-                        description?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            account: components["schemas"]["Account"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                409: components["responses"]["409"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/accounts/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** An account */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            account: components["schemas"]["Account"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        post?: never;
-        /**
-         * Delete an account
-         * @description An account with nothing but its opening balance and no recurring payment goes with its opening balance. One with history needs `transactions`: `move` (to `to_account_id`, another active account of the same currency and kind, neither a person's; each transaction moves as a logged edit, transactions between the two are deleted, recurring payments follow or go) or `delete` (transactions and recurring payments go, each logged; `confirm` = the account's name). Without it: 409 account_in_use (archive instead). Preview with GET …/removal.
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @enum {string} */
-                        transactions?: "move" | "delete";
-                        to_account_id?: components["schemas"]["Id"];
-                        /** @description The account's name, for transactions: delete */
-                        confirm?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description Deleted */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                409: components["responses"]["409"];
-                422: components["responses"]["422"];
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Rename / archive */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description Not for debt accounts: rename the person */
-                        name?: string;
-                        archived?: boolean;
-                        description?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            account: components["schemas"]["Account"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/accounts/{id}/balance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set the balance to the real one
-         * @description The difference is posted today as an `adjustment`, outside income and expense, or with `category_id` as an expense or income in it. `note` becomes the transaction's description. The same balance again posts nothing.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description Natural sign, as the account's balance */
-                        balance: components["schemas"]["Money"];
-                        note?: string;
-                        /** @description Post the difference as an expense (less money) or income (more) in this category */
-                        category_id?: components["schemas"]["Id"];
-                    };
-                };
-            };
-            responses: {
-                /** @description Balance set */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            balance_change: {
-                                account: components["schemas"]["Account"];
-                                /** @description The posted difference; null when the balance was already this */
-                                transaction: components["schemas"]["Transaction"] | null;
-                            };
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/accounts/{id}/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Opening balance, inflow, outflow, closing balance */
-        get: {
-            parameters: {
-                query: {
-                    from: components["schemas"]["Date"];
-                    to: components["schemas"]["Date"];
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            activity: components["schemas"]["AccountActivity"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/transactions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** History, newest first */
-        get: {
-            parameters: {
-                query?: {
-                    account_id?: components["schemas"]["Id"];
-                    /** @description Transactions with the person: any of their accounts, in every currency */
-                    person_id?: components["schemas"]["Id"];
-                    /** @description A category with its subcategories, or `none`: income or spending put in no category */
-                    category_id?: components["schemas"]["Id"] | "none";
-                    tag_id?: components["schemas"]["Id"];
-                    /** @description Text in the description or a category name, case-insensitive; text that reads as an amount ("30 000", "12,50") also finds transactions of that amount in any currency */
-                    q?: string;
-                    /** @description debt finds everything with a person's account, the opening balance of a debt that was there already included; any other value matches the stored type */
-                    type?: "expense" | "income" | "transfer" | "exchange" | "opening_balance" | "adjustment" | "debt";
-                    from?: components["schemas"]["Date"];
-                    to?: components["schemas"]["Date"];
-                    /** @description By amount: in blocks by currency; the amount is what left the account (or came in), in account_id if given. A cursor is valid only for the sort it came from */
-                    sort?: "date" | "amount_desc" | "amount_asc";
-                    cursor?: string;
-                    limit?: number;
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            transactions: components["schemas"]["Transaction"][];
-                            next_cursor: string | null;
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        /** Post an transaction */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["TransactionInput"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            transaction: components["schemas"]["Transaction"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                409: components["responses"]["409"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/transactions/totals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** How many transactions the list filters find, and what they spent and brought in per currency */
-        get: {
-            parameters: {
-                query?: {
-                    account_id?: components["schemas"]["Id"];
-                    /** @description Transactions with the person: any of their accounts, in every currency */
-                    person_id?: components["schemas"]["Id"];
-                    /** @description A category with its subcategories, or `none`: income or spending put in no category */
-                    category_id?: components["schemas"]["Id"] | "none";
-                    tag_id?: components["schemas"]["Id"];
-                    /** @description Text in the description or a category name, case-insensitive; text that reads as an amount ("30 000", "12,50") also finds transactions of that amount in any currency */
-                    q?: string;
-                    /** @description debt finds everything with a person's account, the opening balance of a debt that was there already included; any other value matches the stored type */
-                    type?: "expense" | "income" | "transfer" | "exchange" | "opening_balance" | "adjustment" | "debt";
-                    from?: components["schemas"]["Date"];
-                    to?: components["schemas"]["Date"];
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            totals: components["schemas"]["TransactionTotals"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/transactions/suggestion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * What an expense or income with this description is likely to be, and from which accounts
-         * @description Learnt from recorded transactions, nothing is stored. `description`, `type`, `category_id` are those of the latest expense or income with this description (case-insensitive), null when there is none. `accounts` are open own accounts, most likely first: those of the transactions with this description (`description`), then in the category (`category`: the latest one's, else the given one), then what the member asking used for this kind (`habit`); each by how many of the latest 20 such transactions used it, then by how recently.
-         */
-        get: {
-            parameters: {
-                query: {
-                    description: string;
-                    /** @description The kind when the caller knows it; the latest transaction's wins */
-                    type?: "expense" | "income";
-                    /** @description A category the caller guessed; the latest transaction's wins */
-                    category_id?: components["schemas"]["Id"];
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            suggestion: components["schemas"]["Suggestion"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/transactions/batch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Post several transactions at once: all or none
-         * @description Up to 100 items, each as for a single transaction. Validation errors of all items come in one response, keyed `transactions.<index>.<field>`; a repeated idempotency_key or id within the batch is `duplicate`. Items whose idempotency_key was already posted are returned as they are.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        transactions: components["schemas"]["TransactionInput"][];
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            transactions: components["schemas"]["Transaction"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                409: components["responses"]["409"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/transactions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** An transaction */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            transaction: components["schemas"]["Transaction"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        post?: never;
-        /** Delete a transaction; the activity log keeps a snapshot */
-        delete: {
-            parameters: {
-                query?: {
-                    /** @description Or in the body */
-                    version?: number;
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": {
-                        /** @description The version being changed; a newer one gives 409 stale */
-                        version?: number;
-                    };
-                };
-            };
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                409: components["responses"]["409"];
-                422: components["responses"]["422"];
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Edit a transaction; the activity log records the change */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description The version being changed; a newer one gives 409 stale */
-                        version: number;
-                        /** @enum {unknown} */
-                        type?: "expense" | "income" | "transfer" | "exchange" | "opening_balance";
-                        occurred_on?: components["schemas"]["Date"];
-                        description?: string | null;
-                        tag_ids?: components["schemas"]["Id"][];
-                        account_id?: components["schemas"]["Id"];
-                        amount?: components["schemas"]["Money"];
-                        category_id?: components["schemas"]["Id"];
-                        lines?: {
-                            amount: components["schemas"]["Money"];
-                            category_id?: components["schemas"]["Id"];
-                        }[];
-                        from_account_id?: components["schemas"]["Id"];
-                        to_account_id?: components["schemas"]["Id"];
-                        from_amount?: components["schemas"]["Money"];
-                        to_amount?: components["schemas"]["Money"];
-                        fee?: components["schemas"]["Money"];
-                        fee_category_id?: components["schemas"]["Id"];
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            transaction: components["schemas"]["Transaction"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                409: components["responses"]["409"];
-                422: components["responses"]["422"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/recurring": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Recurring transactions */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            recurring: components["schemas"]["Recurring"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        /** Create a recurring transaction */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["RecurringInput"] & {
-                        /** @description An transaction already paid: recorded as the payment for anchor_on */
-                        transaction_id?: components["schemas"]["Id"];
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            recurring: components["schemas"]["Recurring"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/recurring/costs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** What the active templates with an amount add up to, paid and received apart: per currency for a month, half a year and a year (a template's year is its amount times how often it comes, rounded down), and in the base currency. Transfers count in neither. */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            costs: {
-                                expense: components["schemas"]["RecurringCostsSide"];
-                                income: components["schemas"]["RecurringCostsSide"];
-                            };
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/recurring/due": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Due payments of the active templates, oldest first (at most 12 per template) */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description Up to this date; default today */
-                    to?: components["schemas"]["Date"];
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            due: {
-                                recurring: components["schemas"]["Recurring"];
-                                due_on: components["schemas"]["Date"];
-                            }[];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/recurring/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a recurring transaction; the posted transactions stay */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Deleted */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        options?: never;
-        head?: never;
-        /**
-         * Change a recurring transaction; a concurrent change is 409 stale
-         * @description A new anchor_on moves the schedule: it has to be after the latest paid or skipped date (`not_after_paid` otherwise), so a date done with does not come back due.
-         */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["RecurringInput"] & {
-                        version: number;
-                        paused?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            recurring: components["schemas"]["Recurring"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                409: components["responses"]["409"];
-                422: components["responses"]["422"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/recurring/{id}/pay": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Pay the oldest due date: post its transaction
-         * @description due_on must be the next due date (`not_due` otherwise). occurred_on defaults to due_on, or today if due_on is ahead; amount defaults to the template's and is required when it has none. A date paid concurrently is 409 stale.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        due_on: components["schemas"]["Date"];
-                        occurred_on?: components["schemas"]["Date"];
-                        amount?: components["schemas"]["Money"];
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            transaction: components["schemas"]["Transaction"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                409: components["responses"]["409"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/recurring/{id}/skip": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Skip the oldest due date */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        due_on: components["schemas"]["Date"];
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            recurring: components["schemas"]["Recurring"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                409: components["responses"]["409"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/recurring/{id}/skips/{due_on}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Take back a skip: the date is due again
-         * @description Only the latest marked date (last_due_on) can be taken back (`not_last`); a paid date is taken back by deleting its transaction (`paid`).
-         */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                    due_on: components["schemas"]["Date"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            recurring: components["schemas"]["Recurring"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                409: components["responses"]["409"];
-                422: components["responses"]["422"];
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/categories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Categories */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            categories: components["schemas"]["Category"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        /** Create a category (kind) or subcategory (parent_id) */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name: string;
-                        /** @enum {unknown} */
-                        kind?: "expense" | "income";
-                        parent_id?: components["schemas"]["Id"];
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            category: components["schemas"]["Category"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/categories/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Rename / archive */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        archived?: boolean;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            category: components["schemas"]["Category"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/tags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Tags */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            tags: components["schemas"]["Tag"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        /** Create a tag */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name: string;
-                        color?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            tag: components["schemas"]["Tag"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/tags/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a tag */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        options?: never;
-        head?: never;
-        /** Rename / recolor; color null clears it */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        color?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            tag: components["schemas"]["Tag"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/budgets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set a monthly limit from a month on; amount 0 ends it */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        category_id: components["schemas"]["Id"];
-                        currency: string;
-                        amount: components["schemas"]["Money"];
-                        /** @description YYYY-MM, default: current month */
-                        month?: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            budget: components["schemas"]["Budget"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/reports/budget": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Limit, spent, remaining, percent */
-        get: {
-            parameters: {
-                query?: {
-                    month?: string;
-                    /** @description Only the limits in this currency, against all spending in it by the workspace's rates */
-                    in?: string;
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            report: components["schemas"]["BudgetReport"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/reports/income-expense": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Income and expenses by category, per currency */
-        get: {
-            parameters: {
-                query: {
-                    from: components["schemas"]["Date"];
-                    to: components["schemas"]["Date"];
-                    /** @description Only these accounts (and, for income and expenses, transactions touching them); all when absent */
-                    "account_ids[]"?: components["schemas"]["Id"][];
-                    /** @description All in this currency, estimated by the workspace's rates (see `conversion`) */
-                    in?: string;
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            report: components["schemas"]["IncomeExpenseReport"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/reports/net-worth": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Assets, liabilities, net per currency */
-        get: {
-            parameters: {
-                query?: {
-                    on?: components["schemas"]["Date"];
-                    /** @description Only these accounts (and, for income and expenses, transactions touching them); all when absent */
-                    "account_ids[]"?: components["schemas"]["Id"][];
-                    /** @description All in this currency by the rates of each date (see `conversion`), `total` too; without it, per currency and `total` in the base currency */
-                    in?: string;
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            report: components["schemas"]["NetWorthReport"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/reports/net-worth/history": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Net worth at the end of each of the last months, for the trend */
-        get: {
-            parameters: {
-                query?: {
-                    months?: number;
-                    /** @description Default: today in the workspace timezone */
-                    to?: components["schemas"]["Date"];
-                    /** @description Only these accounts (and, for income and expenses, transactions touching them); all when absent */
-                    "account_ids[]"?: components["schemas"]["Id"][];
-                    /** @description All in this currency by the rates of each date (see `conversion`), `total` too; without it, per currency and `total` in the base currency */
-                    in?: string;
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            report: components["schemas"]["NetWorthHistory"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/reports/categories/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A category month by month: what went through it and the limit in force */
-        get: {
-            parameters: {
-                query?: {
-                    months?: number;
-                    /** @description Default: today in the workspace timezone */
-                    to?: components["schemas"]["Date"];
-                    /** @description All in this currency, estimated by the workspace's rates (see `conversion`) */
-                    in?: string;
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            report: components["schemas"]["CategoryMonths"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/reports/balances": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Account balances at the end of a date */
-        get: {
-            parameters: {
-                query: {
-                    on: components["schemas"]["Date"];
-                };
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            report: components["schemas"]["BalancesReport"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Set the password (a first one with the session alone, a change with the current one); every other session ends */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description Required when the user has a password */
-                        current_password?: string;
-                        password: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-                422: components["responses"]["422"];
-            };
-        };
-        /** Remove the password: signing in by a code (or a provider) stays; every other session ends */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/identities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The providers linked to me */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            identities: components["schemas"]["Identity"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/identities/{provider}/link": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Leave for the provider to link it to me (redirect), as signing in does */
-        get: {
-            parameters: {
-                query?: {
-                    return_to?: string;
-                };
-                header?: never;
-                path: {
-                    provider: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Redirect */
-                302: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/identities/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Unlink a provider; signing in by a code to the email stays */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No content */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The user's signed-in devices, the current one first */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            sessions: components["schemas"]["Session"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-            };
-        };
-        put?: never;
-        post?: never;
-        /** Sign out every other device */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Signed out */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/sessions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Sign out one other device; the current session signs out with /api/logout (`current_session`) */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Signed out */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/people": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** People of the workspace */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            people: components["schemas"]["Person"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        /** Create a person */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name: string;
-                        description?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                201: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            person: components["schemas"]["Person"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/people/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Rename a person (and so their debt accounts) or change the description */
-        patch: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    id: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        name?: string;
-                        description?: string | null;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            person: components["schemas"]["Person"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/accounts/{id}/removal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** What deleting the account would do */
-        get: {
-            parameters: {
-                query?: {
-                    /** @description An account to move the transactions to: adds between and can_receive */
-                    to_account_id?: components["schemas"]["Id"];
-                };
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            removal: components["schemas"]["AccountRemoval"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** What the app does by itself for the workspace: exchange rates, automatic payments */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            jobs: components["schemas"]["JobStatus"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/jobs/{kind}/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Ask for a run now; at most once every 10 minutes per workspace and job */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    kind: "rates.fetch" | "recurring.post";
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Queued (a run already waiting is not doubled) */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            job: components["schemas"]["JobStatus"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                429: components["responses"]["429"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/rates/sources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The sources of exchange rates, the same for everyone, with the latest day each has rates for */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            sources: components["schemas"]["RateSource"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/rates/sources/{source}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A source's latest rates, to look at; they are not the workspace's rates (see /api/workspaces/{wid}/rates) */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    source: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            source: components["schemas"]["SourceRates"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/rates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The base currency and the rates of the workspace's other currencies against it */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            rates: components["schemas"]["Rates"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/rates/estimates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Groups of amounts a client added up itself (an transactions day), each estimated in one currency (default the base) by the rates of its day, in the order given */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        in?: string;
-                        groups: {
-                            on: components["schemas"]["Date"];
-                            amounts: {
-                                currency: string;
-                                amount: components["schemas"]["Money"];
-                            }[];
-                        }[];
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            estimates: components["schemas"]["Total"][];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/workspaces/{wid}/rates/{currency}/{against}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set the workspace's own rate of a pair from today, as typed: one currency is worth rate of the other. It replaces today's rate of the pair, whichever way round, and comes before the sources' */
-        put: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    /** @description One unit of it… */
-                    currency: string;
-                    /** @description …is worth rate of this one */
-                    against: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": {
-                        /** @description Positive decimal, at most 12 decimal places */
-                        rate: string;
-                    };
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            rates: components["schemas"]["Rates"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-                422: components["responses"]["422"];
-            };
-        };
-        post?: never;
-        /** From today, the pair's rate is the sources' again; earlier days keep the workspace's own */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    /** @description Workspace id; non-members get 404 */
-                    wid: components["schemas"]["Id"];
-                    /** @description One unit of it… */
-                    currency: string;
-                    /** @description …is worth rate of this one */
-                    against: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            rates: components["schemas"]["Rates"];
-                        };
-                    };
-                };
-                401: components["responses"]["401"];
-                404: components["responses"]["404"];
-            };
-        };
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-}
-export type webhooks = Record<string, never>;
-export interface components {
-    schemas: {
-        /**
-         * Format: uuid
-         * @description UUID
-         */
-        Id: string;
-        /**
-         * @description Decimal string in major units of the currency next to it
-         * @example 1250.50
-         */
-        Money: string;
-        /**
-         * Format: date
-         * @description YYYY-MM-DD
-         */
-        Date: string;
-        /**
-         * Format: date-time
-         * @description ISO 8601, UTC
-         */
-        DateTime: string;
-        Error: {
-            /** @description Domain error code: unauthorized, forbidden, not_found, stale, id_taken, last_owner, idempotency_key_reused, rate_limited, invalid_credentials, malformed_json, unsupported_media_type, internal_error */
-            error: string;
-        };
-        /** @description Plus code-specific details, e.g. max, currency, decimals */
-        FieldError: {
-            /** @description Stable code to translate by, e.g. required, too_long, too_many_decimals */
-            code: string;
-            /** @description English fallback text */
-            message: string;
-        } & {
-            [key: string]: unknown;
-        };
-        ValidationError: {
-            /** @constant */
-            error: "invalid";
-            /** @description Every invalid field at once; nested fields as lines.0.amount */
-            errors: {
-                [key: string]: components["schemas"]["FieldError"];
-            };
-        };
-        User: {
-            id: components["schemas"]["Id"];
-            /** Format: email */
+  "/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Database health */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description ok */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @constant */
+              status: "ok";
+            };
+          };
+        };
+        /** @description database_unavailable */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              /** @constant */
+              status: "database_unavailable";
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/currencies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Supported currencies */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              currencies: components["schemas"]["Currency"][];
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/email/code": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send a six-digit sign-in code to the email (a new one replaces the old)
+     * @description The same answer whether the email has an account or not. The mail goes through Resend when RESEND_API_KEY is set, otherwise the code is written to the server log.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
             email: string;
-            name: string;
             /**
-             * @description BCP 47 tag of the language the app and its mail speak
+             * @description The language of the mail; anything else is English
+             * @default en
              * @enum {string}
              */
-            language: "en" | "ru";
-            inserted_at: components["schemas"]["DateTime"];
-            /** @description Whether a password is set; signing in by a code needs none */
-            has_password: boolean;
-            settings: components["schemas"]["Settings"];
+            language?: "en" | "ru";
+          };
         };
-        Workspace: {
-            id: components["schemas"]["Id"];
-            name: string;
-            /** @description IANA time zone */
-            timezone: string;
-            /** @enum {unknown} */
-            role: "owner" | "member";
-            deletion_scheduled_at?: components["schemas"]["DateTime"] | null;
-            inserted_at: components["schemas"]["DateTime"];
-            /** @description What the workspace's total is shown in */
-            base_currency: string;
+      };
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
         };
-        Member: {
-            user_id: components["schemas"]["Id"];
+        422: components["responses"]["422"];
+        /** @description Too many codes for this email or address; Retry-After says when */
+        429: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description The mail could not be sent (`mail_failed`); no code was made */
+        503: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/email/verify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sign in, or up, with the code; returns a token or sets the session cookie
+     * @description A code lives ten minutes and takes five tries (errors code: wrong, expired). An email without an account needs a name; asked without one the answer is name: required and the code stays good.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
             email: string;
+            code: string;
+            /** @description For an email without an account */
+            name?: string;
+            /**
+             * @description Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned
+             * @enum {string}
+             */
+            session?: "cookie";
+            /**
+             * @description For an email without an account: the language of the sign-in screen
+             * @default en
+             * @enum {string}
+             */
+            language?: "en" | "ru";
+          };
+        };
+      };
+      responses: {
+        /** @description Signed in */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              user: components["schemas"]["User"];
+              /** @description Absent when session is cookie */
+              token?: string;
+            };
+          };
+        };
+        /** @description A new user, signed in (without a workspace: create one with POST /api/workspaces) */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              user: components["schemas"]["User"];
+              /** @description Absent when session is cookie */
+              token?: string;
+            };
+          };
+        };
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/password": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Sign in; returns a token or sets the session cookie */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            email: string;
+            password: string;
+            /**
+             * @description Browser sign-in: the token is set as the HttpOnly cookie networth_session instead of being returned
+             * @enum {string}
+             */
+            session?: "cookie";
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              user: components["schemas"]["User"];
+              /** @description Absent when session is cookie */
+              token?: string;
+            };
+          };
+        };
+        /** @description invalid_credentials */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Error"];
+          };
+        };
+        429: components["responses"]["429"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/providers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The providers one may sign in with: those whose keys are set */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              providers: components["schemas"]["Provider"][];
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/{provider}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Leave for the provider to sign in (redirect); its state is kept in the cookie networth_oauth */
+    get: {
+      parameters: {
+        query?: {
+          /** @description A path in the app to come back to */
+          return_to?: string;
+          /** @description The sign-in screen's language, for a new person */
+          language?: "en" | "ru";
+        };
+        header?: never;
+        path: {
+          provider: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Redirect */
+        302: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/{provider}/callback": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Back from the provider: signs in (the session cookie) or links, then redirects to return_to; on failure to /login?auth_error=<reason> (invalid_state, cancelled, provider_failed, email_unconfirmed, identity_taken, provider_linked) or to return_to when linking */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          provider: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Redirect */
+        302: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    /** Back from the provider: signs in (the session cookie) or links, then redirects to return_to; on failure to /login?auth_error=<reason> (invalid_state, cancelled, provider_failed, email_unconfirmed, identity_taken, provider_linked) or to return_to when linking */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          provider: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Redirect */
+        302: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/auth/logout": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Revoke the current token and clear the session cookie */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The signed-in user and their workspaces */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              user: components["schemas"]["User"];
+              workspaces: components["schemas"]["Workspace"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change the user's name, language or settings, whichever is given */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
+            /** @enum {string} */
+            language?: "en" | "ru";
+            /** @description Settings to change, merged into the user's; others stay */
+            settings?: {
+              /** @enum {string} */
+              money_format?: "compact" | "full";
+            };
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              user: components["schemas"]["User"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        422: components["responses"]["422"];
+      };
+    };
+    trace?: never;
+  };
+  "/api/workspaces": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create a workspace (I become its owner), with the accounts it starts with
+     * @description The accounts are made with the workspace in one transaction: an invalid one makes nothing, and its error is keyed by its path, e.g. accounts.1.name.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
             name: string;
+            timezone?: string;
+            /**
+             * @description Language of the default categories; en when absent
+             * @enum {string}
+             */
+            language?: "en" | "ru";
+            /** @description Names must differ */
+            accounts?: {
+              /** @enum {string} */
+              type: "cash" | "bank" | "card" | "deposit" | "savings" | "credit_card" | "loan";
+              name: string;
+              currency: string;
+              /** @description Natural sign */
+              opening_balance?: components["schemas"]["Money"];
+            }[];
+            /** @description A retry with the same key returns the workspace made by the first request; the same key with other params is 409 */
+            idempotency_key?: string;
+            /** @description What its total is shown in; default: the first account's currency, else USD */
+            base_currency?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              workspace: components["schemas"]["Workspace"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        409: components["responses"]["409"];
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/invitations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Invitations addressed to me */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              invitations: components["schemas"]["Invitation"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/invitations/{id}/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Accept an invitation */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              workspace: components["schemas"]["Workspace"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/invitations/{id}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Decline an invitation */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The workspace */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              workspace: components["schemas"]["Workspace"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    post?: never;
+    /** Schedule deletion in 7 days (owner) */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @description Exact workspace name */
+            confirm: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        202: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              workspace: components["schemas"]["Workspace"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        403: components["responses"]["403"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    options?: never;
+    head?: never;
+    /** Change name/timezone (owner) */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
+            timezone?: string;
+            /** @description Case-insensitive. Owner only, like the rest */
+            base_currency?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              workspace: components["schemas"]["Workspace"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        403: components["responses"]["403"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel a scheduled deletion (owner) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              workspace: components["schemas"]["Workspace"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        403: components["responses"]["403"];
+        404: components["responses"]["404"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/members": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Members */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              members: components["schemas"]["Member"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/members/{user_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a member (owner) or leave (own id) */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          user_id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+        403: components["responses"]["403"];
+        404: components["responses"]["404"];
+        409: components["responses"]["409"];
+      };
+    };
+    options?: never;
+    head?: never;
+    /** Change a member's role (owner) */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          user_id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
             /** @enum {unknown} */
             role: "owner" | "member";
-            inserted_at: components["schemas"]["DateTime"];
+          };
         };
-        Invitation: {
-            id: components["schemas"]["Id"];
-            workspace_id: components["schemas"]["Id"];
-            workspace_name?: string | null;
-            /** @description Who invited; in the invited user's list */
-            invited_by_name?: string | null;
-            email?: string | null;
-            inserted_at: components["schemas"]["DateTime"];
-        };
-        Currency: {
-            /** @example UZS */
-            code: string;
-            /** @description Digits after the decimal point */
-            exponent: number;
-            /** @description Digits people actually use (CLDR cashDigits): 0 for UZS, whose tiyins are not in use, so a whole amount is shown without a fraction */
-            cash_exponent: number;
-            name: string;
-        };
-        Account: {
-            id: components["schemas"]["Id"];
-            name: string;
-            /** @enum {unknown} */
-            type: "cash" | "bank" | "card" | "deposit" | "savings" | "person" | "credit_card" | "loan";
-            /** @enum {unknown} */
-            kind: "asset" | "liability";
-            currency: string;
-            /** @description Natural sign: money held for assets, money owed for liabilities */
-            balance: components["schemas"]["Money"];
-            archived_at?: components["schemas"]["DateTime"] | null;
-            inserted_at: components["schemas"]["DateTime"];
-            /** @description Set on person accounts; their name is the person's. A person account is positive when they owe me, negative when I owe them */
-            person_id?: components["schemas"]["Id"] | null;
-            description?: string | null;
-        };
-        Category: {
-            id: components["schemas"]["Id"];
-            parent_id?: components["schemas"]["Id"] | null;
-            /** @enum {unknown} */
-            kind: "expense" | "income";
-            name: string;
-            system: boolean;
-            archived_at?: components["schemas"]["DateTime"] | null;
-            inserted_at: components["schemas"]["DateTime"];
-        };
-        Tag: {
-            id: components["schemas"]["Id"];
-            name: string;
-            color?: string | null;
-            inserted_at: components["schemas"]["DateTime"];
-        };
-        Entry: {
-            account_id: components["schemas"]["Id"];
-            account_name: string;
-            account_type: string;
-            currency: string;
-            /** @description Positive = debit, negative = credit */
-            amount: components["schemas"]["Money"];
-            category_id?: components["schemas"]["Id"] | null;
-        };
-        Exchange: {
-            from_account_id: components["schemas"]["Id"];
-            from_amount: components["schemas"]["Money"];
-            from_currency: string;
-            to_account_id: components["schemas"]["Id"];
-            to_amount: components["schemas"]["Money"];
-            to_currency: string;
-            /** @description to/from in major units */
-            rate: string;
-            /** @description In from_currency, on top of from_amount */
-            fee_amount: components["schemas"]["Money"];
-        };
-        Transaction: {
-            id: components["schemas"]["Id"];
-            /**
-             * @description Classified by the server from the entries: any transaction with a person's account is debt; otherwise the posted form (transfer is between own accounts)
-             * @enum {unknown}
-             */
-            type: "expense" | "income" | "transfer" | "exchange" | "debt" | "opening_balance" | "adjustment";
-            occurred_on: components["schemas"]["Date"];
-            description?: string | null;
-            /** @description Grows with every edit */
-            version: number;
-            tag_ids: components["schemas"]["Id"][];
-            idempotency_key?: string | null;
-            created_by: components["schemas"]["Id"];
-            inserted_at: components["schemas"]["DateTime"];
-            entries: components["schemas"]["Entry"][];
-            exchange?: components["schemas"]["Exchange"] | null;
-            updated_at?: components["schemas"]["DateTime"] | null;
-            /** @description What the transaction did to a debt with each person's account in it; empty without a person */
-            debts: components["schemas"]["TransactionDebt"][];
-        };
-        ActivityEvent: {
-            id: components["schemas"]["Id"];
-            /** @description resource.verb, e.g. account.updated */
-            action: string;
-            subject_type: string;
-            subject_id?: components["schemas"]["Id"] | null;
-            actor: {
-                id: components["schemas"]["Id"];
-                name: string;
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              member: components["schemas"]["Member"];
             };
-            /** @description {field: [old, new]} */
-            changes: Record<string, never>;
-            /** @description Snapshot for rendering */
-            data: Record<string, never>;
-            inserted_at: components["schemas"]["DateTime"];
+          };
         };
-        Budget: {
-            id: components["schemas"]["Id"];
-            category_id: components["schemas"]["Id"];
-            currency: string;
-            month: string;
-            amount: components["schemas"]["Money"];
-            updated_by?: components["schemas"]["Id"];
-            updated_at?: components["schemas"]["DateTime"];
+        401: components["responses"]["401"];
+        403: components["responses"]["403"];
+        404: components["responses"]["404"];
+        409: components["responses"]["409"];
+        422: components["responses"]["422"];
+      };
+    };
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/invitations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Pending invitations (owner) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
         };
-        BudgetReport: {
-            month: string;
-            budgets: {
-                category_id: components["schemas"]["Id"];
-                name: string;
-                currency: string;
-                limit: components["schemas"]["Money"];
-                spent: components["schemas"]["Money"];
-                /** @description Negative when over budget */
-                remaining: components["schemas"]["Money"];
-                percent: number;
-            }[];
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              invitations: components["schemas"]["Invitation"][];
+            };
+          };
         };
-        Breakdown: {
-            total: components["schemas"]["Money"];
-            /** @description The part of total that paid recurring payments */
-            recurring: components["schemas"]["Money"];
-            categories: {
-                category_id?: components["schemas"]["Id"] | null;
-                name?: string | null;
-                total: components["schemas"]["Money"];
-                subcategories: {
-                    category_id: components["schemas"]["Id"];
-                    name: string;
-                    total: components["schemas"]["Money"];
-                }[];
-            }[];
+        401: components["responses"]["401"];
+        403: components["responses"]["403"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    /** Invite by email (owner) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
         };
-        IncomeExpenseReport: {
-            from: components["schemas"]["Date"];
-            to: components["schemas"]["Date"];
-            currencies: {
-                currency: string;
-                income: components["schemas"]["Breakdown"];
-                expense: components["schemas"]["Breakdown"];
-                net: components["schemas"]["Money"];
-                /** @description What balance corrections added to net worth (negative: took from it); not in income or expense */
-                adjustments: components["schemas"]["Money"];
-            }[];
-            /** @description With `in`: how it was converted; null otherwise */
-            conversion: components["schemas"]["Conversion"] | null;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            email: string;
+          };
         };
-        BalancesReport: {
-            on: components["schemas"]["Date"];
-            accounts: components["schemas"]["Account"][];
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              invitation: components["schemas"]["Invitation"];
+            };
+          };
         };
-        NetWorthReport: {
-            on: components["schemas"]["Date"];
-            currencies: {
-                currency: string;
-                assets: components["schemas"]["Money"];
-                liabilities: components["schemas"]["Money"];
-                /** @description What people owe, among the assets */
-                owed: components["schemas"]["Money"];
-                net: components["schemas"]["Money"];
-            }[];
-            total: components["schemas"]["Total"];
-            /** @description With `in`: how it was converted; null otherwise */
-            conversion: components["schemas"]["Conversion"] | null;
+        401: components["responses"]["401"];
+        403: components["responses"]["403"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/invitations/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Revoke an invitation (owner) */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
         };
-        AccountActivity: {
-            account: components["schemas"]["Account"];
-            from: components["schemas"]["Date"];
-            to: components["schemas"]["Date"];
-            opening_balance: components["schemas"]["Money"];
-            inflow: components["schemas"]["Money"];
-            outflow: components["schemas"]["Money"];
-            /** @description What balance corrections changed, apart from inflow and outflow */
-            adjusted: components["schemas"]["Money"];
-            closing_balance: components["schemas"]["Money"];
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
         };
-        TransactionInput: {
+        401: components["responses"]["401"];
+        403: components["responses"]["403"];
+        404: components["responses"]["404"];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Activity log, newest first */
+    get: {
+      parameters: {
+        query?: {
+          subject_id?: components["schemas"]["Id"];
+          actor_id?: components["schemas"]["Id"];
+          cursor?: string;
+          limit?: number;
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              events: components["schemas"]["ActivityEvent"][];
+              next_cursor: string | null;
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/accounts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Accounts with balances */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              accounts: components["schemas"]["Account"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    /** Create an account */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
             /** @enum {unknown} */
-            type: "expense" | "income";
-            account_id: components["schemas"]["Id"];
-            /** @description Or lines for a split */
+            type:
+              | "cash"
+              | "bank"
+              | "card"
+              | "deposit"
+              | "savings"
+              | "person"
+              | "credit_card"
+              | "loan";
+            currency: string;
+            /** @description Natural sign */
+            opening_balance?: components["schemas"]["Money"];
+            opened_on?: components["schemas"]["Date"];
+            idempotency_key?: string;
+            /** @description Required for person; the person's open account in that currency is returned if it exists */
+            person_id?: components["schemas"]["Id"];
+            description?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              account: components["schemas"]["Account"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        409: components["responses"]["409"];
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/accounts/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** An account */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              account: components["schemas"]["Account"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    post?: never;
+    /**
+     * Delete an account
+     * @description An account with nothing but its opening balance and no recurring payment goes with its opening balance. One with history needs `transactions`: `move` (to `to_account_id`, another active account of the same currency and kind, neither a person's; each transaction moves as a logged edit, transactions between the two are deleted, recurring payments follow or go) or `delete` (transactions and recurring payments go, each logged; `confirm` = the account's name). Without it: 409 account_in_use (archive instead). Preview with GET …/removal.
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          "application/json": {
+            /** @enum {string} */
+            transactions?: "move" | "delete";
+            to_account_id?: components["schemas"]["Id"];
+            /** @description The account's name, for transactions: delete */
+            confirm?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Deleted */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        409: components["responses"]["409"];
+        422: components["responses"]["422"];
+      };
+    };
+    options?: never;
+    head?: never;
+    /** Rename / archive */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @description Not for debt accounts: rename the person */
+            name?: string;
+            archived?: boolean;
+            description?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              account: components["schemas"]["Account"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/accounts/{id}/balance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set the balance to the real one
+     * @description The difference is posted today as an `adjustment`, outside income and expense, or with `category_id` as an expense or income in it. `note` becomes the transaction's description. The same balance again posts nothing.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @description Natural sign, as the account's balance */
+            balance: components["schemas"]["Money"];
+            note?: string;
+            /** @description Post the difference as an expense (less money) or income (more) in this category */
+            category_id?: components["schemas"]["Id"];
+          };
+        };
+      };
+      responses: {
+        /** @description Balance set */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              balance_change: {
+                account: components["schemas"]["Account"];
+                /** @description The posted difference; null when the balance was already this */
+                transaction: components["schemas"]["Transaction"] | null;
+              };
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/accounts/{id}/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Opening balance, inflow, outflow, closing balance */
+    get: {
+      parameters: {
+        query: {
+          from: components["schemas"]["Date"];
+          to: components["schemas"]["Date"];
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              activity: components["schemas"]["AccountActivity"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/transactions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** History, newest first */
+    get: {
+      parameters: {
+        query?: {
+          account_id?: components["schemas"]["Id"];
+          /** @description Transactions with the person: any of their accounts, in every currency */
+          person_id?: components["schemas"]["Id"];
+          /** @description A category with its subcategories, or `none`: income or spending put in no category */
+          category_id?: components["schemas"]["Id"] | "none";
+          tag_id?: components["schemas"]["Id"];
+          /** @description Text in the description or a category name, case-insensitive; text that reads as an amount ("30 000", "12,50") also finds transactions of that amount in any currency */
+          q?: string;
+          /** @description debt finds everything with a person's account, the opening balance of a debt that was there already included; any other value matches the stored type */
+          type?:
+            | "expense"
+            | "income"
+            | "transfer"
+            | "exchange"
+            | "opening_balance"
+            | "adjustment"
+            | "debt";
+          from?: components["schemas"]["Date"];
+          to?: components["schemas"]["Date"];
+          /** @description By amount: in blocks by currency; the amount is what left the account (or came in), in account_id if given. A cursor is valid only for the sort it came from */
+          sort?: "date" | "amount_desc" | "amount_asc";
+          cursor?: string;
+          limit?: number;
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              transactions: components["schemas"]["Transaction"][];
+              next_cursor: string | null;
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    /** Post an transaction */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["TransactionInput"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              transaction: components["schemas"]["Transaction"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        409: components["responses"]["409"];
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/transactions/totals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How many transactions the list filters find, and what they spent and brought in per currency */
+    get: {
+      parameters: {
+        query?: {
+          account_id?: components["schemas"]["Id"];
+          /** @description Transactions with the person: any of their accounts, in every currency */
+          person_id?: components["schemas"]["Id"];
+          /** @description A category with its subcategories, or `none`: income or spending put in no category */
+          category_id?: components["schemas"]["Id"] | "none";
+          tag_id?: components["schemas"]["Id"];
+          /** @description Text in the description or a category name, case-insensitive; text that reads as an amount ("30 000", "12,50") also finds transactions of that amount in any currency */
+          q?: string;
+          /** @description debt finds everything with a person's account, the opening balance of a debt that was there already included; any other value matches the stored type */
+          type?:
+            | "expense"
+            | "income"
+            | "transfer"
+            | "exchange"
+            | "opening_balance"
+            | "adjustment"
+            | "debt";
+          from?: components["schemas"]["Date"];
+          to?: components["schemas"]["Date"];
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              totals: components["schemas"]["TransactionTotals"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/transactions/suggestion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What an expense or income with this description is likely to be, and from which accounts
+     * @description Learnt from recorded transactions, nothing is stored. `description`, `type`, `category_id` are those of the latest expense or income with this description (case-insensitive), null when there is none. `accounts` are open own accounts, most likely first: those of the transactions with this description (`description`), then in the category (`category`: the latest one's, else the given one), then what the member asking used for this kind (`habit`); each by how many of the latest 20 such transactions used it, then by how recently.
+     */
+    get: {
+      parameters: {
+        query: {
+          description: string;
+          /** @description The kind when the caller knows it; the latest transaction's wins */
+          type?: "expense" | "income";
+          /** @description A category the caller guessed; the latest transaction's wins */
+          category_id?: components["schemas"]["Id"];
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              suggestion: components["schemas"]["Suggestion"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/transactions/batch": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Post several transactions at once: all or none
+     * @description Up to 100 items, each as for a single transaction. Validation errors of all items come in one response, keyed `transactions.<index>.<field>`; a repeated idempotency_key or id within the batch is `duplicate`. Items whose idempotency_key was already posted are returned as they are.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            transactions: components["schemas"]["TransactionInput"][];
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              transactions: components["schemas"]["Transaction"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        409: components["responses"]["409"];
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/transactions/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** An transaction */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              transaction: components["schemas"]["Transaction"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    post?: never;
+    /** Delete a transaction; the activity log keeps a snapshot */
+    delete: {
+      parameters: {
+        query?: {
+          /** @description Or in the body */
+          version?: number;
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: {
+        content: {
+          "application/json": {
+            /** @description The version being changed; a newer one gives 409 stale */
+            version?: number;
+          };
+        };
+      };
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        409: components["responses"]["409"];
+        422: components["responses"]["422"];
+      };
+    };
+    options?: never;
+    head?: never;
+    /** Edit a transaction; the activity log records the change */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @description The version being changed; a newer one gives 409 stale */
+            version: number;
+            /** @enum {unknown} */
+            type?: "expense" | "income" | "transfer" | "exchange" | "opening_balance";
+            occurred_on?: components["schemas"]["Date"];
+            description?: string | null;
+            tag_ids?: components["schemas"]["Id"][];
+            account_id?: components["schemas"]["Id"];
             amount?: components["schemas"]["Money"];
             category_id?: components["schemas"]["Id"];
             lines?: {
-                amount: components["schemas"]["Money"];
-                category_id?: components["schemas"]["Id"];
+              amount: components["schemas"]["Money"];
+              category_id?: components["schemas"]["Id"];
             }[];
-            /** @description Default: today in the workspace timezone */
-            occurred_on?: components["schemas"]["Date"];
-            description?: string;
-            tag_ids?: components["schemas"]["Id"][];
-            /** @description Repeat with the same key returns the original */
-            idempotency_key?: string;
-            /** @description Client-generated UUIDv7, optional */
-            id?: components["schemas"]["Id"];
-        } | {
-            /** @constant */
-            type: "transfer";
-            from_account_id: components["schemas"]["Id"];
-            to_account_id: components["schemas"]["Id"];
-            amount: components["schemas"]["Money"];
-            /** @description Default: today in the workspace timezone */
-            occurred_on?: components["schemas"]["Date"];
-            description?: string;
-            tag_ids?: components["schemas"]["Id"][];
-            /** @description Repeat with the same key returns the original */
-            idempotency_key?: string;
-            /** @description Client-generated UUIDv7, optional */
-            id?: components["schemas"]["Id"];
-        } | {
-            /** @constant */
-            type: "exchange";
-            from_account_id: components["schemas"]["Id"];
-            from_amount: components["schemas"]["Money"];
-            to_account_id: components["schemas"]["Id"];
-            to_amount: components["schemas"]["Money"];
+            from_account_id?: components["schemas"]["Id"];
+            to_account_id?: components["schemas"]["Id"];
+            from_amount?: components["schemas"]["Money"];
+            to_amount?: components["schemas"]["Money"];
             fee?: components["schemas"]["Money"];
             fee_category_id?: components["schemas"]["Id"];
-            /** @description Default: today in the workspace timezone */
-            occurred_on?: components["schemas"]["Date"];
-            description?: string;
-            tag_ids?: components["schemas"]["Id"][];
-            /** @description Repeat with the same key returns the original */
-            idempotency_key?: string;
-            /** @description Client-generated UUIDv7, optional */
-            id?: components["schemas"]["Id"];
+          };
         };
-        /** @description A person the user lends to or borrows from; what is owed either way is one person account per currency */
-        Person: {
-            id: components["schemas"]["Id"];
-            name: string;
-            description?: string | null;
-            inserted_at: components["schemas"]["DateTime"];
-        };
-        /** @description A repeating transaction: a template with a schedule. It writes nothing to the ledger; paying a due date posts an ordinary transaction. Dates are anchor_on + n * every units (a month step keeps the anchor's day where the month has it). */
-        Recurring: {
-            id: components["schemas"]["Id"];
-            /** @enum {string} */
-            type: "expense" | "income" | "transfer";
-            account_id: components["schemas"]["Id"];
-            to_account_id?: components["schemas"]["Id"] | null;
-            currency: string;
-            category_id?: components["schemas"]["Id"] | null;
-            /** @description Null when it differs every time; paying then requires an amount */
-            amount?: components["schemas"]["Money"] | null;
-            description?: string | null;
-            /** @enum {string} */
-            unit: "week" | "month" | "year";
-            every: number;
-            anchor_on: components["schemas"]["Date"];
-            /** @description Paid by the server on its dates */
-            auto: boolean;
-            paused_at?: components["schemas"]["DateTime"] | null;
-            version: number;
-            /** @description The latest date paid or skipped */
-            last_due_on?: components["schemas"]["Date"] | null;
-            next_due_on: components["schemas"]["Date"];
-            inserted_at: components["schemas"]["DateTime"];
-            updated_at?: components["schemas"]["DateTime"] | null;
-            /** @description Whether last_due_on was skipped rather than paid */
-            last_skipped?: boolean | null;
-        };
-        RecurringInput: {
-            /** @enum {string} */
-            type?: "expense" | "income" | "transfer";
-            account_id?: components["schemas"]["Id"];
-            /** @description Transfer only; same currency as account_id */
-            to_account_id?: components["schemas"]["Id"] | null;
-            /** @description Expense and income only */
-            category_id?: components["schemas"]["Id"] | null;
-            amount?: components["schemas"]["Money"] | null;
-            description?: string | null;
-            /**
-             * @default month
-             * @enum {string}
-             */
-            unit: "week" | "month" | "year";
-            /** @default 1 */
-            every: number;
-            /** @description The first date; default today in the workspace timezone */
-            anchor_on?: components["schemas"]["Date"];
-            /** @description Requires an amount */
-            auto?: boolean;
-        };
-        /** @description A signed-in device. user_agent and ip are as seen at sign-in; last_seen_at is refreshed at most every five minutes; current marks the session of this request. */
-        Session: {
-            id: components["schemas"]["Id"];
-            /** @description How it signed in: code, password or a provider (google, …) */
-            method: string;
-            user_agent?: string | null;
-            ip?: string | null;
-            last_seen_at: components["schemas"]["DateTime"];
-            inserted_at: components["schemas"]["DateTime"];
-            current: boolean;
-        };
-        TransactionDebt: {
-            person_id: components["schemas"]["Id"];
-            person_name: string;
-            account_id: components["schemas"]["Id"];
-            currency: string;
-            /**
-             * @description Money given (their balance grows) is lend, or repay when I owed them before; money got is get_back when they owed me before, else borrow. Read against the person's balance before the transaction, in date order
-             * @enum {unknown}
-             */
-            action: "lend" | "repay" | "borrow" | "get_back" | "written_off" | "forgiven_me" | "opening" | "adjustment";
-            /** @description Change of the person's balance: plus when they owe me more */
-            amount: string;
-            /** @description The person's balance after the transaction: plus when they owe me */
-            balance_after: string;
-        };
-        AccountRemoval: {
-            /** @description Nothing but the opening balance and no recurring payment: deleted without a choice */
-            empty: boolean;
-            transactions: number;
-            recurring: number;
-            balance: string;
-            currency: string;
-            /** @description Other accounts whose balances change if the transactions are deleted, in their natural sign */
-            affected: {
-                account_id: components["schemas"]["Id"];
-                name: string;
-                currency: string;
-                change: string;
-            }[];
-            /** @description With to_account_id: transactions between the two, deleted on moving */
-            between?: number;
-            /** @description With to_account_id: whether it can take the transactions */
-            can_receive?: boolean;
-        };
-        Provider: {
-            /** @example google */
-            key: string;
-        };
-        Identity: {
-            id: components["schemas"]["Id"];
-            provider: string;
-            email: string | null;
-            inserted_at: components["schemas"]["DateTime"];
-            last_used_at: components["schemas"]["DateTime"];
-        };
-        NetWorthHistory: {
-            /** @description One per month, oldest first: the month's last day, or `to` for its own month */
-            points: components["schemas"]["NetWorthReport"][];
-            /** @description The day of the workspace's first transaction, where its history begins; null before any */
-            started_on: components["schemas"]["Date"] | null;
-        };
-        CategoryMonths: {
-            category: components["schemas"]["Category"];
-            /** @description Oldest first */
-            months: {
-                /** @example 2026-11 */
-                month: string;
-                currencies: {
-                    currency: string;
-                    /** @description Spent through the category and its subcategories (received, for an income category) */
-                    total: components["schemas"]["Money"];
-                    /** @description The limit in force that month */
-                    limit: components["schemas"]["Money"] | null;
-                }[];
-            }[];
-            /** @description With `in`: how it was converted; null otherwise */
-            conversion: components["schemas"]["Conversion"] | null;
-        };
-        /** @description Every transaction the list finds with the same filters, summed as the income and expense report sums. With category_id only that category's lines count. */
-        TransactionTotals: {
-            count: number;
-            currencies: {
-                currency: string;
-                spent: components["schemas"]["Money"];
-                received: components["schemas"]["Money"];
-            }[];
-            /** @description All of it in the base currency, each day by its rate */
-            total: {
-                spent: components["schemas"]["Total"];
-                received: components["schemas"]["Total"];
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              transaction: components["schemas"]["Transaction"];
             };
+          };
         };
-        Suggestion: {
-            /** @description As it was written last time */
-            description: string | null;
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        409: components["responses"]["409"];
+        422: components["responses"]["422"];
+      };
+    };
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/recurring": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Recurring transactions */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              recurring: components["schemas"]["Recurring"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    /** Create a recurring transaction */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["RecurringInput"] & {
+            /** @description An transaction already paid: recorded as the payment for anchor_on */
+            transaction_id?: components["schemas"]["Id"];
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              recurring: components["schemas"]["Recurring"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/recurring/costs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What the active templates with an amount add up to, paid and received apart: per currency for a month, half a year and a year (a template's year is its amount times how often it comes, rounded down), and in the base currency. Transfers count in neither. */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              costs: {
+                expense: components["schemas"]["RecurringCostsSide"];
+                income: components["schemas"]["RecurringCostsSide"];
+              };
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/recurring/due": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Due payments of the active templates, oldest first (at most 12 per template) */
+    get: {
+      parameters: {
+        query?: {
+          /** @description Up to this date; default today */
+          to?: components["schemas"]["Date"];
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              due: {
+                recurring: components["schemas"]["Recurring"];
+                due_on: components["schemas"]["Date"];
+              }[];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/recurring/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a recurring transaction; the posted transactions stay */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Deleted */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    options?: never;
+    head?: never;
+    /**
+     * Change a recurring transaction; a concurrent change is 409 stale
+     * @description A new anchor_on moves the schedule: it has to be after the latest paid or skipped date (`not_after_paid` otherwise), so a date done with does not come back due.
+     */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["RecurringInput"] & {
+            version: number;
+            paused?: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              recurring: components["schemas"]["Recurring"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        409: components["responses"]["409"];
+        422: components["responses"]["422"];
+      };
+    };
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/recurring/{id}/pay": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Pay the oldest due date: post its transaction
+     * @description due_on must be the next due date (`not_due` otherwise). occurred_on defaults to due_on, or today if due_on is ahead; amount defaults to the template's and is required when it has none. A date paid concurrently is 409 stale.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            due_on: components["schemas"]["Date"];
+            occurred_on?: components["schemas"]["Date"];
+            amount?: components["schemas"]["Money"];
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              transaction: components["schemas"]["Transaction"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        409: components["responses"]["409"];
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/recurring/{id}/skip": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Skip the oldest due date */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            due_on: components["schemas"]["Date"];
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              recurring: components["schemas"]["Recurring"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        409: components["responses"]["409"];
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/recurring/{id}/skips/{due_on}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Take back a skip: the date is due again
+     * @description Only the latest marked date (last_due_on) can be taken back (`not_last`); a paid date is taken back by deleting its transaction (`paid`).
+     */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+          due_on: components["schemas"]["Date"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              recurring: components["schemas"]["Recurring"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        409: components["responses"]["409"];
+        422: components["responses"]["422"];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/categories": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Categories */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              categories: components["schemas"]["Category"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    /** Create a category (kind) or subcategory (parent_id) */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name: string;
             /** @enum {unknown} */
-            type: "expense" | "income" | null;
-            category_id: components["schemas"]["Id"] | null;
-            accounts: {
-                account_id: components["schemas"]["Id"];
-                /** @enum {unknown} */
-                reason: "description" | "category" | "habit";
-            }[];
+            kind?: "expense" | "income";
+            parent_id?: components["schemas"]["Id"];
+          };
         };
-        /** @description Something the app does by itself, as a workspace sees it. A scoped job (recurring.post) counts the planned runs and this workspace's own. */
-        JobStatus: {
-            /** @enum {string} */
-            kind: "rates.fetch" | "recurring.post";
-            last_run_at: string | null;
-            /** @description The last run failed */
-            failed: boolean;
-            retry_at: string | null;
-            /** @description A run is going on or about to start */
-            running: boolean;
-            next_run_at: string | null;
-            requestable_at: string | null;
-            /** @description recurring.post: payments its last good run posted here */
-            posted?: number;
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              category: components["schemas"]["Category"];
+            };
+          };
         };
-        /** @description The base currency and, for each other currency the workspace has open accounts in (most accounts first), its rate against the base today: the workspace's own if one holds, else the sources' (the ECB, then the Central Bank of Uzbekistan); null when there is none. */
-        Rates: {
-            base_currency: string;
-            currencies: {
-                currency: string;
-                rate: components["schemas"]["Rate"] | null;
-            }[];
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/categories/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Rename / archive */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
         };
-        /** @description A rate said the way people say it: one unit (the dearer currency) is worth rate of quote (the cheaper), whichever way it was asked. For estimates only; never part of the ledger. */
-        Rate: {
-            unit: string;
-            quote: string;
-            /** @description A decimal string, at least 1 */
-            rate: string;
-            /**
-             * @description The workspace's own; the European Central Bank; the Central Bank of Uzbekistan
-             * @enum {unknown}
-             */
-            source: "custom" | "ecb" | "cbu";
-            /** @description The day the rate was set (own: from when it holds) */
-            on: components["schemas"]["Date"];
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
+            archived?: boolean;
+          };
         };
-        /** @description Amounts in several currencies estimated in one, an estimate in whole units: each currency's part converted and rounded on its own, the amount their sum. Currencies without a rate are left out and listed. */
-        Total: {
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              category: components["schemas"]["Category"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/tags": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Tags */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              tags: components["schemas"]["Tag"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    /** Create a tag */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name: string;
+            color?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              tag: components["schemas"]["Tag"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/tags/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a tag */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    options?: never;
+    head?: never;
+    /** Rename / recolor; color null clears it */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
+            color?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              tag: components["schemas"]["Tag"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/budgets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set a monthly limit from a month on; amount 0 ends it */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            category_id: components["schemas"]["Id"];
             currency: string;
             amount: components["schemas"]["Money"];
-            missing: string[];
-            rates: components["schemas"]["Rate"][];
-            /** @description Each currency's part, the target currency first */
-            parts: {
+            /** @description YYYY-MM, default: current month */
+            month?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              budget: components["schemas"]["Budget"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/reports/budget": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Limit, spent, remaining, percent */
+    get: {
+      parameters: {
+        query?: {
+          month?: string;
+          /** @description Only the limits in this currency, against all spending in it by the workspace's rates */
+          in?: string;
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              report: components["schemas"]["BudgetReport"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/reports/income-expense": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Income and expenses by category, per currency */
+    get: {
+      parameters: {
+        query: {
+          from: components["schemas"]["Date"];
+          to: components["schemas"]["Date"];
+          /** @description Only these accounts (and, for income and expenses, transactions touching them); all when absent */
+          "account_ids[]"?: components["schemas"]["Id"][];
+          /** @description All in this currency, estimated by the workspace's rates (see `conversion`) */
+          in?: string;
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              report: components["schemas"]["IncomeExpenseReport"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/reports/net-worth": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Assets, liabilities, net per currency */
+    get: {
+      parameters: {
+        query?: {
+          on?: components["schemas"]["Date"];
+          /** @description Only these accounts (and, for income and expenses, transactions touching them); all when absent */
+          "account_ids[]"?: components["schemas"]["Id"][];
+          /** @description All in this currency by the rates of each date (see `conversion`), `total` too; without it, per currency and `total` in the base currency */
+          in?: string;
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              report: components["schemas"]["NetWorthReport"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/reports/net-worth/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Net worth at the end of each of the last months, for the trend */
+    get: {
+      parameters: {
+        query?: {
+          months?: number;
+          /** @description Default: today in the workspace timezone */
+          to?: components["schemas"]["Date"];
+          /** @description Only these accounts (and, for income and expenses, transactions touching them); all when absent */
+          "account_ids[]"?: components["schemas"]["Id"][];
+          /** @description All in this currency by the rates of each date (see `conversion`), `total` too; without it, per currency and `total` in the base currency */
+          in?: string;
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              report: components["schemas"]["NetWorthHistory"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/reports/categories/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A category month by month: what went through it and the limit in force */
+    get: {
+      parameters: {
+        query?: {
+          months?: number;
+          /** @description Default: today in the workspace timezone */
+          to?: components["schemas"]["Date"];
+          /** @description All in this currency, estimated by the workspace's rates (see `conversion`) */
+          in?: string;
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              report: components["schemas"]["CategoryMonths"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/reports/balances": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Account balances at the end of a date */
+    get: {
+      parameters: {
+        query: {
+          on: components["schemas"]["Date"];
+        };
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              report: components["schemas"]["BalancesReport"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me/password": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Set the password (a first one with the session alone, a change with the current one); every other session ends */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @description Required when the user has a password */
+            current_password?: string;
+            password: string;
+          };
+        };
+      };
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+        422: components["responses"]["422"];
+      };
+    };
+    /** Remove the password: signing in by a code (or a provider) stays; every other session ends */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me/identities": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The providers linked to me */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              identities: components["schemas"]["Identity"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me/identities/{provider}/link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Leave for the provider to link it to me (redirect), as signing in does */
+    get: {
+      parameters: {
+        query?: {
+          return_to?: string;
+        };
+        header?: never;
+        path: {
+          provider: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Redirect */
+        302: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me/identities/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Unlink a provider; signing in by a code to the email stays */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description No content */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me/sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The user's signed-in devices, the current one first */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              sessions: components["schemas"]["Session"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+      };
+    };
+    put?: never;
+    post?: never;
+    /** Sign out every other device */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Signed out */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/me/sessions/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Sign out one other device; the current session signs out with /api/logout (`current_session`) */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Signed out */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** People of the workspace */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              people: components["schemas"]["Person"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    /** Create a person */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name: string;
+            description?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              person: components["schemas"]["Person"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/people/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Rename a person (and so their debt accounts) or change the description */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          id: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            name?: string;
+            description?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              person: components["schemas"]["Person"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/accounts/{id}/removal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What deleting the account would do */
+    get: {
+      parameters: {
+        query?: {
+          /** @description An account to move the transactions to: adds between and can_receive */
+          to_account_id?: components["schemas"]["Id"];
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              removal: components["schemas"]["AccountRemoval"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/jobs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What the app does by itself for the workspace: exchange rates, automatic payments */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              jobs: components["schemas"]["JobStatus"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/jobs/{kind}/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask for a run now; at most once every 10 minutes per workspace and job */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          kind: "rates.fetch" | "recurring.post";
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Queued (a run already waiting is not doubled) */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              job: components["schemas"]["JobStatus"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        429: components["responses"]["429"];
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/rates/sources": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The sources of exchange rates, the same for everyone, with the latest day each has rates for */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              sources: components["schemas"]["RateSource"][];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/rates/sources/{source}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A source's latest rates, to look at; they are not the workspace's rates (see /api/workspaces/{wid}/rates) */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          source: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              source: components["schemas"]["SourceRates"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/rates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The base currency and the rates of the workspace's other currencies against it */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              rates: components["schemas"]["Rates"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/rates/estimates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Groups of amounts a client added up itself (an transactions day), each estimated in one currency (default the base) by the rates of its day, in the order given */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            in?: string;
+            groups: {
+              on: components["schemas"]["Date"];
+              amounts: {
                 currency: string;
                 amount: components["schemas"]["Money"];
-                /** @description In the target currency; null without a rate */
-                converted: components["schemas"]["Money"] | null;
-                /** @description The rate used; null for the target currency itself, or when converted day by day */
-                rate: components["schemas"]["Rate"] | null;
+              }[];
             }[];
+          };
         };
-        /** @description A source of exchange rates: a bank setting rates against its own currency. */
-        RateSource: {
-            /**
-             * @description The European Central Bank; the Central Bank of Uzbekistan
-             * @enum {unknown}
-             */
-            name: "ecb" | "cbu";
-            /** @description The currency it sets rates against */
-            home: string;
-            /** @description The latest day it has rates for; null before its first fetch */
-            on: components["schemas"]["Date"] | null;
-            /** @description When its rates were last fetched; null before its first fetch */
-            updated_at: components["schemas"]["DateTime"] | null;
-        };
-        SourceRates: components["schemas"]["RateSource"] & {
-            /** @description Its latest rate of each currency, as it gives it: one unit is worth rate of quote, either side being its home currency; by the other currency's code */
-            rates: {
-                unit: string;
-                quote: string;
-                /** @description A decimal string */
-                rate: string;
-                /** @description The day the rate was set */
-                on: components["schemas"]["Date"];
-            }[];
-        };
-        /** @description A report all in one currency, estimated by the workspace's rates: an transaction by its own day's rate, a balance by the rate of its date. Currencies without a rate are left out and listed; rates are the latest used of each currency. */
-        Conversion: {
-            currency: string;
-            missing: string[];
-            rates: components["schemas"]["Rate"][];
-        };
-        RecurringCostsSide: {
-            currencies: {
-                currency: string;
-                month: components["schemas"]["Money"];
-                half: components["schemas"]["Money"];
-                year: components["schemas"]["Money"];
-            }[];
-            /** @description All of it in the base currency by today's rates, for each period */
-            total: {
-                month: components["schemas"]["Total"];
-                half: components["schemas"]["Total"];
-                year: components["schemas"]["Total"];
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              estimates: components["schemas"]["Total"][];
             };
+          };
         };
-        /** @description How the app shows things to the user. Every setting is given, its default when not changed */
-        Settings: {
-            /**
-             * @description Amounts at a glance ("57,2 млн") or in full
-             * @enum {string}
-             */
-            money_format: "compact" | "full";
-        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
     };
-    responses: {
-        /** @description unauthorized */
-        401: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description forbidden */
-        403: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description not_found */
-        404: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description stale, id_taken, last_owner or idempotency_key_reused */
-        409: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
-        /** @description Validation failed */
-        422: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["ValidationError"];
-            };
-        };
-        /** @description rate_limited */
-        429: {
-            headers: {
-                "retry-after"?: number;
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": components["schemas"]["Error"];
-            };
-        };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/workspaces/{wid}/rates/{currency}/{against}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+    get?: never;
+    /** Set the workspace's own rate of a pair from today, as typed: one currency is worth rate of the other. It replaces today's rate of the pair, whichever way round, and comes before the sources' */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          /** @description One unit of it… */
+          currency: string;
+          /** @description …is worth rate of this one */
+          against: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": {
+            /** @description Positive decimal, at most 12 decimal places */
+            rate: string;
+          };
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              rates: components["schemas"]["Rates"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+        422: components["responses"]["422"];
+      };
+    };
+    post?: never;
+    /** From today, the pair's rate is the sources' again; earlier days keep the workspace's own */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description Workspace id; non-members get 404 */
+          wid: components["schemas"]["Id"];
+          /** @description One unit of it… */
+          currency: string;
+          /** @description …is worth rate of this one */
+          against: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": {
+              rates: components["schemas"]["Rates"];
+            };
+          };
+        };
+        401: components["responses"]["401"];
+        404: components["responses"]["404"];
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+  schemas: {
+    /**
+     * Format: uuid
+     * @description UUID
+     */
+    Id: string;
+    /**
+     * @description Decimal string in major units of the currency next to it
+     * @example 1250.50
+     */
+    Money: string;
+    /**
+     * Format: date
+     * @description YYYY-MM-DD
+     */
+    Date: string;
+    /**
+     * Format: date-time
+     * @description ISO 8601, UTC
+     */
+    DateTime: string;
+    Error: {
+      /** @description Domain error code: unauthorized, forbidden, not_found, stale, id_taken, last_owner, idempotency_key_reused, rate_limited, invalid_credentials, malformed_json, unsupported_media_type, internal_error */
+      error: string;
+    };
+    /** @description Plus code-specific details, e.g. max, currency, decimals */
+    FieldError: {
+      /** @description Stable code to translate by, e.g. required, too_long, too_many_decimals */
+      code: string;
+      /** @description English fallback text */
+      message: string;
+    } & {
+      [key: string]: unknown;
+    };
+    ValidationError: {
+      /** @constant */
+      error: "invalid";
+      /** @description Every invalid field at once; nested fields as lines.0.amount */
+      errors: {
+        [key: string]: components["schemas"]["FieldError"];
+      };
+    };
+    User: {
+      id: components["schemas"]["Id"];
+      /** Format: email */
+      email: string;
+      name: string;
+      /**
+       * @description BCP 47 tag of the language the app and its mail speak
+       * @enum {string}
+       */
+      language: "en" | "ru";
+      inserted_at: components["schemas"]["DateTime"];
+      /** @description Whether a password is set; signing in by a code needs none */
+      has_password: boolean;
+      settings: components["schemas"]["Settings"];
+    };
+    Workspace: {
+      id: components["schemas"]["Id"];
+      name: string;
+      /** @description IANA time zone */
+      timezone: string;
+      /** @enum {unknown} */
+      role: "owner" | "member";
+      deletion_scheduled_at?: components["schemas"]["DateTime"] | null;
+      inserted_at: components["schemas"]["DateTime"];
+      /** @description What the workspace's total is shown in */
+      base_currency: string;
+    };
+    Member: {
+      user_id: components["schemas"]["Id"];
+      email: string;
+      name: string;
+      /** @enum {unknown} */
+      role: "owner" | "member";
+      inserted_at: components["schemas"]["DateTime"];
+    };
+    Invitation: {
+      id: components["schemas"]["Id"];
+      workspace_id: components["schemas"]["Id"];
+      workspace_name?: string | null;
+      /** @description Who invited; in the invited user's list */
+      invited_by_name?: string | null;
+      email?: string | null;
+      inserted_at: components["schemas"]["DateTime"];
+    };
+    Currency: {
+      /** @example UZS */
+      code: string;
+      /** @description Digits after the decimal point */
+      exponent: number;
+      /** @description Digits people actually use (CLDR cashDigits): 0 for UZS, whose tiyins are not in use, so a whole amount is shown without a fraction */
+      cash_exponent: number;
+      name: string;
+    };
+    Account: {
+      id: components["schemas"]["Id"];
+      name: string;
+      /** @enum {unknown} */
+      type: "cash" | "bank" | "card" | "deposit" | "savings" | "person" | "credit_card" | "loan";
+      /** @enum {unknown} */
+      kind: "asset" | "liability";
+      currency: string;
+      /** @description Natural sign: money held for assets, money owed for liabilities */
+      balance: components["schemas"]["Money"];
+      archived_at?: components["schemas"]["DateTime"] | null;
+      inserted_at: components["schemas"]["DateTime"];
+      /** @description Set on person accounts; their name is the person's. A person account is positive when they owe me, negative when I owe them */
+      person_id?: components["schemas"]["Id"] | null;
+      description?: string | null;
+    };
+    Category: {
+      id: components["schemas"]["Id"];
+      parent_id?: components["schemas"]["Id"] | null;
+      /** @enum {unknown} */
+      kind: "expense" | "income";
+      name: string;
+      system: boolean;
+      archived_at?: components["schemas"]["DateTime"] | null;
+      inserted_at: components["schemas"]["DateTime"];
+    };
+    Tag: {
+      id: components["schemas"]["Id"];
+      name: string;
+      color?: string | null;
+      inserted_at: components["schemas"]["DateTime"];
+    };
+    Entry: {
+      account_id: components["schemas"]["Id"];
+      account_name: string;
+      account_type: string;
+      currency: string;
+      /** @description Positive = debit, negative = credit */
+      amount: components["schemas"]["Money"];
+      category_id?: components["schemas"]["Id"] | null;
+    };
+    Exchange: {
+      from_account_id: components["schemas"]["Id"];
+      from_amount: components["schemas"]["Money"];
+      from_currency: string;
+      to_account_id: components["schemas"]["Id"];
+      to_amount: components["schemas"]["Money"];
+      to_currency: string;
+      /** @description to/from in major units */
+      rate: string;
+      /** @description In from_currency, on top of from_amount */
+      fee_amount: components["schemas"]["Money"];
+    };
+    Transaction: {
+      id: components["schemas"]["Id"];
+      /**
+       * @description Classified by the server from the entries: any transaction with a person's account is debt; otherwise the posted form (transfer is between own accounts)
+       * @enum {unknown}
+       */
+      type:
+        | "expense"
+        | "income"
+        | "transfer"
+        | "exchange"
+        | "debt"
+        | "opening_balance"
+        | "adjustment";
+      occurred_on: components["schemas"]["Date"];
+      description?: string | null;
+      /** @description Grows with every edit */
+      version: number;
+      tag_ids: components["schemas"]["Id"][];
+      idempotency_key?: string | null;
+      created_by: components["schemas"]["Id"];
+      inserted_at: components["schemas"]["DateTime"];
+      entries: components["schemas"]["Entry"][];
+      exchange?: components["schemas"]["Exchange"] | null;
+      updated_at?: components["schemas"]["DateTime"] | null;
+      /** @description What the transaction did to a debt with each person's account in it; empty without a person */
+      debts: components["schemas"]["TransactionDebt"][];
+    };
+    ActivityEvent: {
+      id: components["schemas"]["Id"];
+      /** @description resource.verb, e.g. account.updated */
+      action: string;
+      subject_type: string;
+      subject_id?: components["schemas"]["Id"] | null;
+      actor: {
+        id: components["schemas"]["Id"];
+        name: string;
+      };
+      /** @description {field: [old, new]} */
+      changes: Record<string, never>;
+      /** @description Snapshot for rendering */
+      data: Record<string, never>;
+      inserted_at: components["schemas"]["DateTime"];
+    };
+    Budget: {
+      id: components["schemas"]["Id"];
+      category_id: components["schemas"]["Id"];
+      currency: string;
+      month: string;
+      amount: components["schemas"]["Money"];
+      updated_by?: components["schemas"]["Id"];
+      updated_at?: components["schemas"]["DateTime"];
+    };
+    BudgetReport: {
+      month: string;
+      budgets: {
+        category_id: components["schemas"]["Id"];
+        name: string;
+        currency: string;
+        limit: components["schemas"]["Money"];
+        spent: components["schemas"]["Money"];
+        /** @description Negative when over budget */
+        remaining: components["schemas"]["Money"];
+        percent: number;
+      }[];
+    };
+    Breakdown: {
+      total: components["schemas"]["Money"];
+      /** @description The part of total that paid recurring payments */
+      recurring: components["schemas"]["Money"];
+      categories: {
+        category_id?: components["schemas"]["Id"] | null;
+        name?: string | null;
+        total: components["schemas"]["Money"];
+        subcategories: {
+          category_id: components["schemas"]["Id"];
+          name: string;
+          total: components["schemas"]["Money"];
+        }[];
+      }[];
+    };
+    IncomeExpenseReport: {
+      from: components["schemas"]["Date"];
+      to: components["schemas"]["Date"];
+      currencies: {
+        currency: string;
+        income: components["schemas"]["Breakdown"];
+        expense: components["schemas"]["Breakdown"];
+        net: components["schemas"]["Money"];
+        /** @description What balance corrections added to net worth (negative: took from it); not in income or expense */
+        adjustments: components["schemas"]["Money"];
+      }[];
+      /** @description With `in`: how it was converted; null otherwise */
+      conversion: components["schemas"]["Conversion"] | null;
+    };
+    BalancesReport: {
+      on: components["schemas"]["Date"];
+      accounts: components["schemas"]["Account"][];
+    };
+    NetWorthReport: {
+      on: components["schemas"]["Date"];
+      currencies: {
+        currency: string;
+        assets: components["schemas"]["Money"];
+        liabilities: components["schemas"]["Money"];
+        /** @description What people owe, among the assets */
+        owed: components["schemas"]["Money"];
+        net: components["schemas"]["Money"];
+      }[];
+      total: components["schemas"]["Total"];
+      /** @description With `in`: how it was converted; null otherwise */
+      conversion: components["schemas"]["Conversion"] | null;
+    };
+    AccountActivity: {
+      account: components["schemas"]["Account"];
+      from: components["schemas"]["Date"];
+      to: components["schemas"]["Date"];
+      opening_balance: components["schemas"]["Money"];
+      inflow: components["schemas"]["Money"];
+      outflow: components["schemas"]["Money"];
+      /** @description What balance corrections changed, apart from inflow and outflow */
+      adjusted: components["schemas"]["Money"];
+      closing_balance: components["schemas"]["Money"];
+    };
+    TransactionInput:
+      | {
+          /** @enum {unknown} */
+          type: "expense" | "income";
+          account_id: components["schemas"]["Id"];
+          /** @description Or lines for a split */
+          amount?: components["schemas"]["Money"];
+          category_id?: components["schemas"]["Id"];
+          lines?: {
+            amount: components["schemas"]["Money"];
+            category_id?: components["schemas"]["Id"];
+          }[];
+          /** @description Default: today in the workspace timezone */
+          occurred_on?: components["schemas"]["Date"];
+          description?: string;
+          tag_ids?: components["schemas"]["Id"][];
+          /** @description Repeat with the same key returns the original */
+          idempotency_key?: string;
+          /** @description Client-generated UUIDv7, optional */
+          id?: components["schemas"]["Id"];
+        }
+      | {
+          /** @constant */
+          type: "transfer";
+          from_account_id: components["schemas"]["Id"];
+          to_account_id: components["schemas"]["Id"];
+          amount: components["schemas"]["Money"];
+          /** @description Default: today in the workspace timezone */
+          occurred_on?: components["schemas"]["Date"];
+          description?: string;
+          tag_ids?: components["schemas"]["Id"][];
+          /** @description Repeat with the same key returns the original */
+          idempotency_key?: string;
+          /** @description Client-generated UUIDv7, optional */
+          id?: components["schemas"]["Id"];
+        }
+      | {
+          /** @constant */
+          type: "exchange";
+          from_account_id: components["schemas"]["Id"];
+          from_amount: components["schemas"]["Money"];
+          to_account_id: components["schemas"]["Id"];
+          to_amount: components["schemas"]["Money"];
+          fee?: components["schemas"]["Money"];
+          fee_category_id?: components["schemas"]["Id"];
+          /** @description Default: today in the workspace timezone */
+          occurred_on?: components["schemas"]["Date"];
+          description?: string;
+          tag_ids?: components["schemas"]["Id"][];
+          /** @description Repeat with the same key returns the original */
+          idempotency_key?: string;
+          /** @description Client-generated UUIDv7, optional */
+          id?: components["schemas"]["Id"];
+        };
+    /** @description A person the user lends to or borrows from; what is owed either way is one person account per currency */
+    Person: {
+      id: components["schemas"]["Id"];
+      name: string;
+      description?: string | null;
+      inserted_at: components["schemas"]["DateTime"];
+    };
+    /** @description A repeating transaction: a template with a schedule. It writes nothing to the ledger; paying a due date posts an ordinary transaction. Dates are anchor_on + n * every units (a month step keeps the anchor's day where the month has it). */
+    Recurring: {
+      id: components["schemas"]["Id"];
+      /** @enum {string} */
+      type: "expense" | "income" | "transfer";
+      account_id: components["schemas"]["Id"];
+      to_account_id?: components["schemas"]["Id"] | null;
+      currency: string;
+      category_id?: components["schemas"]["Id"] | null;
+      /** @description Null when it differs every time; paying then requires an amount */
+      amount?: components["schemas"]["Money"] | null;
+      description?: string | null;
+      /** @enum {string} */
+      unit: "week" | "month" | "year";
+      every: number;
+      anchor_on: components["schemas"]["Date"];
+      /** @description Paid by the server on its dates */
+      auto: boolean;
+      paused_at?: components["schemas"]["DateTime"] | null;
+      version: number;
+      /** @description The latest date paid or skipped */
+      last_due_on?: components["schemas"]["Date"] | null;
+      next_due_on: components["schemas"]["Date"];
+      inserted_at: components["schemas"]["DateTime"];
+      updated_at?: components["schemas"]["DateTime"] | null;
+      /** @description Whether last_due_on was skipped rather than paid */
+      last_skipped?: boolean | null;
+    };
+    RecurringInput: {
+      /** @enum {string} */
+      type?: "expense" | "income" | "transfer";
+      account_id?: components["schemas"]["Id"];
+      /** @description Transfer only; same currency as account_id */
+      to_account_id?: components["schemas"]["Id"] | null;
+      /** @description Expense and income only */
+      category_id?: components["schemas"]["Id"] | null;
+      amount?: components["schemas"]["Money"] | null;
+      description?: string | null;
+      /**
+       * @default month
+       * @enum {string}
+       */
+      unit: "week" | "month" | "year";
+      /** @default 1 */
+      every: number;
+      /** @description The first date; default today in the workspace timezone */
+      anchor_on?: components["schemas"]["Date"];
+      /** @description Requires an amount */
+      auto?: boolean;
+    };
+    /** @description A signed-in device. user_agent and ip are as seen at sign-in; last_seen_at is refreshed at most every five minutes; current marks the session of this request. */
+    Session: {
+      id: components["schemas"]["Id"];
+      /** @description How it signed in: code, password or a provider (google, …) */
+      method: string;
+      user_agent?: string | null;
+      ip?: string | null;
+      last_seen_at: components["schemas"]["DateTime"];
+      inserted_at: components["schemas"]["DateTime"];
+      current: boolean;
+    };
+    TransactionDebt: {
+      person_id: components["schemas"]["Id"];
+      person_name: string;
+      account_id: components["schemas"]["Id"];
+      currency: string;
+      /**
+       * @description Money given (their balance grows) is lend, or repay when I owed them before; money got is get_back when they owed me before, else borrow. Read against the person's balance before the transaction, in date order
+       * @enum {unknown}
+       */
+      action:
+        | "lend"
+        | "repay"
+        | "borrow"
+        | "get_back"
+        | "written_off"
+        | "forgiven_me"
+        | "opening"
+        | "adjustment";
+      /** @description Change of the person's balance: plus when they owe me more */
+      amount: string;
+      /** @description The person's balance after the transaction: plus when they owe me */
+      balance_after: string;
+    };
+    AccountRemoval: {
+      /** @description Nothing but the opening balance and no recurring payment: deleted without a choice */
+      empty: boolean;
+      transactions: number;
+      recurring: number;
+      balance: string;
+      currency: string;
+      /** @description Other accounts whose balances change if the transactions are deleted, in their natural sign */
+      affected: {
+        account_id: components["schemas"]["Id"];
+        name: string;
+        currency: string;
+        change: string;
+      }[];
+      /** @description With to_account_id: transactions between the two, deleted on moving */
+      between?: number;
+      /** @description With to_account_id: whether it can take the transactions */
+      can_receive?: boolean;
+    };
+    Provider: {
+      /** @example google */
+      key: string;
+    };
+    Identity: {
+      id: components["schemas"]["Id"];
+      provider: string;
+      email: string | null;
+      inserted_at: components["schemas"]["DateTime"];
+      last_used_at: components["schemas"]["DateTime"];
+    };
+    NetWorthHistory: {
+      /** @description One per month, oldest first: the month's last day, or `to` for its own month */
+      points: components["schemas"]["NetWorthReport"][];
+      /** @description The day of the workspace's first transaction, where its history begins; null before any */
+      started_on: components["schemas"]["Date"] | null;
+    };
+    CategoryMonths: {
+      category: components["schemas"]["Category"];
+      /** @description Oldest first */
+      months: {
+        /** @example 2026-11 */
+        month: string;
+        currencies: {
+          currency: string;
+          /** @description Spent through the category and its subcategories (received, for an income category) */
+          total: components["schemas"]["Money"];
+          /** @description The limit in force that month */
+          limit: components["schemas"]["Money"] | null;
+        }[];
+      }[];
+      /** @description With `in`: how it was converted; null otherwise */
+      conversion: components["schemas"]["Conversion"] | null;
+    };
+    /** @description Every transaction the list finds with the same filters, summed as the income and expense report sums. With category_id only that category's lines count. */
+    TransactionTotals: {
+      count: number;
+      currencies: {
+        currency: string;
+        spent: components["schemas"]["Money"];
+        received: components["schemas"]["Money"];
+      }[];
+      /** @description All of it in the base currency, each day by its rate */
+      total: {
+        spent: components["schemas"]["Total"];
+        received: components["schemas"]["Total"];
+      };
+    };
+    Suggestion: {
+      /** @description As it was written last time */
+      description: string | null;
+      /** @enum {unknown} */
+      type: "expense" | "income" | null;
+      category_id: components["schemas"]["Id"] | null;
+      accounts: {
+        account_id: components["schemas"]["Id"];
+        /** @enum {unknown} */
+        reason: "description" | "category" | "habit";
+      }[];
+    };
+    /** @description Something the app does by itself, as a workspace sees it. A scoped job (recurring.post) counts the planned runs and this workspace's own. */
+    JobStatus: {
+      /** @enum {string} */
+      kind: "rates.fetch" | "recurring.post";
+      last_run_at: string | null;
+      /** @description The last run failed */
+      failed: boolean;
+      retry_at: string | null;
+      /** @description A run is going on or about to start */
+      running: boolean;
+      next_run_at: string | null;
+      requestable_at: string | null;
+      /** @description recurring.post: payments its last good run posted here */
+      posted?: number;
+    };
+    /** @description The base currency and, for each other currency the workspace has open accounts in (most accounts first), its rate against the base today: the workspace's own if one holds, else the sources' (the ECB, then the Central Bank of Uzbekistan); null when there is none. */
+    Rates: {
+      base_currency: string;
+      currencies: {
+        currency: string;
+        rate: components["schemas"]["Rate"] | null;
+      }[];
+    };
+    /** @description A rate said the way people say it: one unit (the dearer currency) is worth rate of quote (the cheaper), whichever way it was asked. For estimates only; never part of the ledger. */
+    Rate: {
+      unit: string;
+      quote: string;
+      /** @description A decimal string, at least 1 */
+      rate: string;
+      /**
+       * @description The workspace's own; the European Central Bank; the Central Bank of Uzbekistan
+       * @enum {unknown}
+       */
+      source: "custom" | "ecb" | "cbu";
+      /** @description The day the rate was set (own: from when it holds) */
+      on: components["schemas"]["Date"];
+    };
+    /** @description Amounts in several currencies estimated in one, an estimate in whole units: each currency's part converted and rounded on its own, the amount their sum. Currencies without a rate are left out and listed. */
+    Total: {
+      currency: string;
+      amount: components["schemas"]["Money"];
+      missing: string[];
+      rates: components["schemas"]["Rate"][];
+      /** @description Each currency's part, the target currency first */
+      parts: {
+        currency: string;
+        amount: components["schemas"]["Money"];
+        /** @description In the target currency; null without a rate */
+        converted: components["schemas"]["Money"] | null;
+        /** @description The rate used; null for the target currency itself, or when converted day by day */
+        rate: components["schemas"]["Rate"] | null;
+      }[];
+    };
+    /** @description A source of exchange rates: a bank setting rates against its own currency. */
+    RateSource: {
+      /**
+       * @description The European Central Bank; the Central Bank of Uzbekistan
+       * @enum {unknown}
+       */
+      name: "ecb" | "cbu";
+      /** @description The currency it sets rates against */
+      home: string;
+      /** @description The latest day it has rates for; null before its first fetch */
+      on: components["schemas"]["Date"] | null;
+      /** @description When its rates were last fetched; null before its first fetch */
+      updated_at: components["schemas"]["DateTime"] | null;
+    };
+    SourceRates: components["schemas"]["RateSource"] & {
+      /** @description Its latest rate of each currency, as it gives it: one unit is worth rate of quote, either side being its home currency; by the other currency's code */
+      rates: {
+        unit: string;
+        quote: string;
+        /** @description A decimal string */
+        rate: string;
+        /** @description The day the rate was set */
+        on: components["schemas"]["Date"];
+      }[];
+    };
+    /** @description A report all in one currency, estimated by the workspace's rates: an transaction by its own day's rate, a balance by the rate of its date. Currencies without a rate are left out and listed; rates are the latest used of each currency. */
+    Conversion: {
+      currency: string;
+      missing: string[];
+      rates: components["schemas"]["Rate"][];
+    };
+    RecurringCostsSide: {
+      currencies: {
+        currency: string;
+        month: components["schemas"]["Money"];
+        half: components["schemas"]["Money"];
+        year: components["schemas"]["Money"];
+      }[];
+      /** @description All of it in the base currency by today's rates, for each period */
+      total: {
+        month: components["schemas"]["Total"];
+        half: components["schemas"]["Total"];
+        year: components["schemas"]["Total"];
+      };
+    };
+    /** @description How the app shows things to the user. Every setting is given, its default when not changed */
+    Settings: {
+      /**
+       * @description Amounts at a glance ("57,2 млн") or in full
+       * @enum {string}
+       */
+      money_format: "compact" | "full";
+    };
+  };
+  responses: {
+    /** @description unauthorized */
+    401: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+    /** @description forbidden */
+    403: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+    /** @description not_found */
+    404: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+    /** @description stale, id_taken, last_owner or idempotency_key_reused */
+    409: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+    /** @description Validation failed */
+    422: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["ValidationError"];
+      };
+    };
+    /** @description rate_limited */
+    429: {
+      headers: {
+        "retry-after"?: number;
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": components["schemas"]["Error"];
+      };
+    };
+  };
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;
