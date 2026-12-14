@@ -17,12 +17,26 @@ defmodule Networth.Web.Router do
   alias Networth.Web.Serializer
 
   plug Plug.RequestId
+  plug :real_ip
   plug Plug.Logger
   plug :match
   plug Plug.Parsers, parsers: [:json], pass: ["application/json"], json_decoder: Jason
   plug :fetch_query_params
   plug :authenticate
   plug :dispatch
+
+  # Behind nginx on the same machine every request comes from 127.0.0.1; the
+  # caller's address is in X-Real-IP, trusted only from there.
+  defp real_ip(%{remote_ip: {127, 0, 0, 1}} = conn, _opts) do
+    with [value] <- get_req_header(conn, "x-real-ip"),
+         {:ok, ip} <- value |> String.trim() |> String.to_charlist() |> :inet.parse_address() do
+      %{conn | remote_ip: ip}
+    else
+      _ -> conn
+    end
+  end
+
+  defp real_ip(conn, _opts), do: conn
 
   # Public
 

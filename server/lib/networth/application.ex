@@ -19,7 +19,12 @@ defmodule Networth.Application do
 
   defp http_server do
     if Application.get_env(:networth, :server, false) do
-      [{Bandit, plug: Networth.Web.Router, port: Application.fetch_env!(:networth, :port)}]
+      [
+        {Bandit,
+         plug: Networth.Web.Router,
+         ip: Application.fetch_env!(:networth, :ip),
+         port: Application.fetch_env!(:networth, :port)}
+      ]
     else
       []
     end

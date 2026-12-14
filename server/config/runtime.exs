@@ -19,6 +19,12 @@ config :networth,
   database_url: database_url,
   pool_size: String.to_integer(System.get_env("POOL_SIZE", "10")),
   port: String.to_integer(System.get_env("PORT", "4000")),
+  # HOST=127.0.0.1 behind a proxy on the same machine; every address by default.
+  ip:
+    (case :inet.parse_address(String.to_charlist(System.get_env("HOST", "0.0.0.0"))) do
+       {:ok, ip} -> ip
+       {:error, _} -> raise "HOST is not an IP address"
+     end),
   server: config_env() != :test,
   jobs_runner: config_env() != :test,
   secure_cookies: config_env() == :prod,

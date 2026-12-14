@@ -192,6 +192,7 @@ defmodule Networth.Web.AuthTest do
       Plug.Test.conn(:post, "/api/auth/password", Jason.encode!(login))
       |> Plug.Conn.put_req_header("content-type", "application/json")
       |> Plug.Conn.put_req_header("user-agent", "Mozilla/5.0 (iPhone) Safari")
+      |> Plug.Conn.put_req_header("x-real-ip", "203.0.113.7")
       |> call()
       |> then(&Jason.decode!(&1.resp_body)["token"])
 
@@ -200,7 +201,8 @@ defmodule Networth.Web.AuthTest do
     {200, %{"sessions" => [current | others]}} = request(:get, "/api/me/sessions", nil, laptop)
     assert current["current"]
     phone_session = Enum.find(others, &(&1["user_agent"] == "Mozilla/5.0 (iPhone) Safari"))
-    assert phone_session["ip"] == "127.0.0.1"
+    # Behind nginx on the same machine: the caller's address from X-Real-IP.
+    assert phone_session["ip"] == "203.0.113.7"
 
     assert {422, %{"errors" => %{"id" => %{"code" => "current_session"}}}} =
              request(:delete, "/api/me/sessions/#{current["id"]}", nil, laptop)
